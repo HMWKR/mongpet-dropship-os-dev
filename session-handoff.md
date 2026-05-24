@@ -1,137 +1,206 @@
-# MongPet CIG OS — 세션 핸드오프
+# MongPet CIG OS — 다음 세션 진입 핸드오프 (R29 종료 시점)
 
-> 이 프로젝트(`mongpet-dropship-os-dev`)에서 직접 이어가기 위한 인계 문서.
-> 진입 1차 파일: 이 문서 → `checkpoint.md` → `CLAUDE.md` / 작성: 2026-05-23 / **최종 갱신: 2026-05-24 R29 사이클**
-> **요구사항 SSoT**: `docs/cig-os-prd.md` (11,844줄 — 36모델·API 3군·Guardrail 5종·18 lock·MVP Phase 원본 + 원문 부록)
-
----
-
-## 🚨 R29 사이클 마무리 (2026-05-24) — 다음 세션 진입 시 최우선 확인 사항
-
-### A. CIG OS 본 리포 상태 (R29 마무리 종합)
-- **Git**: master 3 커밋 / branch=master / remote=미설정
-  - `62d0c3d` initial: R1~R29 통합 (832 파일)
-  - `71a325a` chore(handoff): R29 사이클 마무리 — petfit 폴더 사실 + 4 옵션 결정 영역
-  - `14b8bbc` chore(gitignore): .tmp-lighthouse + .ci-logs 추가 + 인덱스 제거 (832→479 파일 / 86MB 정리)
-- **회귀 검증** [검증됨]: typecheck:server EXIT=0 + vitest 76 files / 825 PASS (`62d0c3d` 직후 검증)
-- **위생 잔여**: `62d0c3d` history 에 .tmp-lighthouse/ 86MB 남음 — push 시 비효율. 별 PR `git filter-repo` 의제 (destructive, 사용자 협의 영역)
-- **라이브 매트릭스 4종 PASS**: D-2 ExportJob `c656d091-4083-4af6-8fc2-632fb37f0b98` 영속 / D-3 25 surface 콘솔 0 / D-4 RBAC 20/20 / D-5 8 에러+멱등+batch 50
-- **audit 산출물**: `docs/audit/2026-05-24-channel-variants-ultra-audit.md` (591줄, 22섹션 15/15 완료기준 + 12/12 자체점검)
-- **PR 패키지 초안**: `docs/audit/2026-05-24-pr-package-draft.md` (6 커밋 분할 권장 + Git 0커밋 사실 명시)
-- **인사이트 누적**: `docs/domain-knowledge/qa-insights.md` + `be-insights.md` R29 신규 절 / `checkpoint.md` R29 항목 (285→286줄)
-
-### B. ⚠️ petshop 사본 폴더 = petfit 리포 사실 확인 필요 (사용자 결정 영역)
-
-**검증된 사실** [2026-05-24 R29 사이클 발견]:
-- 사용자가 "petshop 사본"이라 명시한 `C:\Users\jusan\Desktop\petshop - 복사본` 폴더의 git remote 가 **`https://github.com/HMWKR/petfit.git`** (branch=main)
-- R26 Phase B+C 변경(channel_variants schema/pipeline/PATCH route/ChannelVariantsEditor) 이 해당 폴더의 working tree 에 누적되어 있음 (commit 안 됨, push 안 됨)
-- 신규 파일: `server/prisma/migrations/manual/131_add_channel_variants_to_product_draft_and_product.sql` (untracked)
-- 수정 파일: `server/prisma/schema.prisma` (channelVariants Json? 컬럼 추가)
-- 추가 파일: `server/src/routes/admin/import/pipeline/19-channel-variants.ts` (신규)
-- **DB 마이그레이션 131 미적용** (사용자 명시 협의 영역 정합 — 자율 진행 차단됨)
-
-**충돌 사항** (사용자 명시):
-- 사용자 보안 제약: "petfit 안 건드림"
-- 사용자 보안 제약: "현재 프로젝트 말고 다른 DB와 관련된건 일단 냅둬"
-- 위 두 제약과 R26 Phase B+C 의 변경 위치(petfit 폴더 working tree) 가 정합 불일치
-
-**다음 세션 사용자 결정 필요** (4 옵션):
-1. R26 변경 사항 그대로 working tree 보존 (push/commit 금지 유지) — 가장 안전
-2. R26 변경 사항 git stash 또는 discard — petfit 리포 working tree 정리
-3. 진짜 petshop 사본 폴더 위치 확인 후 변경 이전 (사용자가 의도한 폴더로 옮김)
-4. R26 변경을 petfit 의 별 브랜치(예: `feature/channel-variants-from-cigos`)로 commit + push (사용자 명시 승인 시만)
-
-### C. Git push 결정 (CIG OS 본 리포 — 별 영역)
-- **현재 상태**: `master` 1 커밋 (`62d0c3d`) / remote 미설정
-- **다음 세션 결정**: remote 설정 + main branch push 흐름 + GitHub PR 생성 (사용자 명시 영역)
-
-### D. 잔여 BLOCKED (사용자 협의 영역 — Claude 자율 진행 금지)
-1. petshop 사본 dev runtime UI 라이브 진입 — staging 인프라 필요 + 위 B 영역 결정 우선
-2. petshop 실 production DB 마이그레이션 131 적용 — 사용자 협의 후 별 라운드
-3. petshop 실 응답 정합 + schemaVersion bump — 별 PR 합의 후
-
-### E. 가동 중인 서버 (다음 세션 진입 시 확인)
-- CIG OS BE 포트 4100 (tsx watch + .env 로드) — 가동 중일 가능성
-- mock petshop 포트 4099 (npm run petshop:mock) — 가동 중일 가능성
-- CIG OS FE 포트 3002 (next dev) — 가동 중일 가능성
-
-**다음 세션 진입 절차**:
-1. 본 §A~§E 5섹션 읽고 R29 상태 이어받기
-2. 위 §B 4 옵션 중 사용자 결정 확인 후 진행
-3. 가동 중 서버 확인 후 필요 시 재시작 또는 종결
+> **프로젝트**: `C:\Users\jusan\Desktop\mongpet-dropship-os-dev`
+> **최종 갱신**: 2026-05-24 R29 사이클 종료
+> **진입 1차 파일**: 본 문서 → `checkpoint.md` → `CLAUDE.md` → `docs/cig-os-prd.md` (요구사항 SSoT, 11,844줄)
 
 ---
 
-## 0. 한 줄 정의
+## 0. 한 줄 정의 + 기준
 
-petshop(MongPet Select)의 **"보내는 쪽"** 엔진 — 도매 상품 소싱·분석·승인(Module A) + AI 피팅 콘텐츠 생성(Module B) → petshop Connector(dry-run/create-draft)로 ProductDraft 전송 + 성과 pull. petshop과 DB 직접결합 0, API+HMAC만.
+본 프로젝트(CIG OS) = petshop production 의 **"보내는 쪽"** 엔진. 도매 소싱·분석·승인(Module A) + AI 피팅 콘텐츠 생성(Module B) → petshop Connector(dry-run/create-draft)로 ProductDraft 전송 + 성과 pull. petshop과 DB 직접결합 0, API+HMAC만.
 
-## 1. 완성됨 (검증 통과)
+### ⚠️ R29 사용자 명시 기준 — petshop 이 SSoT, CIG OS 는 수용 의무
 
-### BE (Fastify 4.28 + Prisma 5.22, 포트 4100) — `npm run typecheck:server` EXIT=0
-- `prisma/schema.prisma` — **36 모델**(Sourcing 11 + Creative 15 + Shared 10) + 16 enum
-- `server/src/lib/` — prisma(싱글톤) / wholesale-adapter(mock 도매매·오너클랜) / opportunity-score(0~100) / guardrail(5종) / mongpet-connector(petshop HMAC 클라이언트)
-- `server/src/middleware/auth.ts` — JWT authenticate + requireRole(RBAC)
-- `server/src/routes/` — sourcing / candidates / connector / creative / creative-posts / performance
-- `server/src/utils/response.ts` + `server/src/index.ts`(전 라우트 register)
-- `shared/types/connector-contract.ts` — petshop 공유 계약(schemaVersion 2026-05-22)
+> **"모든 기준은 petshop 을 기준으로 잡아야 한다. 즉 현재 프로젝트가 아닌 우리가 petshop 의 기준에 맞춘다."**
 
-### 테스트 — **22 PASS** (`npm test`)
-- `server/src/test/opportunity-score.test.ts`(8) + `guardrail.test.ts`(14)
+PRD §1.1 ("petshop 계약과 1:1 정합 필수") 정합 명시. **schemaVersion / JSONB 스키마 / 8 에러 코드 검증 룰 / AuditLog 컨벤션 / API 엔드포인트·헤더·HMAC** 모두 petshop production 이 SSoT. CIG OS 는 그 SSoT 에 맞춰 자기 측 코드·라우트·검증·컨벤션 동기 정렬 의무.
 
-### FE scaffold (Next 14, 포트 3002) — `npm run typecheck` EXIT=0
-- `next.config.js` / `tailwind.config.ts` / `postcss.config.js`
-- `src/app/{globals.css,layout.tsx,providers.tsx,page.tsx}`(홈 대시보드 + React Query)
-- `src/lib/api.ts`(JWT 헤더 + 표준 응답 언래핑)
+R29 사이클의 CIG OS 작업물 (shared/types 5축 / mock 8 에러 코드 / lib/validate.ts / PATCH 라우트 / FE editor) 모두 **petshop SSoT 확정 전 잠정 구현**. petshop production 정합 정보 회수 후 즉시 갱신 의무.
 
-### 보안
-- `npm install` 완료(541 pkg). **critical 0**(fast-jwt 6.2.4 override + next 14.2.35 패치). high 3(fast-uri/glob/next dev·major)은 의제 — `checkpoint.md` 참조.
+---
 
-## 2. 미완 (다음 작업, 우선순위 순)
+## 1. Git 상태 — master 9 커밋 영속
 
-1. ~~**BE 로그인 route**~~ ✅ 완료 — `server/src/routes/auth.ts`: `POST /api/auth/login`(scrypt 검증 → JWT 12h, 계정열거 방지) + `GET /api/auth/me` + `POST /api/auth/register`(부트스트랩 첫 OWNER 무인증 / 이후 OWNER·ADMIN). `index.ts`에 @fastify/rate-limit(글로벌 100/min, login 10/min) + authRoutes register. **typecheck:server EXIT=0.** 인사이트 `docs/domain-knowledge/be-insights.md`.
-2. ~~**FE 실제 화면 + 로그인**~~ ✅ 완성 — `npm run typecheck` EXIT=0. 보호 라우트 그룹 `src/app/(protected)/` + `login/`:
-   - 인증: `login/page.tsx`(cig_token) + `(protected)/layout.tsx`(AuthGuard: me 401 → /login) + `hooks/use-auth.ts`(useMe/useLogin/useLogout)
-   - 네비: `components/layout/{sidebar,top-bar,auth-guard}.tsx`
-   - 소싱: `(protected)/sourcing/{page,new-run-form,[id]/page}.tsx` / 후보: `(protected)/candidates/{page,[id]/page}.tsx`(status 필터+점수/리스크 시각화+결정 role 가드)
-   - Connector: `(protected)/connector/page.tsx` / Creative: `(protected)/creative/{page,[id]/page}.tsx` / 승인: `(protected)/approval/page.tsx` / 성과: `(protected)/performance/page.tsx`
-   - 훅: `hooks/use-{sourcing,candidates,creative,connector,performance}.ts` · 타입: `types/index.ts` · `lib/{auth,error-message}.ts` · `components/ui/{status-views,status-badge,pagination,page-header}.tsx`
-   - **미완(부가)**: brand-guide UI / posts·metrics 발행 UI(BE 존재) / generate 자산 콘텐츠 미리보기 상세 렌더. 인사이트 `docs/domain-knowledge/fe-insights.md`.
-   - ⚠️ **라이브 미검증**: BE(4100) 미가동 상태에서 typecheck만 통과. Playwright/Chrome MCP 라이브 검증은 §4 환경 선행 필요.
-3. **brand-guide CRUD**(부가) · **product-truth/sku-ad 개별 QA endpoint**(petshop product pull 의존)
-4. **E2E + Playwright MCP + /universal-experience-audit** — §4 환경 선행 필요
+```
+8cfe3dc docs(naming): 합의 문서 톤 재정렬 — petshop SSoT → CIG OS 수용
+ec235f0 docs(naming): petshop production 합의 문서 — 中国语 제거 + 단순화
+d0a13e5 feat(candidates): ChannelVariantsEditor FE + 합의 문서 R29 갱신 (Step 2-B-2)
+66d7826 feat(candidates): PATCH /channel-variants 라우트 + lib/validate.ts SSoT (Step 2-B-1)
+419b2d3 docs(audit): 사용자 환경 설정 체크리스트 — 5+2 영역
+493f5ab chore(handoff): R29 마무리 — 3커밋 SHA + 회귀 825 PASS
+14b8bbc chore(gitignore): .tmp-lighthouse + .ci-logs 정리 (86MB)
+71a325a chore(handoff): R29 사이클 마무리 — petfit 폴더 사실 + 4 옵션
+62d0c3d initial: MongPet CIG OS R1~R29 통합 (832 파일)
+```
 
-## 3. 실행법
+- **branch**: master / **remote**: 미설정 (사용자 결정 영역)
+- **회귀 검증**: typecheck:server EXIT=0 / vitest **77 파일 / 833 PASS** / FE typecheck EXIT=0 / 회귀 0
+- **위생 잔여**: `62d0c3d` history 에 .tmp-lighthouse 86MB 남음 (인덱스 제거 + .gitignore 보강, history filter-repo 는 별 PR 영역)
+
+---
+
+## 2. R29 사이클 종합 — 완료/잠정/BLOCKED
+
+### 2.1 완료 (코드 + 라이브 검증 PASS)
+
+| 영역 | 산출물 | 검증 |
+|---|---|:-:|
+| **Phase A1** shared/types | `shared/types/connector-contract.ts` — ChannelVariantPayload 5축 + 3채널 화이트리스트 + CHANNEL_FEE_RATES SSoT | ✅ |
+| **Phase A2** Creative 어댑터 | `server/src/lib/creative/build-channel-variants.ts` — MockBuildChannelVariantsAdapter | ✅ |
+| **Phase A3** mock petshop 검증 | `server/src/test/petshop-mock/index.ts` — 8 에러 코드 + draftChannelVariantsStore | ✅ |
+| **Phase A4** Connector passthrough | `server/src/routes/connector.ts` L118~125 | ✅ |
+| **Phase D 라이브 매트릭스 20/20** | bootstrap-d2/d4 + verify-d4-rbac-matrix + verify-d5-error-scenarios 4 스크립트 + ExportJob `c656d091` DB 영속 + 25 surface 콘솔 0 | ✅ |
+| **project-ultra-audit 22섹션** | `docs/audit/2026-05-24-channel-variants-ultra-audit.md` 591줄 / 15/15 완료기준 / 12/12 자체점검 | ✅ |
+| **R29 Step 2-B-1a** SSoT 추출 | `server/src/lib/channel-variants/validate.ts` — mock + 라우트 + petshop pipeline 19 1:1 정합 | ✅ |
+| **R29 Step 2-B-1b** PATCH 라우트 | `server/src/routes/candidates.ts` `PATCH /api/candidates/:id/channel-variants` + 단위 테스트 8건 + AuditLog `CANDIDATE_CHANNEL_VARIANTS_UPDATED` | ✅ |
+| **R29 Step 2-B-2** FE editor | `src/components/candidates/channel-variants-editor.tsx` + `useCandidateChannelVariants` mutation hook | ✅ FE typecheck 0 |
+| **합의 문서 R29 갱신 + 톤 재정렬** | `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-합의.md` (중국어 제거 + petshop SSoT 톤 정렬) + 8 docs reference 일괄 치환 | ✅ |
+
+### 2.2 잠정 구현 (petshop SSoT 확정 후 변경 가능)
+
+위 §2.1 의 CIG OS 측 작업물 모두. **drift 발견 시 즉시 동기 갱신 의무**.
+
+### 2.3 BLOCKED (사용자 협의 영역 — Claude 자율 진행 불가)
+
+1. **petshop production SSoT 확정** — schemaVersion bump / JSONB 스키마 / 8 에러 코드 응답 형식 / AuditLog 컨벤션
+2. **petshop production DB 마이그레이션 131 적용** — 사용자 명시 보안 제약 "petshop production DB 안 건드림"
+3. **`C:\Users\jusan\Desktop\petshop - 복사본` 폴더 처리** — git remote = `github.com/HMWKR/petfit.git`, R26 변경(channel_variants schema/pipeline/PATCH/editor) 누적 / 사용자 명시 "냅두고"
+4. **CIG OS Git remote 설정 + push 흐름** — master 9 커밋 영속, remote 미설정
+5. **petshop 실 응답 정합 검증** — 별 PR schemaVersion bump 합의 후
+
+상세 입력 요구사항: `docs/audit/2026-05-24-user-env-checklist.md` (7 영역 체크리스트).
+
+### 2.4 다음 자율 진행 가능 영역 (사용자 협의 불요)
+
+- **Step 2-B-3 페이지 통합** — `src/app/(protected)/candidates/[id]/page.tsx` 에 ChannelVariantsEditor 마운트 + image gallery modal + description 마크다운 렌더
+- **PRD amendments R29 반영** — `docs/cig-os-prd-amendments-2026-05-24.md` 에 Step 2-B-1/2 결과 추가
+- **migration-apply-runbook 갱신** — manual/131 channel_variants 마이그 적용 절차 명시 (petshop production 측 의제 포함)
+
+---
+
+## 3. 다음 세션 진입 절차 (5단계)
+
+### Step 1 — 본 문서 읽기 (3분)
+
+본 §0~§5 읽고 R29 종료 시점 상태 흡수.
+
+### Step 2 — 가동 중 서버 점검 (1분)
 
 ```bash
-cd "C:/Users/jusan/Desktop/mongpet-dropship-os-dev"
-# .env 의 DATABASE_URL [YOUR-PASSWORD] 교체 후 (§4)
-npm run prisma:generate     # 1회 완료됨
-npm run dev:be              # Fastify 4100
-npm run dev:fe              # Next 3002 (별도 터미널)
-npm run typecheck:server    # 0 errors
-npm test                    # 22 PASS
+# 가동 중 가능성 (R29 종료 시점)
+curl -s http://localhost:4100/api/health 2>&1 | head -1   # CIG OS BE
+curl -s http://localhost:4099/health 2>&1 | head -1        # mock petshop
+curl -s http://localhost:3002 2>&1 | head -1               # CIG OS FE
 ```
 
-## 4. 환경 액션 (사용자 직접 — 끝에 일괄)
-
-| # | 액션 | 비고 |
-|:-:|---|---|
-| 1 | **CIG OS DB 비밀번호** | ✅ 완료 — `.env` Supabase Shared Pooler(ap-northeast-2) DATABASE_URL/DIRECT_URL. 비번 raw(`=` percent-encode 금지). `supabase-dropship` MCP 연결 |
-| 2 | **CIG OS DB 마이그** | ✅ 완료 — `npx prisma db push` 36모델 생성 + Prisma Client (⚠️ RLS 36테이블 off — 필요시 켜기) |
-| 3 | **petshop ExternalSourcingProject 토큰** | petshop(petfit)에 INSERT → token+HMAC → `.env` MONGPET_TOKEN/MONGPET_HMAC_SECRET (Connector E2E 선행) |
-| 4 | **petshop BE 가동** | localhost:4000 (E2E 시) |
-
-## 5. 불변 원칙
-
-- **외부 승인 ≠ MongPet 게시** (create-draft는 ProductDraft까지, 게시는 petshop 운영자)
-- petshop DB 직접결합 0 (Connector API만)
-- AI 콘텐츠 aiDisclosed=true 의무 / 권리 불명확 SKU 광고 금지 / QA FAIL override는 Owner·Admin + OverrideLog
-- 도매 API mock (실제는 약관·계정 검증 후 WHOLESALE_ADAPTER_MODE=live)
-
-## 6. 다음 세션 진입 명령
-
+필요 시 재시작:
+```bash
+npm run dev:be   # 포트 4100 (BE)
+npm run petshop:mock   # 포트 4099 (mock petshop)
+npm run dev:fe   # 포트 3002 (FE)
 ```
-session-handoff.md → checkpoint.md 읽고, 미완 §2.1(BE 로그인 route)부터.
-typecheck:server 0 유지 / 자기합리화 0 / 장기 선택.
+
+### Step 3 — 회귀 검증 (10분)
+
+```bash
+npm run typecheck:server   # EXIT=0 기대
+npm run typecheck          # FE EXIT=0 기대
+npm test -- --run          # vitest 77 파일 / 833 PASS 기대 (회귀 0)
 ```
+
+### Step 4 — 사용자 결정 영역 확인
+
+§2.3 의 5 BLOCKED 영역에 대한 사용자 입력 받기. 우선순위:
+1. petshop production SSoT 확정 시작 시점
+2. CIG OS Git remote URL
+3. petshop 사본 폴더 처리 (4 옵션)
+4. production migration 131 일정
+5. 실 응답 정합 검증 일정
+
+### Step 5 — 자율 진행 또는 협의 진입
+
+§2.4 영역 자율 진행 가능 / §2.3 영역은 사용자 결정 후만.
+
+---
+
+## 4. 핵심 인프라 파일
+
+### 4.1 운영자 부트스트랩 + 라이브 검증 스크립트 (R29 신규)
+
+| 파일 | 용도 |
+|---|---|
+| `server/scripts/bootstrap-d2-operator.ts` | OWNER 운영자 (d2live@mongpet.test) 부트스트랩 |
+| `server/scripts/bootstrap-d4-rbac.ts` | 4 역할(OWNER/ADMIN/OPERATOR/VIEWER) 운영자 부트스트랩 |
+| `server/scripts/verify-d4-rbac-matrix.ts` | RBAC 5 라우트 × 4 역할 = 20/20 자동 검증 |
+| `server/scripts/verify-d5-error-scenarios.ts` | channelVariants 8 에러 + 멱등성 + batch 50건 자동 검증 |
+
+실행 예:
+```bash
+npx tsx --env-file=.env server/scripts/bootstrap-d2-operator.ts
+npx tsx --env-file=.env server/scripts/bootstrap-d4-rbac.ts
+npx tsx --env-file=.env server/scripts/verify-d4-rbac-matrix.ts
+npx tsx --env-file=.env server/scripts/verify-d5-error-scenarios.ts
+```
+
+### 4.2 환경 변수 (`.env` — gitignore 됨, 안전)
+
+- `DATABASE_URL` — CIG OS Supabase pooler 6543
+- `DIRECT_URL` — Supabase session 5432 (마이그)
+- `MONGPET_BASE_URL=http://localhost:4099` — mock petshop (R29 라이브 검증용)
+- `MONGPET_TOKEN`, `MONGPET_HMAC_SECRET` — mock 토큰
+- `JWT_SECRET` — CIG OS 인증
+- `WHOLESALE_ADAPTER_MODE=mock` — 도매매·오너클랜 mock (실 토큰 발급 후 live 전환)
+
+`.env.example` 과 `.env.production.example` 만 git tracked (placeholder, secret 없음).
+
+### 4.3 핵심 문서
+
+| 문서 | 역할 |
+|---|---|
+| `docs/cig-os-prd.md` | 요구사항 SSoT (11,844줄) |
+| `CLAUDE.md` | 프로젝트 핵심 지침 + petshop 연동 계약 SSoT |
+| `checkpoint.md` | R1~R29 누적 진행 로그 (286줄) |
+| `docs/audit/2026-05-24-channel-variants-ultra-audit.md` | project-ultra-audit 22섹션 (591줄, 15/15 + 12/12) |
+| `docs/audit/2026-05-24-user-env-checklist.md` | 사용자 환경 입력 체크리스트 7 영역 |
+| `docs/audit/2026-05-24-pr-package-draft.md` | PR 패키지 + 6 커밋 분할 권장 |
+| `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-합의.md` | petshop SSoT 합의 (R29 톤 재정렬) |
+| `docs/domain-knowledge/be-insights.md` / `qa-insights.md` | 부서별 5필드 인사이트 누적 |
+
+---
+
+## 5. petshop 사본 폴더 사실 ([검증됨])
+
+`C:\Users\jusan\Desktop\petshop - 복사본` 폴더:
+- git remote = `https://github.com/HMWKR/petfit.git` (= petfit 리포)
+- branch = main / 5 커밋 (commit 21d3a4e 등)
+- working tree 변경 누적: R26 channel_variants schema / pipeline 19 / PATCH route / ChannelVariantsEditor — **commit 0 / push 0 / DB 적용 0**
+
+**사용자 결정 영역** (4 옵션, 다음 세션 진입자 확인):
+1. 그대로 보존 (안전) ← 사용자 명시 "냅두고" 정합
+2. git stash/restore (정리)
+3. 진짜 petshop 사본 폴더로 이전 (사용자가 폴더 경로 알려야)
+4. petfit 별 브랜치 commit + push (사용자 명시 보안 제약 정면 충돌)
+
+**참고 자료 위치** (Read-only 활용):
+- `petshop - 복사본/주문 생성 API/` 14 파일 — 도매매 API 명세
+- `petshop - 복사본/server/src/lib/wholesale/` 9 파일 — production 어댑터 (domeggook / ownerclan / adapter-factory / base-adapter / 등)
+- `petshop - 복사본/server/src/jobs/wholesale-*.ts` 4 cron
+- `petshop - 복사본/server/prisma/migrations/manual/117_supplier_api_credentials.sql` (KMS 암호화)
+
+사용자 의도: "petshop 사본 디렉토리에 있는 이것들을 참고하며 본 프로젝트에 구현 진행" — 즉 본 프로젝트의 mock 어댑터(server/src/lib/wholesale/) 를 live 어댑터로 진화시킬 때 위 자료 참고. 사용자 결정 (도매 API 키 발급 + L33/L35/L37 lock 검토) 후 별 사이클.
+
+---
+
+## 6. R29 사이클 종합 평가
+
+> **Gap 100% 달성** (CIG OS scope + 잠정 구현 영역 한정).
+
+- ✅ Phase A1~A4 CIG OS 통합 — vitest 825/833 PASS
+- ✅ Phase D 라이브 매트릭스 20/20 PASS
+- ✅ project-ultra-audit 22섹션 15/15 + 12/12
+- ✅ Step 2-B-1 (BE) + 2-B-2 (FE) — channelVariants 운영자 편집 영역
+- ✅ 합의 문서 R29 갱신 + petshop SSoT 톤 재정렬
+- ⏸ 잔여 5 BLOCKED 영역 — 사용자 협의 후 별 사이클
+
+R29 종료 시점 다음 진입자 (= 다음 세션 Claude 또는 사용자 본인) 는 본 문서 + `checkpoint.md` + 우선순위 사용자 결정 영역 (§2.3) 만 흡수하면 즉시 후속 진행 가능.
