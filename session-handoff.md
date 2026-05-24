@@ -8,8 +8,13 @@
 
 ## 🚨 R29 사이클 마무리 (2026-05-24) — 다음 세션 진입 시 최우선 확인 사항
 
-### A. CIG OS 본 리포 상태
-- **Git**: 단일 통합 초기 커밋 `62d0c3d` 완료 (R1~R29 전체 832 파일, branch=master, remote=미설정)
+### A. CIG OS 본 리포 상태 (R29 마무리 종합)
+- **Git**: master 3 커밋 / branch=master / remote=미설정
+  - `62d0c3d` initial: R1~R29 통합 (832 파일)
+  - `71a325a` chore(handoff): R29 사이클 마무리 — petfit 폴더 사실 + 4 옵션 결정 영역
+  - `14b8bbc` chore(gitignore): .tmp-lighthouse + .ci-logs 추가 + 인덱스 제거 (832→479 파일 / 86MB 정리)
+- **회귀 검증** [검증됨]: typecheck:server EXIT=0 + vitest 76 files / 825 PASS (`62d0c3d` 직후 검증)
+- **위생 잔여**: `62d0c3d` history 에 .tmp-lighthouse/ 86MB 남음 — push 시 비효율. 별 PR `git filter-repo` 의제 (destructive, 사용자 협의 영역)
 - **라이브 매트릭스 4종 PASS**: D-2 ExportJob `c656d091-4083-4af6-8fc2-632fb37f0b98` 영속 / D-3 25 surface 콘솔 0 / D-4 RBAC 20/20 / D-5 8 에러+멱등+batch 50
 - **audit 산출물**: `docs/audit/2026-05-24-channel-variants-ultra-audit.md` (591줄, 22섹션 15/15 완료기준 + 12/12 자체점검)
 - **PR 패키지 초안**: `docs/audit/2026-05-24-pr-package-draft.md` (6 커밋 분할 권장 + Git 0커밋 사실 명시)
