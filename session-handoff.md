@@ -1,0 +1,79 @@
+# MongPet CIG OS — 세션 핸드오프
+
+> 이 프로젝트(`mongpet-dropship-os-dev`)에서 직접 이어가기 위한 인계 문서.
+> 진입 1차 파일: 이 문서 → `checkpoint.md` → `CLAUDE.md` / 작성: 2026-05-23
+> **요구사항 SSoT**: `docs/cig-os-prd.md` (11,844줄 — 36모델·API 3군·Guardrail 5종·18 lock·MVP Phase 원본 + 원문 부록)
+
+## 0. 한 줄 정의
+
+petshop(MongPet Select)의 **"보내는 쪽"** 엔진 — 도매 상품 소싱·분석·승인(Module A) + AI 피팅 콘텐츠 생성(Module B) → petshop Connector(dry-run/create-draft)로 ProductDraft 전송 + 성과 pull. petshop과 DB 직접결합 0, API+HMAC만.
+
+## 1. 완성됨 (검증 통과)
+
+### BE (Fastify 4.28 + Prisma 5.22, 포트 4100) — `npm run typecheck:server` EXIT=0
+- `prisma/schema.prisma` — **36 모델**(Sourcing 11 + Creative 15 + Shared 10) + 16 enum
+- `server/src/lib/` — prisma(싱글톤) / wholesale-adapter(mock 도매매·오너클랜) / opportunity-score(0~100) / guardrail(5종) / mongpet-connector(petshop HMAC 클라이언트)
+- `server/src/middleware/auth.ts` — JWT authenticate + requireRole(RBAC)
+- `server/src/routes/` — sourcing / candidates / connector / creative / creative-posts / performance
+- `server/src/utils/response.ts` + `server/src/index.ts`(전 라우트 register)
+- `shared/types/connector-contract.ts` — petshop 공유 계약(schemaVersion 2026-05-22)
+
+### 테스트 — **22 PASS** (`npm test`)
+- `server/src/test/opportunity-score.test.ts`(8) + `guardrail.test.ts`(14)
+
+### FE scaffold (Next 14, 포트 3002) — `npm run typecheck` EXIT=0
+- `next.config.js` / `tailwind.config.ts` / `postcss.config.js`
+- `src/app/{globals.css,layout.tsx,providers.tsx,page.tsx}`(홈 대시보드 + React Query)
+- `src/lib/api.ts`(JWT 헤더 + 표준 응답 언래핑)
+
+### 보안
+- `npm install` 완료(541 pkg). **critical 0**(fast-jwt 6.2.4 override + next 14.2.35 패치). high 3(fast-uri/glob/next dev·major)은 의제 — `checkpoint.md` 참조.
+
+## 2. 미완 (다음 작업, 우선순위 순)
+
+1. ~~**BE 로그인 route**~~ ✅ 완료 — `server/src/routes/auth.ts`: `POST /api/auth/login`(scrypt 검증 → JWT 12h, 계정열거 방지) + `GET /api/auth/me` + `POST /api/auth/register`(부트스트랩 첫 OWNER 무인증 / 이후 OWNER·ADMIN). `index.ts`에 @fastify/rate-limit(글로벌 100/min, login 10/min) + authRoutes register. **typecheck:server EXIT=0.** 인사이트 `docs/domain-knowledge/be-insights.md`.
+2. ~~**FE 실제 화면 + 로그인**~~ ✅ 완성 — `npm run typecheck` EXIT=0. 보호 라우트 그룹 `src/app/(protected)/` + `login/`:
+   - 인증: `login/page.tsx`(cig_token) + `(protected)/layout.tsx`(AuthGuard: me 401 → /login) + `hooks/use-auth.ts`(useMe/useLogin/useLogout)
+   - 네비: `components/layout/{sidebar,top-bar,auth-guard}.tsx`
+   - 소싱: `(protected)/sourcing/{page,new-run-form,[id]/page}.tsx` / 후보: `(protected)/candidates/{page,[id]/page}.tsx`(status 필터+점수/리스크 시각화+결정 role 가드)
+   - Connector: `(protected)/connector/page.tsx` / Creative: `(protected)/creative/{page,[id]/page}.tsx` / 승인: `(protected)/approval/page.tsx` / 성과: `(protected)/performance/page.tsx`
+   - 훅: `hooks/use-{sourcing,candidates,creative,connector,performance}.ts` · 타입: `types/index.ts` · `lib/{auth,error-message}.ts` · `components/ui/{status-views,status-badge,pagination,page-header}.tsx`
+   - **미완(부가)**: brand-guide UI / posts·metrics 발행 UI(BE 존재) / generate 자산 콘텐츠 미리보기 상세 렌더. 인사이트 `docs/domain-knowledge/fe-insights.md`.
+   - ⚠️ **라이브 미검증**: BE(4100) 미가동 상태에서 typecheck만 통과. Playwright/Chrome MCP 라이브 검증은 §4 환경 선행 필요.
+3. **brand-guide CRUD**(부가) · **product-truth/sku-ad 개별 QA endpoint**(petshop product pull 의존)
+4. **E2E + Playwright MCP + /universal-experience-audit** — §4 환경 선행 필요
+
+## 3. 실행법
+
+```bash
+cd "C:/Users/jusan/Desktop/mongpet-dropship-os-dev"
+# .env 의 DATABASE_URL [YOUR-PASSWORD] 교체 후 (§4)
+npm run prisma:generate     # 1회 완료됨
+npm run dev:be              # Fastify 4100
+npm run dev:fe              # Next 3002 (별도 터미널)
+npm run typecheck:server    # 0 errors
+npm test                    # 22 PASS
+```
+
+## 4. 환경 액션 (사용자 직접 — 끝에 일괄)
+
+| # | 액션 | 비고 |
+|:-:|---|---|
+| 1 | **CIG OS DB 비밀번호** | ✅ 완료 — `.env` Supabase Shared Pooler(ap-northeast-2) DATABASE_URL/DIRECT_URL. 비번 raw(`=` percent-encode 금지). `supabase-dropship` MCP 연결 |
+| 2 | **CIG OS DB 마이그** | ✅ 완료 — `npx prisma db push` 36모델 생성 + Prisma Client (⚠️ RLS 36테이블 off — 필요시 켜기) |
+| 3 | **petshop ExternalSourcingProject 토큰** | petshop(petfit)에 INSERT → token+HMAC → `.env` MONGPET_TOKEN/MONGPET_HMAC_SECRET (Connector E2E 선행) |
+| 4 | **petshop BE 가동** | localhost:4000 (E2E 시) |
+
+## 5. 불변 원칙
+
+- **외부 승인 ≠ MongPet 게시** (create-draft는 ProductDraft까지, 게시는 petshop 운영자)
+- petshop DB 직접결합 0 (Connector API만)
+- AI 콘텐츠 aiDisclosed=true 의무 / 권리 불명확 SKU 광고 금지 / QA FAIL override는 Owner·Admin + OverrideLog
+- 도매 API mock (실제는 약관·계정 검증 후 WHOLESALE_ADAPTER_MODE=live)
+
+## 6. 다음 세션 진입 명령
+
+```
+session-handoff.md → checkpoint.md 읽고, 미완 §2.1(BE 로그인 route)부터.
+typecheck:server 0 유지 / 자기합리화 0 / 장기 선택.
+```

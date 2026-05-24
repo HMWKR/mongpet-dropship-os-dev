@@ -1,0 +1,4 @@
+# pre-commit hook — staged 파일에 lint 가드 (박지훈 2026-05-23)
+# 우회 필요 시: git commit --no-verify (사유: 응급 핫픽스 / 작업 중 임시 저장 등)
+# 실패 시 비차단: 룰 위반 0 까지 수정 후 재시도. 자기합리화 0.
+npx lint-staged

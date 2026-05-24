@@ -1,0 +1,339 @@
+# MongPet CIG OS — Staging Deploy Automation (R22-3)
+#
+# 박지훈 R22-3 (2026-05-24) — STAGING-DEPLOY-AUTOMATION 결함 해소.
+#
+# 의도:
+#   main 브랜치 push 또는 운영자 수동 트리거 시 staging 환경에 자동 배포 + smoke test + Lighthouse 측정.
+#   기존 ci.yml (lint/typecheck/test/e2e/lighthouse) 와는 별 job — staging deploy 는 빌드 산출물을
+#   외부 호스팅(Vercel preview)에 배포 + 라이브 URL 으로 smoke + Lighthouse 측정 가능.
+#
+# 설계 원칙:
+#   1) **trigger 한정** — main push + workflow_dispatch 만. PR 트리거는 ci.yml 가 담당 (분리).
+#   2) **secrets 게이트** — VERCEL_TOKEN / staging Supabase URL 미설정 시 job skip (vars 게이트).
+#   3) **자동 롤백** — smoke test 실패 시 Vercel previous deployment 로 promote rollback.
+#   4) **회귀 가드** — 배포 전 typecheck + lint + vitest 회귀 0 강제. 한 단계라도 실패 시 배포 차단.
+#   5) **NODE_ENV=production 일관** — middleware build-time inline __Host-cig_* cookie name + BE runtime 정합 (R5 회귀 0).
+#   6) **Lighthouse 임계 단언** — 7 라우트 mobile Slow 4G LCP/CLS/TBT 임계 미달 시 deploy fail (PR fail 와 동등 게이트).
+#   7) **Slack 알림** — 성공/실패 양쪽 모두 알림. URL + commit SHA + 실패 step 명시.
+#
+# 자기합리화 0:
+#   - "ci.yml 의 e2e/lighthouse 와 중복" 회피 → ci.yml 은 PR 게이트 (localhost FE/BE),
+#     deploy-staging 은 실 staging 도메인 + HTTPS 환경 (PROD-LOCALHOST-COOKIE-SIMULATION-LIMIT 우회).
+#   - "smoke /healthz 200 만으로 충분" 회피 → Lighthouse 7 라우트 + 임계 단언 동시 강제.
+#   - "Vercel 비용 회피하려면 자체 서버" 회피 → MVP 단계는 Vercel preview free tier 충분.
+#     자체 서버 마이그레이션은 운영 사용량 안정화 후 별 사이클.
+#   - "롤백 자동화는 사람이 결정해야" 회피 → smoke fail 시 즉시 previous promote (운영자 알림 후 검토 가능).
+
+name: Deploy Staging
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      skip_lighthouse:
+        description: 'Skip Lighthouse measurement (긴급 배포 시)'
+        required: false
+        default: 'false'
+        type: choice
+        options:
+          - 'false'
+          - 'true'
+
+# 동시 main push 시 이전 배포 실행 취소 — 한 번에 한 배포만.
+concurrency:
+  group: deploy-staging
+  cancel-in-progress: false  # 배포는 중도 취소하지 않음 (롤백 안전성)
+
+env:
+  HUSKY: 0
+  NODE_ENV: production
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # Job 1: Pre-Deploy Regression — 회귀 가드 (typecheck + lint + vitest)
+  # ---------------------------------------------------------------------------
+  # 배포 전 회귀 0 확인. 한 step 이라도 실패 시 deploy job 미실행 → 결함 staging 진입 차단.
+  pre-deploy-regression:
+    name: Pre-Deploy Regression (typecheck · lint · vitest)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # vars.STAGING_DEPLOY_ENABLED == 'true' 인 경우만 실행 — Vercel project 설정 전 비활성 안전 가드.
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint (FE + BE)
+        run: npm run lint:all
+
+      - name: Typecheck (FE)
+        run: npm run typecheck
+
+      - name: Typecheck (BE)
+        run: npm run typecheck:server
+
+      - name: Unit/Integration Tests (vitest)
+        run: npm test
+
+  # ---------------------------------------------------------------------------
+  # Job 2: Deploy to Vercel Staging
+  # ---------------------------------------------------------------------------
+  # Vercel CLI 로 production-style preview 배포. NODE_ENV=production 강제로 R5 회귀 0.
+  # 배포 후 alias 적용 → staging.cig-os.mongpet.com (도메인 별 PR 사용자 설정).
+  deploy-vercel:
+    name: Deploy to Vercel (staging)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: pre-deploy-regression
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    env:
+      # Vercel CLI 인증 (secrets.VERCEL_TOKEN 은 Vercel Dashboard → Account Settings → Tokens)
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+      VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+    outputs:
+      deployment_url: ${{ steps.deploy.outputs.deployment_url }}
+      previous_url: ${{ steps.snapshot.outputs.previous_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      # 롤백 안전망: 현재 production deployment URL 을 사전 캡처
+      # smoke 실패 시 이 URL 로 promote rollback
+      - name: Snapshot previous production deployment
+        id: snapshot
+        run: |
+          previous=$(vercel ls --token=${VERCEL_TOKEN} --scope=${VERCEL_ORG_ID} --prod | head -2 | tail -1 | awk '{print $2}' || echo "")
+          echo "previous_url=${previous}" >> $GITHUB_OUTPUT
+          echo "Previous deployment captured: ${previous}"
+
+      # 배포 환경변수를 Vercel 에 주입 (build-time 에 inline 됨)
+      - name: Pull Vercel project env (staging)
+        run: vercel pull --yes --environment=production --token=${VERCEL_TOKEN}
+
+      - name: Build (Vercel production-style)
+        run: vercel build --prod --token=${VERCEL_TOKEN}
+        env:
+          # FE/BE 양쪽 NODE_ENV=production 일치 — R5 PROD-FE-DEV-BE-COOKIE-NAME-MISMATCH 회귀 0
+          NODE_ENV: production
+
+      - name: Deploy to Vercel (prebuilt)
+        id: deploy
+        run: |
+          url=$(vercel deploy --prebuilt --prod --token=${VERCEL_TOKEN})
+          echo "deployment_url=${url}" >> $GITHUB_OUTPUT
+          echo "Deployed to: ${url}"
+
+      # staging alias 적용 — staging.cig-os.mongpet.com (DNS 운영자 사전 설정 필요, DEPLOY-STAGING.md §3 참조)
+      - name: Apply staging alias
+        if: ${{ vars.STAGING_ALIAS_DOMAIN != '' }}
+        run: |
+          vercel alias set ${{ steps.deploy.outputs.deployment_url }} ${{ vars.STAGING_ALIAS_DOMAIN }} --token=${VERCEL_TOKEN}
+
+  # ---------------------------------------------------------------------------
+  # Job 3: Smoke Test — /healthz 200 확인
+  # ---------------------------------------------------------------------------
+  # 배포 직후 /healthz 응답 검증. 503 (degraded — DB 마이그레이션 미적용) / 5xx / timeout 시 fail.
+  # /health (liveness) 와 /healthz (DB readiness) 양쪽 모두 검증.
+  smoke-test:
+    name: Smoke Test (/healthz)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    needs: deploy-vercel
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
+    outputs:
+      smoke_status: ${{ steps.smoke.outputs.status }}
+    steps:
+      - name: Wait for deployment cold-start
+        run: sleep 10
+
+      - name: Probe /health (liveness)
+        run: |
+          status=$(curl -s -o /dev/null -w "%{http_code}" "${{ needs.deploy-vercel.outputs.deployment_url }}/health" --max-time 15)
+          if [ "${status}" != "200" ]; then
+            echo "::error::/health returned ${status} (expected 200)"
+            exit 1
+          fi
+          echo "/health: ${status} OK"
+
+      - name: Probe /healthz (DB readiness)
+        id: smoke
+        run: |
+          response=$(curl -s "${{ needs.deploy-vercel.outputs.deployment_url }}/healthz" --max-time 30 || echo "FAIL")
+          status=$(echo "${response}" | grep -o '"status":"[^"]*"' | head -1 || echo "")
+          if [[ "${status}" != *"ok"* ]]; then
+            echo "::error::/healthz status not ok: ${response}"
+            echo "status=fail" >> $GITHUB_OUTPUT
+            exit 1
+          fi
+          echo "/healthz: ok"
+          echo "status=ok" >> $GITHUB_OUTPUT
+
+  # ---------------------------------------------------------------------------
+  # Job 4: Lighthouse Staging — 7 라우트 mobile Slow 4G 임계 단언
+  # ---------------------------------------------------------------------------
+  # 라이브 staging URL 에 대해 mobile perf 측정. ci.yml 의 lighthouse-r17-prod 와 동일 spec 재활용.
+  # PROD-LOCALHOST-COOKIE-SIMULATION-LIMIT 회피 — 실 HTTPS staging 환경이라 보호 페이지 측정 본질 가능.
+  lighthouse-staging:
+    name: Lighthouse Staging (mobile)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: [deploy-vercel, smoke-test]
+    if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' && github.event.inputs.skip_lighthouse != 'true' }}
+    env:
+      # 라이브 staging URL 을 spec 의 E2E_BASE_URL 로 주입 → 직접 HTTPS 측정
+      E2E_BASE_URL: ${{ needs.deploy-vercel.outputs.deployment_url }}
+      LIGHTHOUSE_PROD: '1'
+      # owner storageState 시드용 staging 계정 (E2E_OWNER_* 와 별도 — staging 전용 fixture)
+      STAGING_OWNER_EMAIL: ${{ secrets.STAGING_OWNER_EMAIL }}
+      STAGING_OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+
+      # owner storageState 시드 — staging URL 로 로그인 후 .auth/owner.json 생성
+      - name: Setup staging auth
+        run: npx playwright test --project=setup
+
+      # lighthouse-r17 project 단독 실행 — 7 라우트 mobile Slow 4G 측정.
+      # spec 내부 expect(lcp <= 2500, cls <= 0.1, tbt <= 200) 단언 → 임계 미달 시 job fail.
+      - name: Run Lighthouse R17 staging audit
+        run: npx playwright test --project=lighthouse-r17
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-staging-reports
+          path: .lighthouse-reports/prod_r17_*.html
+          retention-days: 30
+
+  # ---------------------------------------------------------------------------
+  # Job 5: Automatic Rollback — smoke 또는 lighthouse 실패 시 previous deployment promote
+  # ---------------------------------------------------------------------------
+  # smoke-test 또는 lighthouse-staging 한 단계라도 실패하면 previous deployment 를 production 으로 promote.
+  # Vercel 의 instant rollback 메커니즘 활용 — 다운타임 0 (CDN edge 캐시 즉시 전환).
+  rollback:
+    name: Auto Rollback (failure)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: [deploy-vercel, smoke-test, lighthouse-staging]
+    # 한 step 이라도 실패하면 trigger. 성공 시 SKIP.
+    if: ${{ always() && vars.STAGING_DEPLOY_ENABLED == 'true' && (needs.smoke-test.result == 'failure' || needs.lighthouse-staging.result == 'failure') }}
+    env:
+      VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+      VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+    steps:
+      - name: Install Vercel CLI
+        run: npm install --global vercel@latest
+
+      - name: Promote previous deployment
+        run: |
+          previous_url="${{ needs.deploy-vercel.outputs.previous_url }}"
+          if [ -z "${previous_url}" ]; then
+            echo "::error::No previous deployment URL captured — manual rollback required"
+            exit 1
+          fi
+          vercel promote ${previous_url} --token=${VERCEL_TOKEN} --scope=${VERCEL_ORG_ID}
+          echo "Rolled back to: ${previous_url}"
+
+      - name: Probe rollback /healthz
+        run: |
+          sleep 10
+          status=$(curl -s -o /dev/null -w "%{http_code}" "${{ needs.deploy-vercel.outputs.previous_url }}/healthz" --max-time 15)
+          if [ "${status}" != "200" ]; then
+            echo "::warning::Rolled back URL /healthz returned ${status} — manual intervention may be required"
+          fi
+
+  # ---------------------------------------------------------------------------
+  # Job 6: Slack Notification — 성공/실패 양쪽 알림
+  # ---------------------------------------------------------------------------
+  # Slack webhook 으로 staging 배포 결과 알림. URL + commit SHA + 실패 step 명시.
+  # vars.SLACK_NOTIFY_ENABLED 미설정 시 SKIP (secrets 자체는 if-condition 에서 직접 참조 불가 — vars 게이트로 분리).
+  notify:
+    name: Slack Notification
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    needs: [deploy-vercel, smoke-test, lighthouse-staging, rollback]
+    # always() — 다른 job 실패해도 알림은 보냄. vars 게이트 분리 (secrets if-condition 직접 비교 GHA 제약 우회).
+    if: ${{ always() && vars.STAGING_DEPLOY_ENABLED == 'true' && vars.SLACK_NOTIFY_ENABLED == 'true' }}
+    steps:
+      - name: Determine status
+        id: status
+        run: |
+          deploy="${{ needs.deploy-vercel.result }}"
+          smoke="${{ needs.smoke-test.result }}"
+          lighthouse="${{ needs.lighthouse-staging.result }}"
+          rollback="${{ needs.rollback.result }}"
+
+          if [ "${deploy}" == "success" ] && [ "${smoke}" == "success" ] && [ "${lighthouse}" != "failure" ]; then
+            echo "result=success" >> $GITHUB_OUTPUT
+            echo "color=good" >> $GITHUB_OUTPUT
+            echo "icon=:white_check_mark:" >> $GITHUB_OUTPUT
+          else
+            echo "result=failure" >> $GITHUB_OUTPUT
+            echo "color=danger" >> $GITHUB_OUTPUT
+            echo "icon=:x:" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Send Slack notification
+        uses: slackapi/slack-github-action@v1.27.0
+        with:
+          payload: |
+            {
+              "attachments": [{
+                "color": "${{ steps.status.outputs.color }}",
+                "title": "${{ steps.status.outputs.icon }} CIG OS Staging Deploy — ${{ steps.status.outputs.result }}",
+                "fields": [
+                  { "title": "Commit", "value": "${{ github.sha }}", "short": true },
+                  { "title": "Branch", "value": "${{ github.ref_name }}", "short": true },
+                  { "title": "URL", "value": "${{ needs.deploy-vercel.outputs.deployment_url }}", "short": false },
+                  { "title": "Deploy", "value": "${{ needs.deploy-vercel.result }}", "short": true },
+                  { "title": "Smoke", "value": "${{ needs.smoke-test.result }}", "short": true },
+                  { "title": "Lighthouse", "value": "${{ needs.lighthouse-staging.result }}", "short": true },
+                  { "title": "Rollback", "value": "${{ needs.rollback.result }}", "short": true }
+                ],
+                "footer": "GitHub Actions · ${{ github.workflow }}",
+                "ts": ${{ github.event.repository.pushed_at || 0 }}
+              }]
+            }
+        env:
+          SLACK_WEBHOOK_URL: ${{ secrets.SLACK_WEBHOOK_URL }}
+          SLACK_WEBHOOK_TYPE: INCOMING_WEBHOOK

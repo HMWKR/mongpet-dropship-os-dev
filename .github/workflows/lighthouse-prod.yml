@@ -1,0 +1,168 @@
+# MongPet CIG OS — Lighthouse Production Audit (전용 workflow)
+#
+# 박지훈 R25-3 (2026-05-24).
+#
+# 의도:
+#   ci.yml 의 lighthouse-r17-prod job 은 vars.LIGHTHOUSE_R17_ENABLED 게이트로 명시 활성화 필요.
+#   본 workflow 는 별 lighthouse-prod.yml 로 분리 — R25-1 이서현 PERF-MOB-LCP-WAIT 옵션 C 적용 후
+#   7 라우트 production 측정의 정합성 회귀 가드를 main push / 일간 schedule / 수동 trigger 양방향
+#   진입점으로 통합. vars.LIGHTHOUSE_PROD_ENABLED 단일 게이트.
+#
+# 7 라우트 (lighthouse-r17.spec.ts TARGETS SSoT):
+#   /analytics / /sourcing-requests / /sourcing-requests/new / /candidates/winning /
+#   /ads-spy / /image-search / /rights-review
+#
+# 임계 (spec 내부 expect 단언, 미달 시 job fail):
+#   - LCP ≤ 2500ms (Core Web Vitals "Good" 임계)
+#   - TBT ≤ 200ms  (INP proxy)
+#   - CLS ≤ 0.1    (Cumulative Layout Shift)
+#
+# 정책 결정 (자기합리화 0):
+#   - "ci.yml lighthouse-r17-prod 와 중복 아닌가" 회피 — ci.yml 은 PR 게이트 (LIGHTHOUSE_R17_ENABLED
+#     까지 활성 시 PR 마다 측정), 본 workflow 는 (a) schedule (nightly) (b) workflow_dispatch
+#     (운영자 수동 트리거) (c) main push 후 빠른 회귀 — 3 trigger 분리. 동시 활성 시 양쪽 측정 가능.
+#   - NODE_ENV=production FE/BE 양쪽 강제 — R5 PROD-FE-DEV-BE-COOKIE-NAME-MISMATCH 회귀 0.
+#   - artifact retention 14일 — 결함 추적 + 트렌드 분석 가능. PR artifact (ci.yml) 와 별 path.
+#   - 임계 단언 미달 시 즉시 job fail — spec 내부 expect() 가드.
+#   - vars.LIGHTHOUSE_PROD_ENABLED 미설정 시 모든 trigger 에서 skip — 셋업 전 안전 가드.
+#
+# 활성 조건:
+#   1. GitHub vars.LIGHTHOUSE_PROD_ENABLED == 'true' 설정
+#   2. GitHub secrets — DATABASE_URL, DIRECT_URL, JWT_SECRET, E2E_OWNER_EMAIL, E2E_OWNER_PASSWORD,
+#      E2E_VIEWER_EMAIL, E2E_VIEWER_PASSWORD (ci.yml 과 동일 매트릭스)
+
+name: Lighthouse Production Audit
+
+on:
+  push:
+    branches: [main]
+    paths:
+      # 측정 대상 변경 시만 자동 실행 — 노이즈 회피.
+      - 'src/app/(protected)/analytics/**'
+      - 'src/app/(protected)/sourcing-requests/**'
+      - 'src/app/(protected)/candidates/winning/**'
+      - 'src/app/(protected)/ads-spy/**'
+      - 'src/app/(protected)/image-search/**'
+      - 'src/app/(protected)/rights-review/**'
+      - 'e2e/lighthouse-r17.spec.ts'
+      - '.github/workflows/lighthouse-prod.yml'
+  # 일간 nightly 측정 — 외부 의존 (네트워크 / dependency 등) 회귀 자동 감지.
+  schedule:
+    - cron: '0 18 * * *' # KST 03:00 = UTC 18:00 (이전 일자)
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: '수동 트리거 사유 (R25-1 이서현 옵션 C 검증 등)'
+        required: false
+        default: '운영자 수동 트리거'
+
+concurrency:
+  group: lighthouse-prod-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  HUSKY: 0
+
+jobs:
+  lighthouse-prod:
+    name: Lighthouse 7 Routes Production Audit
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    # vars.LIGHTHOUSE_PROD_ENABLED 단일 게이트 — 셋업 전 외부 fork PR / 첫 main push 자동 skip.
+    if: ${{ vars.LIGHTHOUSE_PROD_ENABLED == 'true' }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+      E2E_VIEWER_EMAIL: ${{ secrets.E2E_VIEWER_EMAIL }}
+      E2E_VIEWER_PASSWORD: ${{ secrets.E2E_VIEWER_PASSWORD }}
+      PORT: '4100'
+      # NODE_ENV=production FE/BE 양쪽 강제 (R5 cookie name mismatch 회귀 0)
+      NODE_ENV: production
+      CORS_ORIGINS: http://localhost:3002
+      WHOLESALE_ADAPTER_MODE: mock
+      # spec 의 IS_PRODUCTION_MEASUREMENT 분기 + REPORT_PREFIX `prod_r17_` 활성
+      LIGHTHOUSE_PROD: '1'
+      E2E_BASE_URL: http://localhost:3002
+      # R21-2 RATE_LIMIT_MAX — login limiter cascade 회피
+      RATE_LIMIT_MAX: '10000'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+
+      # FE production build — NODE_ENV=production inline, middleware __Host-cig_* cookie name 결정적.
+      - name: Build FE (production)
+        run: npm run build
+
+      - name: Start BE (Fastify :4100)
+        run: |
+          mkdir -p .ci-logs
+          npm run dev:be > .ci-logs/be-prod.log 2>&1 &
+          echo "BE_PID=$!" >> $GITHUB_ENV
+
+      - name: Start FE (Next :3002 production)
+        run: |
+          npm run start > .ci-logs/fe-prod.log 2>&1 &
+          echo "FE_PID=$!" >> $GITHUB_ENV
+
+      - name: Wait for BE/FE health
+        run: |
+          npx --yes wait-on -t 120000 \
+            http-get://localhost:4100/health \
+            http-get://localhost:3002/login
+
+      # lighthouse-r17 project 실행 — spec 내부 expect(lcp ≤ 2500, cls ≤ 0.1, tbt ≤ 200) 단언.
+      # 임계 미달 시 spec fail → job fail → workflow fail.
+      - name: Run Lighthouse 7 routes production audit
+        run: npx playwright test --project=lighthouse-r17
+
+      # 결과 HTML artifact — 14일 retention (트렌드 분석 + 결함 추적).
+      - name: Upload Lighthouse HTML reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-prod-reports-${{ github.run_number }}
+          path: .lighthouse-reports/prod_r17_*.html
+          retention-days: 14
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-prod-logs-${{ github.run_number }}
+          path: .ci-logs/
+          retention-days: 7
+
+      # Playwright report (spec 단언 trace) — fail 시 LCP/TBT/CLS 어느 라우트가 임계 미달했는지 가시화.
+      - name: Upload Playwright report (on fail)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-prod-playwright-${{ github.run_number }}
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Tear down servers
+        if: always()
+        run: |
+          if [ -n "${BE_PID:-}" ]; then kill "$BE_PID" || true; fi
+          if [ -n "${FE_PID:-}" ]; then kill "$FE_PID" || true; fi

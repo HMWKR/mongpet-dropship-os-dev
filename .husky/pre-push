@@ -1,0 +1,26 @@
+# pre-push hook — lighthouse-r17 옵션 가드 + 회귀 정적 검사 (박지훈 2026-05-24 R19-2)
+#
+# 정책:
+#   - 본 hook 은 *옵션* 가드 — 빠른 push 흐름 보존. lighthouse-r17 prod 측정은 CI 가 SSoT.
+#   - LOCAL_LIGHTHOUSE_R17=1 환경변수 명시 시에만 lighthouse-r17 production 측정.
+#   - default: typecheck + lint:all 만 — 2~3초 안에 완료.
+#   - 우회 필요 시: git push --no-verify (응급 핫픽스 / WIP 브랜치 push).
+#
+# 자기합리화 0:
+#   - "pre-push 에 무겁게 lighthouse 강제하면 개발 흐름 차단" 회피 — 옵션 env 로 명시 활성.
+#   - "default 가 너무 가볍다" 회피 — CI lighthouse-r17-prod job 이 SSoT, pre-push 는 빠른 가드.
+
+set -e
+
+echo "[pre-push] typecheck FE + BE + lint:all"
+npm run typecheck
+npm run typecheck:server
+npm run lint:all
+
+if [ "${LOCAL_LIGHTHOUSE_R17:-0}" = "1" ]; then
+  echo "[pre-push] LOCAL_LIGHTHOUSE_R17=1 — lighthouse-r17 production 측정 (5~10분 소요)"
+  echo "  주의: dev:fe (3002) 가 가동 중이면 충돌 가능 → 옵션 활성 전 종료 권장"
+  LIGHTHOUSE_PROD=1 npx playwright test --project=lighthouse-r17
+else
+  echo "[pre-push] lighthouse-r17 SKIP (LOCAL_LIGHTHOUSE_R17=1 로 활성)"
+fi

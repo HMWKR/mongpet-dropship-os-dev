@@ -1,0 +1,295 @@
+# MongPet CIG OS — Continuous Integration
+#
+# 목적: 모든 PR/main push 에 대해 정적 검사(lint/typecheck) + 단위·통합 테스트(vitest) 를
+#       결정적으로 실행하고, 환경 secret 이 준비된 경우에만 E2E(Playwright) 도 회귀 검증한다.
+#
+# 설계 원칙(박지훈, 2026-05-23):
+#   1) **작게·명확하게** — Job 2개(test / e2e)만. nightly·matrix 확장은 후속 의제.
+#   2) **fail-fast 비활성** — 한 job 의 실패가 다른 job 결과를 가리지 않도록.
+#   3) **e2e secret 가드** — DATABASE_URL 미설정(예: fork PR) 시 e2e job 은 skip(success).
+#      이렇게 두면 외부 기여자 PR 도 test job 으로 1차 검증되고, 메인테이너 push 에서 e2e 가 돈다.
+#   4) **npm cache** — package-lock.json hash 키. 의존성 안정 시 cold start ↓.
+#   5) **OS 단일** — ubuntu-latest. Windows 매트릭스는 비용·flaky 부담 — 의제.
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+# 동시 push 시 이전 실행 취소(같은 ref 한정) — CI 비용/대기열 절감
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# CI 전체 husky 비활성 — `npm ci` 의 prepare 라이프사이클이 husky hook 설치를 스킵
+# 사유:
+#   1) CI 는 별도 lint/typecheck/test step 으로 동일 검증을 더 강하게 수행(staged 파일 한정 X, 전 코드베이스)
+#   2) `.husky/_` helper 파일 생성으로 인한 ephemeral file write 회피 — runner clean state 유지
+#   3) `npm ci --ignore-scripts` 대안은 prisma generate 등 다른 lifecycle 도 막아 부작용 큼
+#   4) prepare 스크립트 안에 `if [ "$CI" = "true" ]` 가드는 Windows runner 호환성 약함 — env 가 최견고
+env:
+  HUSKY: 0
+
+jobs:
+  test:
+    name: Lint · Typecheck · Unit/Integration
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Prisma Client 는 typecheck/test 가 import 하므로 필수.
+      # DATABASE_URL 없어도 generate 만은 schema.prisma 기반으로 동작(network·DB 접근 0).
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Lint (root + server)
+        run: npm run lint:all
+
+      - name: Typecheck (FE)
+        run: npm run typecheck
+
+      - name: Typecheck (BE)
+        run: npm run typecheck:server
+
+      - name: Unit/Integration Tests
+        run: npm test
+
+  e2e:
+    name: E2E (Playwright)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    needs: test
+    # DATABASE_URL secret 가 설정된 push/PR/dispatch 에서만 실행(외부 fork PR 자동 skip)
+    if: ${{ vars.E2E_ENABLED == 'true' }}
+    env:
+      # BE 가 부팅 시 prisma 로 Supabase Pooler 접속(자세한 키 형식은 .env.example).
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      # E2E 인증 셋업이 호출할 테스트 계정(부트스트랩 후 고정 시드 기대)
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+      E2E_VIEWER_EMAIL: ${{ secrets.E2E_VIEWER_EMAIL }}
+      E2E_VIEWER_PASSWORD: ${{ secrets.E2E_VIEWER_PASSWORD }}
+      # FE/BE 포트 고정 — CORS allowlist(localhost:3002) 와 정합
+      PORT: '4100'
+      # DEV-STALE-CHUNK-RECURRENT 차단 (박지훈 R6, 2026-05-24):
+      # CI 는 dev:fe (next dev) 대신 production build → npm start 로 가동.
+      # 사유:
+      #   1) next dev fast refresh + stale chunk 누적 위험 차단 (dev:fe 의 구조적 한계).
+      #   2) 양쪽 NODE_ENV=production 일치 → PROD-FE-DEV-BE-COOKIE-NAME-MISMATCH (R5) 회귀 0.
+      #      middleware build-time inline NODE_ENV vs BE runtime NODE_ENV 정합 보장.
+      #   3) prod 빌드는 결정적(idempotent) — chunk hash 안정.
+      # 로컬 dev 는 globalSetup PLAYWRIGHT_BOOT_DEV=1 hook 으로 별도 대응(옵션 1).
+      NODE_ENV: production
+      CORS_ORIGINS: http://localhost:3002
+      WHOLESALE_ADAPTER_MODE: mock
+      # WALK-SUITE-RATE-LIMIT-CASCADE 차단 (박지훈 R21-2, 2026-05-24):
+      # server/src/index.ts:185-193 의 rate-limit 분기 — RATE_LIMIT_MAX env 우선.
+      # CI 는 NODE_ENV=production 강제 → 미설정 시 100/min default 적용 → R18-3 송민호
+      # tokenFromState 캐싱(login limiter) + R19-2 seedSourcingRun 429 retry backoff 가
+      # CI 환경에서 무력화 위험. visual-walk 16 spec cascade 가 단일 IP 100 req/min 초과 가능.
+      # 10000/min 로 명시 — E2E 회귀 전체 시드 호출 누적 충분.
+      RATE_LIMIT_MAX: '10000'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+
+      # FE production build — next dev 대신 prod 빌드를 1회 생성 (chunk hash 결정적).
+      # NODE_ENV=production 이 env 에 셋되어 middleware build-time inline 시 __Host-cig_* cookie name 사용 → BE 와 정합.
+      - name: Build FE (production)
+        run: npm run build
+
+      # BE/FE 를 백그라운드 기동. 각 출력은 별도 로그파일에 저장(아티팩트로 회수).
+      # BE 는 tsx watch 대신 단발 실행이 더 결정적이나, 본 라운드는 dev:be 유지(별도 사이클 의제).
+      - name: Start BE (Fastify :4100)
+        run: |
+          mkdir -p .ci-logs
+          npm run dev:be > .ci-logs/be.log 2>&1 &
+          echo "BE_PID=$!" >> $GITHUB_ENV
+
+      # FE production start — next start :3002. stale chunk / fast refresh 없음, idempotent.
+      - name: Start FE (Next :3002, production)
+        run: |
+          npm run start > .ci-logs/fe.log 2>&1 &
+          echo "FE_PID=$!" >> $GITHUB_ENV
+
+      # 두 서버 모두 응답할 때까지 대기 — npx wait-on(devDependency 없어도 npx 가 fetch)
+      - name: Wait for BE/FE health
+        run: |
+          npx --yes wait-on -t 120000 \
+            http-get://localhost:4100/health \
+            http-get://localhost:3002/login
+
+      # CI 는 prod build + start 가 이미 안정적이므로 globalSetup hard-reset 불요 — default(헬스체크만).
+      - name: Run Playwright tests
+        run: npx playwright test
+
+      - name: Upload Playwright report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 14
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: .ci-logs/
+          retention-days: 7
+
+      - name: Tear down dev servers
+        if: always()
+        run: |
+          if [ -n "${BE_PID:-}" ]; then kill "$BE_PID" || true; fi
+          if [ -n "${FE_PID:-}" ]; then kill "$FE_PID" || true; fi
+
+  # ---------------------------------------------------------------------------
+  # lighthouse-r17-prod (박지훈 R19-2, 2026-05-24)
+  # ---------------------------------------------------------------------------
+  # 의도:
+  #   R17 신규 7 라우트 (analytics, sourcing-requests, sourcing-requests/new,
+  #   candidates/winning, ads-spy, image-search, rights-review) 의 lighthouse
+  #   production 측정을 PR 마다 자동 실행. 임계 미달 시 PR fail (LCP > 2.5s,
+  #   TBT > 200ms, CLS > 0.1 — e2e/lighthouse-r17.spec.ts 의 expect() 가드).
+  #
+  # 정책 결정 (자기합리화 0):
+  #   - 별도 job 으로 분리 — test/e2e 와 격리 (lighthouse 측정 길어 main job 영향 회피).
+  #   - if: vars.LIGHTHOUSE_R17_ENABLED == 'true' 게이트 — 운영 의제 단계 활성 트리거.
+  #     E2E_ENABLED 와 동일 패턴 (외부 fork PR auto skip + 메인테이너 명시 활성).
+  #   - prod build + npm start (production)로 측정 — dev artifact 비대표성 회피
+  #     (qa-insights R3/R17-4 인용: dev mode perf 55 vs prod 100).
+  #   - NODE_ENV=production FE/BE 양쪽 강제 — PROD-FE-DEV-BE-COOKIE-NAME-MISMATCH (R5)
+  #     회귀 0. middleware build-time inline __Host-cig_* vs BE runtime 정합.
+  #   - playwright-lighthouse 가 CDP 9224 attach — chromium-only install (e2e job 과 동일).
+  #   - 결과 artifact `.lighthouse-reports/prod_r17_*.html` 14일 retention.
+  lighthouse-r17-prod:
+    name: Lighthouse R17 Production
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs: test
+    if: ${{ vars.LIGHTHOUSE_R17_ENABLED == 'true' }}
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      DIRECT_URL: ${{ secrets.DIRECT_URL }}
+      JWT_SECRET: ${{ secrets.JWT_SECRET }}
+      E2E_OWNER_EMAIL: ${{ secrets.E2E_OWNER_EMAIL }}
+      E2E_OWNER_PASSWORD: ${{ secrets.E2E_OWNER_PASSWORD }}
+      E2E_VIEWER_EMAIL: ${{ secrets.E2E_VIEWER_EMAIL }}
+      E2E_VIEWER_PASSWORD: ${{ secrets.E2E_VIEWER_PASSWORD }}
+      PORT: '4100'
+      # NODE_ENV=production — FE/BE 양쪽 일치 (R5 cookie name mismatch 회귀 0)
+      NODE_ENV: production
+      # CI 측정 origin 단일 (CORS_ORIGINS) — staging 도입 시 다중 추가 의제
+      CORS_ORIGINS: http://localhost:3002
+      WHOLESALE_ADAPTER_MODE: mock
+      # LIGHTHOUSE_PROD=1 — spec 의 IS_PRODUCTION_MEASUREMENT 분기 활성 + REPORT_PREFIX `prod_r17_`
+      LIGHTHOUSE_PROD: '1'
+      E2E_BASE_URL: http://localhost:3002
+      # WALK-SUITE-RATE-LIMIT-CASCADE 차단 (박지훈 R21-2, 2026-05-24):
+      # lighthouse-r17-prod 도 setup 의존(owner storageState 토큰 발급) — login limiter 영향 가능.
+      # 10000/min 로 명시하여 e2e job 과 동일 가드 적용.
+      RATE_LIMIT_MAX: '10000'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node 20.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20.x'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Generate Prisma Client
+        run: npx prisma generate
+
+      - name: Install Playwright browsers (Chromium only)
+        run: npx playwright install --with-deps chromium
+
+      # production build — chunk hash 결정적, middleware __Host-cig_* cookie name 인라인.
+      - name: Build FE (production)
+        run: npm run build
+
+      - name: Start BE (Fastify :4100)
+        run: |
+          mkdir -p .ci-logs
+          npm run dev:be > .ci-logs/be-r17.log 2>&1 &
+          echo "BE_PID=$!" >> $GITHUB_ENV
+
+      # production start — next start :3002, NODE_ENV=production 명시 inline.
+      - name: Start FE (Next :3002, production)
+        run: |
+          npm run start > .ci-logs/fe-r17.log 2>&1 &
+          echo "FE_PID=$!" >> $GITHUB_ENV
+
+      - name: Wait for BE/FE health
+        run: |
+          npx --yes wait-on -t 120000 \
+            http-get://localhost:4100/health \
+            http-get://localhost:3002/login
+
+      # lighthouse-r17 project 단독 실행 — owner storageState + CDP 9224 attach.
+      # spec 내부 expect(lcp ≤ 2500, cls ≤ 0.1, tbt ≤ 200) 단언 — 임계 미달 시 job fail.
+      - name: Run Lighthouse R17 production audit
+        run: npx playwright test --project=lighthouse-r17
+
+      - name: Upload Lighthouse reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-r17-reports
+          path: .lighthouse-reports/prod_r17_*.html
+          retention-days: 14
+
+      - name: Upload server logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lighthouse-r17-logs
+          path: .ci-logs/
+          retention-days: 7
+
+      - name: Tear down servers
+        if: always()
+        run: |
+          if [ -n "${BE_PID:-}" ]; then kill "$BE_PID" || true; fi
+          if [ -n "${FE_PID:-}" ]; then kill "$FE_PID" || true; fi

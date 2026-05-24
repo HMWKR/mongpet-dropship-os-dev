@@ -1,0 +1,39 @@
+-- 2026-05-24 R20-4 — ExternalAdSnapshot.aiScore BTREE 인덱스 추가 (송민호, R15-3 후속)
+--
+-- **목적**: R15-3 (송민호) 에서 ads-spy.ts 의 `minAiScore` 서버측 필터 활성화 → `WHERE ai_score >= 60`
+--           쿼리 도입. 후보 누적 1,000+ 시 seq scan 비효율 — BTREE 인덱스로 효율화.
+--
+-- **본 마이그레이션의 R15-3 인사이트 인용**:
+--   "ExternalAdSnapshot.aiScore BTREE 인덱스 (별 PR) — 후보 누적 1,000+ 시 `WHERE ai_score >= 60` 효율 —
+--    `@@index([workspaceId, aiScore(sort: Desc)])` 추가 의제. 현 MVP 100건 안에선 seq scan 충분."
+--   본 PR 이 그 별 PR 의 후속 시점 — 운영 단계 도달 전 사전 인덱싱.
+--
+-- **자기합리화 회피** (사용자 명세 명시):
+--   "1,000+ 도달 후 별 PR 로 충분" 차단 — 인덱스 사전 부여는 비용 0 (insert 시 인덱스 갱신만,
+--   ads-spy sync 는 일 ≤ 100건 추정 → 인덱스 갱신 부하 무시 가능). 도달 직전 마이그레이션 폭주 회피.
+--
+-- **인덱스 구조 결정 — 복합 인덱스 채택**:
+--   - 대안 A (단일 컬럼): `CREATE INDEX ON external_ad_snapshots (ai_score DESC)`
+--     - 장점: 단순
+--     - 단점: workspaceId 가드와 ANDed 시 인덱스가 candidate 만 좁히고 workspaceId 는 별도 필터
+--   - 대안 B (복합 채택): `CREATE INDEX ON external_ad_snapshots (workspace_id, ai_score DESC)`
+--     - 장점: workspaceId 가드와 함께 *동시* 효율 (BTREE leading column workspaceId 즉시 좁힘)
+--     - ads-spy.ts 라우트는 항상 workspace 스코프 — workspace 격리 + minAiScore AND 시 효율적
+--   - 결정: 대안 B. ads-spy.ts 의 listQuerySchema 가 workspaceId 자동 가드 + minAiScore 옵셔널.
+--
+-- **운영자 적용 절차** (R15-3/R10/R11 마이그레이션과 동일 채널 — manual SQL SSoT):
+--   ① `supabase-mongpet` MCP `apply_migration` 으로 본 SQL 적용.
+--   ② 적용 후 `EXPLAIN ANALYZE SELECT ... FROM external_ad_snapshots
+--      WHERE workspace_id = ? AND ai_score >= 60 ORDER BY ai_score DESC` 로 BitmapIndexScan 확인.
+--   ③ ads-spy.ts 의 minAiScore 필터 자동 활용.
+--
+-- **IF NOT EXISTS 채택**: 재실행 안전성 (R10/R11/R15-3 마이그레이션과 동일 패턴).
+
+-- ─────────────────────────────────────────────────────────────────────────────
+-- 인덱스. BTREE on (workspace_id, ai_score DESC)
+-- ─────────────────────────────────────────────────────────────────────────────
+-- ads-spy.ts 의 모든 쿼리는 workspace 스코프 (SEC-01) + minAiScore 옵셔널 필터 + score desc 정렬 가능.
+-- 복합 인덱스로 workspace 격리 + score 범위 + 정렬 한 번에 효율화. NULL aiScore (옛 데이터) 는 BTREE
+-- 의 NULL 정렬 default (LAST) 와 정합 — minAiScore 필터 시 자동 제외.
+CREATE INDEX IF NOT EXISTS "external_ad_snapshots_workspace_ai_score_idx"
+  ON "external_ad_snapshots" ("workspace_id", "ai_score" DESC);

@@ -1,0 +1,158 @@
+'use client';
+
+/**
+ * ProtectedShell — 보호 라우트 그룹의 인터랙티브 셸.
+ *
+ * 책임 분리:
+ * - `(protected)/layout.tsx` 는 server 로 유지(메타데이터/RSC 친화).
+ * - 본 컴포넌트가 client 측 상태(모바일 사이드바 토글)와 키보드/포커스 제어를 담당.
+ *
+ * 모바일 사이드바 (A11Y-15):
+ * - 데스크톱(≥md): aside 가 항상 노출(기존 E2E 회귀 0).
+ * - 모바일(<md): TopBar 햄버거 → off-canvas 드로어. 오버레이 클릭 / Esc / 네비 링크 클릭 시 닫힘.
+ * - 열린 동안: body 스크롤 잠금 + Tab 포커스 트랩(내부 순환) + 초기 포커스 드로어 진입.
+ * - 닫힐 때: 햄버거 버튼으로 포커스 복귀.
+ *
+ * 상태 위치 결정: layout 내 useState (Context 미사용).
+ * - 범위가 TopBar/Sidebar 2 컴포넌트뿐. Context/Zustand 는 다른 모달이 추가될 때 의제.
+ * - SSR/CSR 일치를 위해 초기값은 무조건 false (토큰 상태와 무관).
+ */
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { usePathname } from 'next/navigation';
+import { AuthGuard } from '@/components/layout/auth-guard';
+import { Sidebar } from '@/components/layout/sidebar';
+import { TopBar } from '@/components/layout/top-bar';
+
+export function ProtectedShell({ children }: { children: ReactNode }) {
+  const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const pathname = usePathname();
+
+  const hamburgerRef = useRef<HTMLButtonElement | null>(null);
+  const drawerRef = useRef<HTMLDivElement | null>(null);
+
+  const closeNav = useCallback(() => setMobileNavOpen(false), []);
+  const openNav = useCallback(() => setMobileNavOpen(true), []);
+
+  // 경로 변경 시 드로어 자동 닫기 — 네비 링크 클릭으로 라우트가 바뀌면 닫힘.
+  // (Link 자체에 onClick 을 다는 대신 pathname 변화를 신호로 사용 — 일관성 ↑)
+  const lastPathRef = useRef(pathname);
+  useEffect(() => {
+    if (lastPathRef.current !== pathname) {
+      lastPathRef.current = pathname;
+      setMobileNavOpen(false);
+    }
+  }, [pathname]);
+
+  // body 스크롤 잠금 — 드로어 열려 있는 동안만.
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileNavOpen]);
+
+  // 키보드 — Esc 닫기 + Tab 포커스 트랩(드로어 내부 순환).
+  useEffect(() => {
+    if (!mobileNavOpen) return;
+    const drawer = drawerRef.current;
+    if (!drawer) return;
+
+    const focusables = () =>
+      Array.from(
+        drawer.querySelectorAll<HTMLElement>(
+          'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+        ),
+      );
+
+    // 진입 시 드로어 내부 첫 포커서블에 포커스 — SR 사용자가 dialog 컨텍스트 인지.
+    const initial = focusables();
+    initial[0]?.focus();
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        event.preventDefault();
+        closeNav();
+        return;
+      }
+      if (event.key !== 'Tab') return;
+      const list = focusables();
+      if (list.length === 0) return;
+      const first = list[0];
+      const last = list[list.length - 1];
+      const active = document.activeElement as HTMLElement | null;
+      if (event.shiftKey) {
+        if (active === first || !drawer.contains(active)) {
+          event.preventDefault();
+          last.focus();
+        }
+      } else if (active === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileNavOpen, closeNav]);
+
+  // 닫힐 때 햄버거로 포커스 복귀 — 키보드/SR 사용자 컨텍스트 보존.
+  // (열려 있다가 false 로 전이된 직후만 호출 — 초기 마운트 시 자동 포커스 방지)
+  const wasOpenRef = useRef(false);
+  useEffect(() => {
+    if (wasOpenRef.current && !mobileNavOpen) {
+      hamburgerRef.current?.focus();
+    }
+    wasOpenRef.current = mobileNavOpen;
+  }, [mobileNavOpen]);
+
+  return (
+    <AuthGuard>
+      <div className="flex min-h-screen">
+        {/* 데스크톱 사이드바 — 기존 회귀 보호(md 이상에서만 노출) */}
+        <aside className="hidden w-56 shrink-0 border-r bg-white md:block">
+          <Sidebar />
+        </aside>
+
+        <div className="flex min-w-0 flex-1 flex-col">
+          <TopBar
+            mobileNavOpen={mobileNavOpen}
+            onOpenMobileNav={openNav}
+            hamburgerRef={hamburgerRef}
+          />
+          <main className="flex-1 px-6 py-6">
+            <div className="mx-auto max-w-6xl">{children}</div>
+          </main>
+        </div>
+
+        {/* 모바일 드로어 — md 미만에서만 사용. 닫힌 동안엔 시각/포커스 모두 비활성. */}
+        <div className="md:hidden">
+          {/* 오버레이 — 클릭 시 닫힘. 시각 장식이라 SR 에 노출 안 함. */}
+          <div
+            aria-hidden="true"
+            onClick={closeNav}
+            className={`fixed inset-0 z-40 bg-slate-900/50 transition-opacity ${
+              mobileNavOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
+            }`}
+          />
+          {/* 드로어 — role=dialog. 닫힘 시 SR/포커스 모두 차단(aria-hidden + pointer-events-none + translate-x-full).
+              id 는 TopBar 햄버거의 aria-controls 매핑 대상. */}
+          <div
+            ref={drawerRef}
+            id="mobile-nav-drawer"
+            role="dialog"
+            aria-modal="true"
+            aria-label="주 메뉴"
+            aria-hidden={mobileNavOpen ? undefined : true}
+            className={`fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-white shadow-xl transition-transform ${
+              mobileNavOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
+            }`}
+          >
+            <Sidebar />
+          </div>
+        </div>
+      </div>
+    </AuthGuard>
+  );
+}

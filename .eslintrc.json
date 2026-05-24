@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json.schemastore.org/eslintrc",
+  "root": true,
+  "extends": ["next/core-web-vitals"],
+  "ignorePatterns": [
+    "node_modules/",
+    ".next/",
+    "out/",
+    "dist/",
+    "build/",
+    "coverage/",
+    "playwright-report/",
+    "test-results/",
+    "qa-screenshots/",
+    "e2e/",
+    "prisma/migrations/",
+    "next-env.d.ts",
+    "*.config.js",
+    "*.config.mjs"
+  ],
+  "rules": {
+    "react/no-unescaped-entities": "off",
+    "no-unused-vars": [
+      "warn",
+      {
+        "args": "none",
+        "varsIgnorePattern": "^_",
+        "ignoreRestSiblings": true
+      }
+    ]
+  }
+}

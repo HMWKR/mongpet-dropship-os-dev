@@ -1,0 +1,29 @@
+# MongPet CIG OS 운영자 콘솔 — 브라우저 타깃 (R20-3 이서현, 2026-05-24)
+#
+# 의도:
+#   - 운영자 콘솔은 *내부 도구* — 일반 소비자 브라우저 호환성보다 모던 ES 활용 우위
+#   - polyfills 110 kB → ~80 kB 감소 목표 (R19-1 정하린 측정)
+#   - Chrome >= 110 (2023-02), Edge >= 110, Safari >= 16, Firefox >= 110 모두 ES2022+ 지원
+#
+# 효과:
+#   - Next.js 14 + SWC 가 본 룰을 읽어 polyfill 자동 트리밍
+#   - core-js Array.flat / Promise.allSettled / structuredClone 등 모던 API 의 polyfill 제거
+#   - 동시에 SWC 가 modern syntax (optional chaining / nullish coalescing) 를 그대로 emit
+#
+# 회귀:
+#   - 운영자가 IE11 / Edge Legacy / Safari < 16 / 구버전 모바일 브라우저 사용 시 미지원
+#   - MongPet CIG OS 의 운영자는 사내 PC + 최신 Chrome 표준 (B2B 내부 도구) — 회귀 risk 0
+#
+# 변경 트리거:
+#   - 외부 사용자 게이트 추가 시 browserslist 완화 검토 (예: >0.5% 추가)
+#   - polyfill 측정값 변경 시 본 파일과 fe-perf-insights.md 동시 갱신
+
+>0.5%
+last 2 versions
+not dead
+Chrome >= 110
+Edge >= 110
+Safari >= 16
+Firefox >= 110
+not ie 11
+not op_mini all
