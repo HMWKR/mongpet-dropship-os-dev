@@ -17,6 +17,7 @@ import { z } from 'zod';
 import { prisma } from '../lib/prisma.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { validateChannelVariants } from '../lib/channel-variants/validate.js';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // R10 Phase 2-BE — listQuerySchema 16필드 확장
@@ -953,6 +954,105 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
         data: { deletedAt: new Date() },
       });
       return reply.status(204).send();
+    },
+  );
+
+  // ═══════════════════════════════════════════════════════════════════════════
+  // R29 Step 2-B-1b (송민호, 2026-05-24) — channelVariants 운영자 편집 PATCH
+  // ═══════════════════════════════════════════════════════════════════════════
+  //
+  // 운영 의도: 운영자 콘솔 후보 상세에서 3채널(coupang/smartstore/gmarket) × 5축 편집 후
+  //   저장. SSoT 검증은 `lib/channel-variants/validate.ts` (mock + petshop pipeline 19 정합).
+  //
+  // 권한: OPERATOR_ROLES (OWNER/ADMIN/OPERATOR — VIEWER 차단).
+  // 검증: invalid 시 400 + 8 에러 코드 배열 반환 (운영자 일괄 수정 도움).
+  // 영속: candidate.product.channelVariants 키만 merge (다른 product 필드 보존).
+  // 감사: AuditLog action='CANDIDATE_CHANNEL_VARIANTS_UPDATED' (R8 컨벤션 정합).
+  //
+  // 자기합리화 회피:
+  //   ① "Zod strict 로 충분" 차단 — 8 에러 코드 분기 손실 (mock + pipeline 19 SSoT 정합).
+  //   ② "product 전체 교체" 차단 — 다른 키(title/imageUrls/sourceUrl/imageRightsStatus) 손실 위험.
+  //      jsonb merge 패턴: spread + key override.
+  // **자기합리화 회피**: z.unknown() 이 키 자체 누락도 허용 → refine 으로 키 존재 강제.
+  const channelVariantsPatchSchema = z
+    .object({ channelVariants: z.unknown() })
+    .refine((obj) => 'channelVariants' in obj, {
+      message: 'channelVariants 필드 필요',
+      path: ['channelVariants'],
+    });
+
+  fastify.patch(
+    '/:id/channel-variants',
+    { preHandler: requireRole(...OPERATOR_ROLES) },
+    async (request, reply) => {
+      const p = idParam.safeParse(request.params);
+      if (!p.success) return reply.status(400).send(fail('VALIDATION_ERROR', '잘못된 ID'));
+
+      const b = channelVariantsPatchSchema.safeParse(request.body);
+      if (!b.success) {
+        return reply.status(400).send(fail('VALIDATION_ERROR', 'channelVariants 필드 필요'));
+      }
+
+      // 비즈니스 검증 — 8 에러 코드 분류 (lib SSoT).
+      const result = validateChannelVariants(b.data.channelVariants);
+      if (!result.valid) {
+        return reply.status(400).send({
+          success: false,
+          error: {
+            code: 'CHANNEL_VARIANTS_INVALID',
+            message: 'channelVariants 검증 실패',
+            details: result.errors,
+          },
+        });
+      }
+
+      const workspaceId = request.authUser!.workspaceId;
+      const userId = request.authUser!.userId;
+
+      // SEC-01 — workspace 스코프 + product JSONB 회수.
+      const candidate = await prisma.sourcingCandidate.findFirst({
+        where: { id: p.data.id, run: { workspaceId } },
+        select: { id: true, product: true },
+      });
+      if (!candidate) return reply.status(404).send(fail('NOT_FOUND', '후보를 찾을 수 없습니다'));
+
+      // JSONB merge — 다른 product 키 보존.
+      const product = (candidate.product as Record<string, unknown> | null) ?? {};
+      const cv = b.data.channelVariants;
+      const newProduct: Record<string, unknown> = { ...product };
+      if (cv === undefined || cv === null) {
+        // 명시 제거 — channelVariants 키 자체 삭제.
+        delete newProduct.channelVariants;
+      } else {
+        newProduct.channelVariants = cv;
+      }
+
+      // 트랜잭션 — update + AuditLog (R8 SOURCING_RUN_DELETED 컨벤션 정합).
+      const channelKeys =
+        typeof cv === 'object' && cv !== null && !Array.isArray(cv)
+          ? Object.keys(cv as Record<string, unknown>)
+          : [];
+      const [updated] = await prisma.$transaction([
+        prisma.sourcingCandidate.update({
+          where: { id: p.data.id },
+          data: { product: newProduct as Prisma.InputJsonValue },
+        }),
+        prisma.auditLog.create({
+          data: {
+            workspaceId,
+            actorUserId: userId,
+            action: 'CANDIDATE_CHANNEL_VARIANTS_UPDATED',
+            targetType: 'sourcing_candidate',
+            targetId: p.data.id,
+            metadata: {
+              candidateId: p.data.id,
+              channelKeys,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      ]);
+      return sendSuccess(reply, updated);
     },
   );
 }
