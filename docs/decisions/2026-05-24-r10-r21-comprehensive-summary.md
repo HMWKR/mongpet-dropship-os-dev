@@ -188,7 +188,7 @@ NEW-5 (매출 가설 +35~40% 핵심) 의 옵션 B 는 petshop 측 채널 어댑�
    - 마이그레이션 11개 supabase MCP 적용 (migration-apply-runbook.md 절차)
    - staging 환경 검증 + smoke test
    - cron job 활성화 (KPI runbook §1-2)
-3. **petshop 협의 1차** (T+0 Kickoff) — `docs/decisions/2026-05-24-NEW-5-petshop-協議-AGENDA.md` 의제 1~3 P0
+3. **petshop 협의 1차** (T+0 Kickoff) — `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md` 의제 1~3 P0
 4. **매출 가설 T+30 측정 시작** (T+30) — H1~H4 즉시 측정 가능 4건 데이터 수집
 5. **R23 결정 시점** (T+30 + petshop 4차 협의 sign-off 후) — NEW-5 본 PR 진입 / NEW-3 외부 API 연동 PR / 잔여 ~21건 우선순위 재평가
 6. **P3 6건 영구 backlog 등재** (옵션 C 부분) — `docs/domain-knowledge/p3-permanent-backlog.md` 신규 + 사업 단계 진입 트리거 조건 명시
@@ -204,7 +204,7 @@ NEW-5 (매출 가설 +35~40% 핵심) 의 옵션 B 는 petshop 측 채널 어댑�
 
 ### ADR (3건)
 - `docs/decisions/2026-05-24-NEW-5-multi-channel-eval.md`
-- `docs/decisions/2026-05-24-NEW-5-petshop-協議-AGENDA.md`
+- `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`
 - 본 문서 (`docs/decisions/2026-05-24-r10-r21-comprehensive-summary.md`)
 
 ### Amendments

@@ -209,7 +209,7 @@ PRD 초반 (현재 위치 미확인, [추정]) 의 "AI 피팅·사이즈 IP" 명
 ## 5. 참조
 
 - ADR: `docs/decisions/2026-05-24-NEW-5-multi-channel-eval.md`
-- 협의-AGENDA (전환 전): `docs/decisions/2026-05-24-NEW-5-petshop-協議-AGENDA.md`
+- 협의-AGENDA (전환 전): `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`
 - **petshop COMPLETED-REPORT (cross-link)**: `C:\Users\jusan\Desktop\petshop - 복사본\docs\decisions\2026-05-24-cig-os-channelVariants-COMPLETED-REPORT.md`
 - R12 인사이트: `docs/domain-knowledge/sourcing-gap-analysis-r12-2026-05-24.md`
 - product-insights: `docs/domain-knowledge/product-insights.md`

@@ -190,6 +190,36 @@ export function useCandidateDecision(candidateId: string) {
   });
 }
 
+/**
+ * R29 Step 2-B-1 — channelVariants 편집 mutation.
+ *
+ * PATCH /api/candidates/:id/channel-variants
+ *  - body: { channelVariants: ChannelVariants | null | {} }
+ *  - 400 시 ApiError.code='CHANNEL_VARIANTS_INVALID' + details: ChannelVariantError[] (8 에러 코드)
+ *  - 성공 시 list + detail 둘 다 invalidate.
+ */
+export type ChannelVariantPayload = {
+  copy: string;
+  images: string[];
+  utm: string;
+  pricing: { feeRate: number };
+  policy: { allowAds: boolean };
+};
+export type ChannelVariants = Partial<Record<'coupang' | 'smartstore' | 'gmarket', ChannelVariantPayload>>;
+
+export function useCandidateChannelVariants(candidateId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<SourcingCandidate, ApiError, { channelVariants: ChannelVariants }>({
+    mutationFn: ({ channelVariants }) =>
+      api.patch<SourcingCandidate>(`/api/candidates/${candidateId}/channel-variants`, {
+        channelVariants,
+      }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.detail(candidateId) });
+    },
+  });
+}
+
 export function useCandidateWatchlist(candidateId: string) {
   const queryClient = useQueryClient();
   return useMutation<SourcingCandidate, ApiError, { reason?: string }>({

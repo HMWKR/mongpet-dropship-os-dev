@@ -1,11 +1,81 @@
-# petshop 협의 의제 — NEW-5 옵션 B 채택 가정 (2026-05-24, R22-4)
+# petshop production 협의 의제 — NEW-5 옵션 B channelVariants 통합 (R22-4 → R29 마무리)
 
-> **작성자**: 강도현 (CEO/BizLead)
-> **수신**: petshop 팀 (대표 + PO + CTO + BE Lead + Ops)
-> **상태**: 협의 요청 (CIG OS 내부 옵션 B 추천 확정, petshop 합의 대기)
+> **작성자**: 강도현 (CEO/BizLead) / **R29 갱신**: 박지훈 (QA/DevOps리드) + 송민호 (BE)
+> **수신**: petshop production 팀 (대표 + PO + CTO + BE Lead + Ops)
+> **상태**: R29 시점 — CIG OS scope + petshop 사본(코드 정합) 완료, **petshop production 합의 대기 (P0 잔존)**
 > **선행 ADR**: `docs/decisions/2026-05-24-NEW-5-multi-channel-eval.md`
 > **선행 amendments**: `docs/cig-os-prd-amendments-2026-05-24.md`
 > **CIG OS 계약 기준**: `CLAUDE.md` petshop 연동 계약 SSoT (schemaVersion `2026-05-22`)
+
+---
+
+## R29 갱신 (2026-05-24, 송민호 + 박지훈) — 본 의제의 현 상태 종합
+
+> 본 의제 발행 시점(R22-4)부터 R29 사이클 종료까지 *CIG OS 내부* 진행 사항 + *petshop 사본 코드 정합* 완료 영역 + **petshop production 협의 잔여** 영역의 3축 종합.
+
+### 완료된 의제 (R23~R29 합산) — petshop production 합의 *전제* 행동
+
+| 의제 | 영역 | R29 시점 상태 | 비고 |
+|:-:|---|:-:|---|
+| 의제 2 | `ProductDraft.channelVariants` JSONB 5축 (copy/images/utm/pricing/policy) | ✅ shared/types/connector-contract.ts SSoT 확정 | 3채널 화이트리스트(coupang/smartstore/gmarket) — **11번가/kakao_gift 미포함** 결정 |
+| 의제 3-CIG | mock petshop 8 에러 코드 검증 + petshop 사본 pipeline 19 1:1 정합 | ✅ vitest 825 PASS + petshop 사본 1259 PASS + e2e 11 | 본 라운드 `lib/channel-variants/validate.ts` SSoT 추출로 mock + 라우트 + petshop 사본 3축 drift 0 보장 |
+| 의제 5-CIG | 운영자 콘솔 channelVariants 편집 PATCH 라우트 | ✅ `PATCH /api/candidates/:id/channel-variants` + 단위 테스트 8건 (R29 Step 2-B-1) | AuditLog `CANDIDATE_CHANNEL_VARIANTS_UPDATED` 영속 |
+| 의제 7 | shared/types/ 정합 | ✅ SalesChannelCode + ChannelVariantPayload + ChannelVariants + CHANNEL_FEE_RATES export | petshop 측 동기 갱신 의무 잔존 |
+
+### **petshop production 합의 P0 잔여 의제** (CIG OS 자율 진행 불가)
+
+| 의제 | 결정권자 | 합의 기한 권장 |
+|:-:|---|---|
+| 의제 1 schemaVersion bump (`2026-05-22` → `2026-06-XX`) | petshop PO + CIG OS CEO | ≤ 7일 |
+| 의제 3-prod 실 응답 정합 (mock validateChannelVariants ↔ petshop production 응답) | petshop BE Lead | schemaVersion bump 동시 |
+| 의제 4 다채널 정산·CS 통합 (쿠팡/스마트스토어/G마켓 별 정산) | petshop Ops + 회계 | ≤ 1.5 ~ 3개월 |
+| 의제 6 metrics API 다채널 분할 (read-only) | petshop BE Lead | schemaVersion bump 동시 |
+| 의제 8 책임 경계 (외부 승인 ≠ 게시 — petshop 운영자가 게시 결정 SSoT) | petshop PO | 본 의제 1차 합의 |
+
+### **R29 신규 의제 9~10 추가** (petshop production 합의 필요)
+
+#### 의제 9 — AuditLog action 명명 컨벤션 동기화
+
+**CIG OS 측 R8/R29 정합 컨벤션** [검증됨]:
+- `SCREAMING_SNAKE + 자원 접두사` (예: `SOURCING_RUN_DELETED`, `CANDIDATE_APPROVED`, `CANDIDATE_CHANNEL_VARIANTS_UPDATED`)
+- targetType `snake_case` (Prisma `@@map` 정합 — 예: `sourcing_candidate`, `product_draft`)
+
+**petshop 측 결정 사항**:
+- petshop AuditLog action 도 동일 컨벤션 채택? 또는 별 컨벤션?
+- channelVariants 편집 흐름의 *CIG OS 측 운영자 편집* (CANDIDATE_CHANNEL_VARIANTS_UPDATED) ↔ *petshop 측 운영자 편집* (PRODUCT_DRAFT_CHANNEL_VARIANTS_UPDATED 후보명) 명확 분리
+
+**책임자**: petshop BE Lead + CIG OS 송민호
+**기한**: schemaVersion bump 합의 시 동시
+**산출물**: `docs/integration/audit-log-action-conventions.md` (신규 — 양측 SSoT)
+
+#### 의제 10 — Connector 채널변형 검증 흐름 — CIG OS dry-run ↔ petshop pipeline 19 책임 분리
+
+**현 상태** [검증됨]:
+- CIG OS Connector `dry-run` 호출 → mock petshop validateChannelVariants → 8 에러 코드 응답 (R29 D-5 매트릭스 8/8 PASS)
+- 실 petshop production 측 `pipeline/19-channel-variants.ts` 의 검증 룰 = mock SSoT 1:1 정합 (petshop 사본 코드 영속, working tree 미커밋, DB 미적용)
+
+**petshop 측 결정 사항**:
+- petshop production 측에 pipeline 19 단계 코드 *적용* 일정 — petshop 사본 working tree 의 변경을 production 으로 어떻게 이전할지 결정 (사용자 명시 보안 제약 "petfit 안 건드림" 정합)
+- 8 에러 코드 응답 형식 (mock `{ items[].errors[].code }`) 을 production 도 동일 형식 채택?
+- CIG OS 의 dry-run 호출 빈도 / rate limit (운영자 편집 시마다 호출 시 부하 평가)
+
+**책임자**: petshop BE Lead + CIG OS 김동현 (BE Lead)
+**기한**: schemaVersion bump 합의 후 즉시
+**산출물**: `docs/integration/external-connector-contract.md` §4 "channelVariants 검증 흐름" 신규 절
+
+---
+
+## R29 시점 잔여 BLOCKED 3건 (사용자 협의 영역)
+
+> Claude 자율 진행 차단 — 모두 petshop production 협의 영역.
+
+1. **petshop 사본 dev runtime UI 라이브 검증** — staging 인프라 결정 + 사본 폴더 위치 확정 필요
+2. **petshop 실 production DB 마이그레이션 131 적용** — 사용자 명시 보안 제약 "petfit/petshop production DB 안 건드림"
+3. **petshop 실 응답 정합 검증** — 별 PR schemaVersion bump 합의 후
+
+상세 입력 요구사항: `docs/audit/2026-05-24-user-env-checklist.md` (R29 신규 — 7 영역 체크리스트).
+
+---
 
 ---
 
