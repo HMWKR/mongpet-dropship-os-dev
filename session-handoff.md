@@ -1,8 +1,61 @@
 # MongPet CIG OS — 세션 핸드오프
 
 > 이 프로젝트(`mongpet-dropship-os-dev`)에서 직접 이어가기 위한 인계 문서.
-> 진입 1차 파일: 이 문서 → `checkpoint.md` → `CLAUDE.md` / 작성: 2026-05-23
+> 진입 1차 파일: 이 문서 → `checkpoint.md` → `CLAUDE.md` / 작성: 2026-05-23 / **최종 갱신: 2026-05-24 R29 사이클**
 > **요구사항 SSoT**: `docs/cig-os-prd.md` (11,844줄 — 36모델·API 3군·Guardrail 5종·18 lock·MVP Phase 원본 + 원문 부록)
+
+---
+
+## 🚨 R29 사이클 마무리 (2026-05-24) — 다음 세션 진입 시 최우선 확인 사항
+
+### A. CIG OS 본 리포 상태
+- **Git**: 단일 통합 초기 커밋 `62d0c3d` 완료 (R1~R29 전체 832 파일, branch=master, remote=미설정)
+- **라이브 매트릭스 4종 PASS**: D-2 ExportJob `c656d091-4083-4af6-8fc2-632fb37f0b98` 영속 / D-3 25 surface 콘솔 0 / D-4 RBAC 20/20 / D-5 8 에러+멱등+batch 50
+- **audit 산출물**: `docs/audit/2026-05-24-channel-variants-ultra-audit.md` (591줄, 22섹션 15/15 완료기준 + 12/12 자체점검)
+- **PR 패키지 초안**: `docs/audit/2026-05-24-pr-package-draft.md` (6 커밋 분할 권장 + Git 0커밋 사실 명시)
+- **인사이트 누적**: `docs/domain-knowledge/qa-insights.md` + `be-insights.md` R29 신규 절 / `checkpoint.md` R29 항목 (285→286줄)
+
+### B. ⚠️ petshop 사본 폴더 = petfit 리포 사실 확인 필요 (사용자 결정 영역)
+
+**검증된 사실** [2026-05-24 R29 사이클 발견]:
+- 사용자가 "petshop 사본"이라 명시한 `C:\Users\jusan\Desktop\petshop - 복사본` 폴더의 git remote 가 **`https://github.com/HMWKR/petfit.git`** (branch=main)
+- R26 Phase B+C 변경(channel_variants schema/pipeline/PATCH route/ChannelVariantsEditor) 이 해당 폴더의 working tree 에 누적되어 있음 (commit 안 됨, push 안 됨)
+- 신규 파일: `server/prisma/migrations/manual/131_add_channel_variants_to_product_draft_and_product.sql` (untracked)
+- 수정 파일: `server/prisma/schema.prisma` (channelVariants Json? 컬럼 추가)
+- 추가 파일: `server/src/routes/admin/import/pipeline/19-channel-variants.ts` (신규)
+- **DB 마이그레이션 131 미적용** (사용자 명시 협의 영역 정합 — 자율 진행 차단됨)
+
+**충돌 사항** (사용자 명시):
+- 사용자 보안 제약: "petfit 안 건드림"
+- 사용자 보안 제약: "현재 프로젝트 말고 다른 DB와 관련된건 일단 냅둬"
+- 위 두 제약과 R26 Phase B+C 의 변경 위치(petfit 폴더 working tree) 가 정합 불일치
+
+**다음 세션 사용자 결정 필요** (4 옵션):
+1. R26 변경 사항 그대로 working tree 보존 (push/commit 금지 유지) — 가장 안전
+2. R26 변경 사항 git stash 또는 discard — petfit 리포 working tree 정리
+3. 진짜 petshop 사본 폴더 위치 확인 후 변경 이전 (사용자가 의도한 폴더로 옮김)
+4. R26 변경을 petfit 의 별 브랜치(예: `feature/channel-variants-from-cigos`)로 commit + push (사용자 명시 승인 시만)
+
+### C. Git push 결정 (CIG OS 본 리포 — 별 영역)
+- **현재 상태**: `master` 1 커밋 (`62d0c3d`) / remote 미설정
+- **다음 세션 결정**: remote 설정 + main branch push 흐름 + GitHub PR 생성 (사용자 명시 영역)
+
+### D. 잔여 BLOCKED (사용자 협의 영역 — Claude 자율 진행 금지)
+1. petshop 사본 dev runtime UI 라이브 진입 — staging 인프라 필요 + 위 B 영역 결정 우선
+2. petshop 실 production DB 마이그레이션 131 적용 — 사용자 협의 후 별 라운드
+3. petshop 실 응답 정합 + schemaVersion bump — 별 PR 합의 후
+
+### E. 가동 중인 서버 (다음 세션 진입 시 확인)
+- CIG OS BE 포트 4100 (tsx watch + .env 로드) — 가동 중일 가능성
+- mock petshop 포트 4099 (npm run petshop:mock) — 가동 중일 가능성
+- CIG OS FE 포트 3002 (next dev) — 가동 중일 가능성
+
+**다음 세션 진입 절차**:
+1. 본 §A~§E 5섹션 읽고 R29 상태 이어받기
+2. 위 §B 4 옵션 중 사용자 결정 확인 후 진행
+3. 가동 중 서버 확인 후 필요 시 재시작 또는 종결
+
+---
 
 ## 0. 한 줄 정의
 
