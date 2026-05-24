@@ -59,7 +59,13 @@ const remotePatterns = parseImageDomains(process.env.NEXT_PUBLIC_IMAGE_DOMAINS);
 const nextConfig = {
   reactStrictMode: true,
   env: {
-    NEXT_PUBLIC_API_BASE: process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4100',
+    /**
+     * Phase 2.7.12 (이서현, 2026-05-25) — LIVE-WALK-FE-BE-CROSS-ORIGIN-COOKIE 결함 해소:
+     *   - 이전 plan §Step 28 영속 결함 = BE 4100 Set-Cookie HttpOnly SameSite=Strict 가 FE 3002 cookie jar 영속 X
+     *   - 해결: NEXT_PUBLIC_API_BASE='' (relative URL) + next.config rewrites 가 /api/* → BE 4100 proxy
+     *   - 효과: FE fetch 영역 = same-origin → cookie 영속 정합 → middleware /login redirect loop 차단
+     */
+    NEXT_PUBLIC_API_BASE: process.env.NEXT_PUBLIC_API_BASE ?? '',
   },
   images: {
     // 미설정 시 빈 배열 — next/image 외부 도메인 호출 0 (현 fallback 유지).
@@ -108,6 +114,28 @@ const nextConfig = {
         source: '/admin/analytics',
         destination: '/analytics',
         permanent: true,
+      },
+    ];
+  },
+  /**
+   * Phase 2.7.12 (이서현, 2026-05-25) — Cross-Origin Cookie 결함 해소 핵심:
+   *
+   * `/api/*` 요청을 server-side proxy 로 BE 4100 영역 forward. FE 영역 = same-origin
+   * (localhost:3002) 영속 → HttpOnly SameSite=Strict cookie 영역 정합 → login/refresh
+   * cookie 영역 영속 → middleware redirect loop 차단.
+   *
+   * env override 영역: `BACKEND_API_URL` (default `http://localhost:4100`) — production
+   * 영역 분기 시 `BACKEND_API_URL=https://api.mongpet.com` 영역 영속 가능.
+   *
+   * 회귀 위험 0: dev 영역 only. production 영역 = 별 plan 영역 (CORS / cookie domain
+   * 또는 동일 ingress 영역 정합 별도 결정).
+   */
+  async rewrites() {
+    const backend = process.env.BACKEND_API_URL ?? 'http://localhost:4100';
+    return [
+      {
+        source: '/api/:path*',
+        destination: `${backend}/api/:path*`,
       },
     ];
   },
