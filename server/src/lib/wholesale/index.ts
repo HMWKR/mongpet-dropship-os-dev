@@ -19,9 +19,17 @@ export type {
   WholesaleSearchQuery,
 } from './types.js';
 export { MockDomeggookAdapter, MockOwnerclanAdapter } from './mock.js';
-export { DomeggookAdapter, type DomeggookConfig } from './domeggook.js';
-export { OwnerclanAdapter, type OwnerclanConfig } from './ownerclan.js';
+export { DomeggookAdapter } from './domeggook.js';
+export { OwnerclanAdapter } from './ownerclan.js';
 export { getWholesaleAdapter, getWholesaleAdapterMode } from './factory.js';
+// R29 Phase 2.7.2~2.7.6 (송민호, 2026-05-25) — wholesale infrastructure 통합.
+export {
+  ADAPTER_ENV,
+  CircuitOpenError,
+  type AdapterCredentials,
+  type CircuitState,
+} from './types.js';
+export { BaseWholesaleSourcingAdapter } from './base-adapter.js';
 // R14-4 NEW-2 (2026-05-24, 김태훈) — Multi-supplier 통합 검색.
 export {
   multiSupplierSearch,

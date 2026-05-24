@@ -266,7 +266,123 @@ export interface WholesaleAdapter {
   readonly platform: SourcePlatformCode;
   search(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]>;
   getProduct(sourceProductId: string): Promise<WholesaleRawProduct | null>;
+  /**
+   * 헬스체크 — Circuit Breaker 정합 (R29 Phase 2.7).
+   * 라이브 어댑터: 도매꾹 ping / 오너클랜 GraphQL trivial query.
+   * mock 어댑터: 항상 true.
+   */
+  healthCheck?(): Promise<boolean>;
+  /**
+   * Circuit Breaker 상태 (R29 Phase 2.7) — `/api/admin/wholesale/health` 엔드포인트 base.
+   * mock 어댑터는 항상 'CLOSED'.
+   */
+  getCircuitState?(): CircuitState;
 }
 
 /** 어댑터 동작 모드 — env `WHOLESALE_ADAPTER_MODE` 로 라우팅. */
 export type WholesaleAdapterMode = 'mock' | 'live';
+
+// ─── R29 Phase 2.7 (송민호 be-api-developer, 2026-05-25) ───
+// petshop 사본 base-adapter 인프라 정합 영역. CIG OS = sourcing only (발주 X) 정합.
+// 발주 도메인 타입 (DispatchInput/Result/TrackingResult) 은 미포함 — scope creep 회피.
+
+/**
+ * Circuit Breaker 상태 — 어댑터별 5분/3건 임계 (L35 정합).
+ *
+ * - CLOSED: 정상 작동.
+ * - HALF_OPEN: 1건 probe (CIRCUIT_OPEN 30분 만료 후).
+ * - OPEN: 5분/3건 임계 초과 → 30분 차단.
+ */
+export type CircuitState = 'CLOSED' | 'HALF_OPEN' | 'OPEN';
+
+/**
+ * 어댑터 인증 정보 — `.env` 평문 또는 KMS 복호화 후 메모리 보유.
+ *
+ * **CIG OS Phase 2.7 결정 (사장님 결정 영역, 2.7.4)**:
+ *   - .env 직접: `apiKey` = 평문 (Phase 2.7 default).
+ *   - KMS: 별 plan 의제 — petshop 사본 utils/kms.ts 패턴 포팅 시 활용.
+ *
+ * 로그 마스킹 의무 — apiKey 노출 절대 금지 (R-rigor §3).
+ */
+export interface AdapterCredentials {
+  platform: SourcePlatformCode;
+  /** API 키 또는 인증 토큰 평문 — 로그 마스킹 의무. */
+  apiKey?: string;
+  /** API base URL — env override 가능. */
+  baseUrl: string;
+  /** Rate limit (req/min) — 응답 헤더 또는 default. */
+  rateLimit?: number;
+  /** 인증 방식 — 도매꾹 `query` (URL ?aid=) / 오너클랜 `jwt` (Authorization Bearer). */
+  authType: 'query' | 'jwt' | 'bearer' | 'none';
+  /** JWT auth URL (오너클랜 sandbox/production). */
+  authUrl?: string;
+  /** JWT username (오너클랜). */
+  username?: string;
+  /** JWT password (오너클랜) — 로그 마스킹 의무. */
+  password?: string;
+  /** JWT service (오너클랜) — `'ownerclan'`. */
+  service?: string;
+  /** JWT userType (오너클랜) — `'seller'`. */
+  userType?: string;
+}
+
+/**
+ * Circuit Breaker 임계 초과 시 throw — 운영자 alert 신호.
+ */
+export class CircuitOpenError extends Error {
+  constructor(
+    public readonly platform: SourcePlatformCode,
+    public readonly openedAt: Date,
+    public readonly retryAfterMs: number,
+  ) {
+    super(
+      `[${platform}] Circuit OPEN — 5분/3건 임계 초과. ${Math.ceil(retryAfterMs / 1000)}초 후 retry 가능.`,
+    );
+    this.name = 'CircuitOpenError';
+  }
+}
+
+/**
+ * 어댑터 환경변수 SSoT — petshop 사본 정합 (사장 발급 자격증명).
+ *
+ * 사장 환경 영속 (.env):
+ *   DOMEGGOOK_API_KEY / DOMEGGOOK_USER_ID / DOMEGGOOK_SOURCE_IP
+ *   OWNERCLAN_USERNAME / OWNERCLAN_PASSWORD / OWNERCLAN_AUTH_MODE
+ *   WHOLESALE_ADAPTER_MODE (mock | live)
+ */
+export const ADAPTER_ENV = {
+  /**
+   * 도매꾹 search/getProduct endpoint base.
+   * 도매꾹 공식 docs Open API §상품리스트/상품상세정보 정독본 정합.
+   * 도매매 (`market=supply`) 와 도매꾹 (`market=dome`) 공용 base URL.
+   */
+  DOMEGGOOK_BASE_URL: process.env.DOMEGGOOK_API_BASE_URL ?? 'https://domeggook.com/ssl/api/',
+  /**
+   * 오너클랜 GraphQL endpoint.
+   * petshop 사본 ownerclan-adapter.ts L161 영속 패턴: `{baseUrl}/v1/graphql`.
+   */
+  OWNERCLAN_BASE_URL: process.env.OWNERCLAN_API_BASE_URL ?? 'https://api.ownerclan.com',
+  /**
+   * 오너클랜 JWT auth URL — sandbox vs production env 분기.
+   * petshop 사본 ownerclan-adapter.ts L41-42 영속.
+   */
+  OWNERCLAN_AUTH_URL_SANDBOX:
+    process.env.OWNERCLAN_AUTH_URL_SANDBOX ?? 'https://auth-sandbox.ownerclan.com/auth',
+  OWNERCLAN_AUTH_URL_PRODUCTION:
+    process.env.OWNERCLAN_AUTH_URL_PRODUCTION ?? 'https://auth.ownerclan.com/auth',
+  /** Phase 1: 'sandbox' (안전) / Phase 2: 'production' (사장 lock 후). */
+  OWNERCLAN_AUTH_MODE: (process.env.OWNERCLAN_AUTH_MODE ?? 'sandbox') as 'sandbox' | 'production',
+
+  /** Circuit Breaker — 30분 차단 (5분/3건 임계 초과 시). */
+  CIRCUIT_OPEN_DURATION_MS:
+    Number(process.env.WHOLESALE_CIRCUIT_OPEN_DURATION_MINUTES ?? 30) * 60 * 1000,
+  /** Circuit Breaker — 임계 3건. */
+  FAILOVER_THRESHOLD_FAILURES: Number(process.env.WHOLESALE_FAILOVER_THRESHOLD_FAILURES ?? 3),
+  /** Circuit Breaker — 5분 윈도우. */
+  FAILOVER_THRESHOLD_TIMEOUT_MS: Number(
+    process.env.WHOLESALE_FAILOVER_THRESHOLD_TIMEOUT_MS ?? 300_000,
+  ),
+
+  /** 어댑터 모드 SSoT — mock (default) vs live. */
+  ADAPTER_MODE: (process.env.WHOLESALE_ADAPTER_MODE ?? 'mock') as WholesaleAdapterMode,
+} as const;
