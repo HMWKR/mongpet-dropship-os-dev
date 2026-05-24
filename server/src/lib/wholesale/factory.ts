@@ -80,10 +80,11 @@ export function getWholesaleAdapter(
 
   switch (platform) {
     case 'DOMEGGOOK': {
-      const apiKey = process.env.DOMEGGOOK_API_KEY;
+      // petshop 사본 정합: `WHOLESALE_DOMEGGOOK_API_KEY` (Bearer)
+      const apiKey = process.env.WHOLESALE_DOMEGGOOK_API_KEY;
       if (!apiKey) {
         throw new Error(
-          'WHOLESALE_ADAPTER_MODE=live 이지만 DOMEGGOOK_API_KEY 가 미설정 — 부팅 거부 (PRD §18, 금지사항 #5)',
+          'WHOLESALE_ADAPTER_MODE=live 이지만 WHOLESALE_DOMEGGOOK_API_KEY 가 미설정 — 부팅 거부 (PRD §18, 금지사항 #5)',
         );
       }
       return new DomeggookAdapter(
@@ -98,20 +99,17 @@ export function getWholesaleAdapter(
       );
     }
     case 'OWNERCLAN': {
-      // 오너클랜 = username/password + JWT (production 표준). apiKey 도 호환 영속 (placeholder 시나리오).
-      const username = process.env.OWNERCLAN_USERNAME;
-      const password = process.env.OWNERCLAN_PASSWORD;
-      const apiKey = process.env.OWNERCLAN_API_KEY;
-      if (!username && !apiKey) {
+      // petshop 사본 정합 (정정 2026-05-21): JWT only (ID/PW + /auth → token). API key 발급 없음.
+      const username = process.env.WHOLESALE_OWNERCLAN_USERNAME;
+      const password = process.env.WHOLESALE_OWNERCLAN_PASSWORD;
+      if (!username || !password) {
         throw new Error(
-          'WHOLESALE_ADAPTER_MODE=live 이지만 OWNERCLAN_USERNAME (또는 OWNERCLAN_API_KEY) 가 미설정 — 부팅 거부 (PRD §18, 금지사항 #5)',
+          'WHOLESALE_ADAPTER_MODE=live 이지만 WHOLESALE_OWNERCLAN_USERNAME/PASSWORD 가 미설정 — 부팅 거부 (PRD §18, 금지사항 #5)',
         );
       }
       const authMode = ADAPTER_ENV.OWNERCLAN_AUTH_MODE;
-      const baseUrl =
-        authMode === 'sandbox'
-          ? (process.env.OWNERCLAN_API_BASE_URL_SANDBOX ?? 'https://api-sandbox.ownerclan.com')
-          : ADAPTER_ENV.OWNERCLAN_BASE_URL;
+      // petshop 사본 정합 = baseUrl 단일 (sandbox 시점 별도 endpoint 갱신 = 별 의제, T-30~T-7).
+      const baseUrl = ADAPTER_ENV.OWNERCLAN_BASE_URL;
       const authUrl =
         authMode === 'sandbox'
           ? ADAPTER_ENV.OWNERCLAN_AUTH_URL_SANDBOX
@@ -119,14 +117,13 @@ export function getWholesaleAdapter(
       return new OwnerclanAdapter(
         {
           platform: 'OWNERCLAN',
-          apiKey,
           username,
           password,
           baseUrl,
           authUrl,
           authType: 'jwt',
-          service: 'ownerclan',
-          userType: 'seller',
+          service: ADAPTER_ENV.OWNERCLAN_SERVICE,
+          userType: ADAPTER_ENV.OWNERCLAN_USER_TYPE,
           rateLimit: 30,
         },
         adapterLog,

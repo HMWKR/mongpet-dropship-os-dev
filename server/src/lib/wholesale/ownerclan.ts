@@ -33,7 +33,6 @@ import type { SourcePlatformCode } from '@shared/types/connector-contract.js';
 import { BaseWholesaleSourcingAdapter } from './base-adapter.js';
 import type {
   AdapterCredentials,
-  ImageRightsStatus,
   WholesaleRawProduct,
   WholesaleSearchQuery,
 } from './types.js';
@@ -60,37 +59,51 @@ interface JwtCache {
   expiresAt: number;
 }
 
-/** 오너클랜 GraphQL Item 응답 (loose schema — sandbox 호출 시 확정). */
+/**
+ * 오너클랜 GraphQL Item 영역 — 실 introspection 정합 (R29 Phase 2.7.11, 2026-05-25).
+ *
+ * **확정 fields** (introspection 회수, 2026-05-25 01:54):
+ *   - `key: ID!` / `name: String` / `price: Float` / `fixedPrice: Float`
+ *   - `images: [String!]!` (URL 문자열 배열, subfield 없음)
+ *   - `category: Category!` (name 영역 회수)
+ *   - `content: HTML!` (description 영역 — HTML 본문)
+ *   - `shippingFee: Int!` / `options: [Option!]!` / `status: ItemStatus!`
+ *   - `searchKeywords: [String!]!` / `metadata: JSON`
+ *
+ * **부재 영역** (이전 OwnerclanAdapter 추정 영역, 실 schema 부재):
+ *   - mainImage / description / descriptionRights / copyrightStatus / manufacturer / country
+ *   - supplier 영역 = vendor 영역 가능성 (별 introspection 의제)
+ *   - 권리 메타 = 부재 → UNKNOWN fail-safe (18 lock #4 영속)
+ */
+interface OwnerclanCategory {
+  name?: string;
+  pid?: string; // parent id 추정
+  key?: string;
+}
+
+interface OwnerclanItemOption {
+  // Option type schema = 별 introspection 의제, 본 영역 loose
+  price?: number;
+  quantity?: number;
+  optionAttributes?: Array<{ name?: string; value?: string }>;
+}
+
 interface OwnerclanItem {
   key?: string;
   name?: string;
-  price?: number | { wholesale?: number; supply?: number };
-  images?: Array<{ url?: string; rights?: string }>;
-  mainImage?: { url?: string };
-  description?: string;
-  descriptionMarkdown?: string;
-  descriptionRights?: string;
-  copyrightStatus?: string;
-  options?: Array<{
-    color?: string;
-    size?: string;
-    price?: number;
-    stock?: number;
-  }>;
-  category?: { path?: string[]; name?: string };
-  manufacturer?: string;
-  country?: string;
-  supplier?: {
-    name?: string;
-    address?: string;
-    rating?: number;
-    verified?: boolean;
-  };
+  price?: number;
+  fixedPrice?: number;
+  images?: string[];
+  category?: OwnerclanCategory;
+  content?: string; // HTML 본문 (description 영역)
   shippingFee?: number;
-  minOrderQuantity?: number;
+  options?: OwnerclanItemOption[];
+  status?: string;
+  searchKeywords?: string[];
+  metadata?: Record<string, unknown> | null;
 }
 
-/** allItems edges (cursor pagination). */
+/** allItems edges (cursor pagination, 실 schema 정합). */
 interface OwnerclanItemsResponse {
   allItems?: {
     edges?: Array<{ node?: OwnerclanItem; cursor?: string }>;
@@ -105,25 +118,25 @@ interface OwnerclanItemResponse {
 /** JWT 만료 임계 — 만료 60초 전 미리 재발급 (race condition 회피). */
 const JWT_REFRESH_BUFFER_MS = 60_000;
 
-/** allItems GraphQL query — pagination 지원. */
+/**
+ * `allItems` query — 실 schema 정합 (introspection 확정):
+ *   - `search: String` (keyword 영역 아님), first/last/after/before cursor pagination
+ *   - minPrice/maxPrice/category/status/sortBy/dateFrom/dateTo 등 풍부한 filter
+ */
 const ITEMS_QUERY = `
-  query AllItems($keyword: String, $first: Int!, $after: String) {
-    allItems(keyword: $keyword, first: $first, after: $after) {
+  query AllItems($search: String, $first: Int!, $after: String) {
+    allItems(search: $search, first: $first, after: $after) {
       edges {
         node {
           key
           name
           price
-          mainImage { url }
-          images { url rights }
-          description
-          descriptionRights
-          copyrightStatus
-          category { path name }
-          manufacturer
-          country
-          supplier { name address rating verified }
+          fixedPrice
+          images
+          category { name }
+          content
           shippingFee
+          status
         }
         cursor
       }
@@ -132,26 +145,24 @@ const ITEMS_QUERY = `
   }
 `.trim();
 
-/** item GraphQL query — 단건 조회. */
+/**
+ * `item` query — 실 schema 정합 (단건 조회).
+ *   - `key: ID!` required, `currency: Currency` + `lang: Language` optional (default 사용)
+ */
 const ITEM_QUERY = `
   query GetItem($key: ID!) {
     item(key: $key) {
       key
       name
       price
-      mainImage { url }
-      images { url rights }
-      description
-      descriptionMarkdown
-      descriptionRights
-      copyrightStatus
-      options { color size price stock }
-      category { path name }
-      manufacturer
-      country
-      supplier { name address rating verified }
+      fixedPrice
+      images
+      category { name }
+      content
       shippingFee
-      minOrderQuantity
+      status
+      searchKeywords
+      metadata
     }
   }
 `.trim();
@@ -162,9 +173,10 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
   private jwtCache: JwtCache | null = null;
 
   constructor(credentials: AdapterCredentials, log: FastifyBaseLogger) {
-    if (!credentials.apiKey && !credentials.username) {
+    // petshop 사본 정합 (정정 2026-05-21): JWT only — API key 발급 X.
+    if (!credentials.username || !credentials.password) {
       throw new Error(
-        'OwnerclanAdapter: apiKey 또는 username 누락 (factory 검증 누락 — JWT 인증은 username/password 필요)',
+        'OwnerclanAdapter: WHOLESALE_OWNERCLAN_USERNAME/PASSWORD 누락 (JWT 인증 필수 — factory 검증 누락)',
       );
     }
     super(credentials, log);
@@ -184,16 +196,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       return this.jwtCache.token;
     }
 
-    // apiKey 가 있으면 placeholder 모드 (사용자 발급 단순 토큰 — production GraphQL 가정)
-    if (this.credentials.apiKey && !this.credentials.username) {
-      this.jwtCache = {
-        token: this.credentials.apiKey,
-        expiresAt: now + 23 * 60 * 60 * 1000, // 23h
-      };
-      return this.jwtCache.token;
-    }
-
-    // username/password 정합 — 실 /auth 호출
+    // petshop 사본 정합: JWT only — username/password → /auth POST → token 발급
     const authUrl = this.credentials.authUrl;
     if (!authUrl) {
       throw new Error('[OWNERCLAN] authUrl 누락 (factory 갱신 누락)');
@@ -244,12 +247,20 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
 
   // ─── GraphQL 호출 헬퍼 ─────────────────────────────────────────────────────
 
+  /**
+   * GraphQL endpoint URL — petshop 사본 정합 (`{baseUrl}/v1/graphql`).
+   * baseUrl 자체에 `/v1/graphql` 영속 X (사장 .env 단순화).
+   */
+  private getGraphqlUrl(): string {
+    return `${this.credentials.baseUrl.replace(/\/$/, '')}/v1/graphql`;
+  }
+
   private async graphqlFetch<T>(
     query: string,
     variables: Record<string, unknown>,
   ): Promise<T> {
     const token = await this.getJwt();
-    const response = await fetch(this.credentials.baseUrl, {
+    const response = await fetch(this.getGraphqlUrl(), {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -261,8 +272,10 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
     this.updateRateLimit(response);
 
     if (!response.ok) {
+      // 4xx/5xx 응답 본문 회수 → GraphQL validation error 영역 진단 가능
+      const errBody = await response.text().catch(() => '<body parse fail>');
       const err = new Error(
-        `[OWNERCLAN] GraphQL HTTP ${response.status}: ${response.statusText}`,
+        `[OWNERCLAN] GraphQL HTTP ${response.status}: ${response.statusText} — body: ${errBody.slice(0, 500)}`,
       ) as Error & { status: number };
       err.status = response.status;
       throw err;
@@ -287,7 +300,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
     const data = await this.graphqlFetch<OwnerclanItemsResponse>(ITEMS_QUERY, {
-      keyword: query.keyword ?? null,
+      search: query.keyword ?? null,
       first: query.limit ?? 50,
       after: null,
     });
@@ -314,15 +327,15 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
 
   protected async executeHealthCheck(): Promise<boolean> {
     try {
-      // 가벼운 GraphQL ping — `__typename` 호출.
-      const response = await fetch(this.credentials.baseUrl, {
+      // 가벼운 GraphQL ping — `__typename` 호출 (인증 없이 endpoint 가동만 확인).
+      const response = await fetch(this.getGraphqlUrl(), {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ query: '{ __typename }' }),
         signal: AbortSignal.timeout(5_000),
       });
-      // 200 또는 401 (인증 X) 둘 다 endpoint 가동 신호.
-      return response.status === 200 || response.status === 401;
+      // 200/400/401 모두 endpoint 가동 신호 (400 = GraphQL validation, 401 = auth missing).
+      return [200, 400, 401].includes(response.status);
     } catch {
       return false;
     }
@@ -331,57 +344,45 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
   // ─── 응답 매핑 ─────────────────────────────────────────────────────────────
 
   /**
-   * Ownerclan Item → WholesaleRawProduct.
+   * Ownerclan Item → WholesaleRawProduct (실 schema 정합, R29 Phase 2.7.11).
+   *
+   * **이미지**: `images: [String!]!` (URL 문자열 배열). images[0] = mainImage.
+   *
+   * **description**: `content: HTML!` (HTML 본문). markdown 변환 = 별 의제 (turndown 등).
+   *   본 영역 영속 = HTML 그대로 영속 (react-markdown + rehype-sanitize 가 안전 처리).
    *
    * **권리 매핑** (18 lock #4):
-   *   - imageRightsStatus: images[0].rights / copyrightStatus → CLEAR/UNCLEAR/UNKNOWN
-   *   - descriptionRightsStatus: descriptionRights → 별 차원
-   *   - 필드 부재 → UNKNOWN (fail-safe)
+   *   - 오너클랜 Item type 에 권리 fields 부재 → 모두 UNKNOWN (fail-safe 광고 차단)
+   *   - 실 schema 추가 introspection 시 갱신 의제 (vendor 영역 권리 메타 가능성)
    *
-   * **price 정규화**: number / { wholesale } / { supply } 셋 다 호환.
+   * **옵션 매핑** (loose schema — Option type 별 introspection 의제):
+   *   - 본 영역 영속 = 옵션 부재 처리만 (실 fields 회수 후 갱신).
+   *
+   * **부재 영역 (실 schema 부재 → undefined fail-safe)**:
+   *   - manufacturer / country / supplier / minOrderQty / kcNumber
+   *   - metadata (JSON) 영역에 일부 가능성 — 별 영역 의제
    */
   private mapItemToProduct(item: OwnerclanItem): WholesaleRawProduct {
     const sourceProductId = String(item.key ?? '');
     const sourceUrl = `https://ownerclan.com/V2/product/item.html?prodCode=${sourceProductId}`;
 
-    // price 정규화
-    let supplyPrice = 0;
-    if (typeof item.price === 'number') {
-      supplyPrice = item.price;
-    } else if (typeof item.price === 'object' && item.price !== null) {
-      supplyPrice = item.price.wholesale ?? item.price.supply ?? 0;
-    }
+    // 가격 = price (Float, 정수 변환). fixedPrice = 소비자 준수 가격 (별도, 본 영역 supplyPrice 영역 X).
+    const supplyPrice = typeof item.price === 'number' ? Math.round(item.price) : 0;
 
-    // 이미지 정규화 — mainImage.url 우선, images[] 합본
-    const imageUrls: string[] = [];
-    if (item.mainImage?.url) imageUrls.push(item.mainImage.url);
-    if (Array.isArray(item.images)) {
-      for (const img of item.images) {
-        if (img.url && !imageUrls.includes(img.url)) imageUrls.push(img.url);
-      }
-    }
+    // 이미지 = [String!]! 직접 영속. images[0] = 메인.
+    const imageUrls: string[] = Array.isArray(item.images) ? item.images.filter(Boolean) : [];
     const mainImageUrl = imageUrls[0] ?? '';
 
-    // 권리 매핑
-    const imageRightsStatus = mapRightsStatus(
-      item.images?.[0]?.rights ?? item.copyrightStatus,
-    );
-    const descriptionRightsStatus = mapRightsStatus(item.descriptionRights);
+    // 카테고리 경로 = category.name 단일 (parent 영역 = 별 introspection 의제)
+    const categoryPath: string[] = item.category?.name ? [String(item.category.name)] : [];
 
-    // 카테고리 경로
-    const categoryPath: string[] = Array.isArray(item.category?.path)
-      ? item.category!.path.map(String)
-      : item.category?.name
-        ? [String(item.category.name)]
-        : [];
-
-    // 옵션 매핑
+    // 옵션 매핑 = loose schema (Option introspection 미완)
     const options = Array.isArray(item.options)
       ? item.options.map((opt) => ({
-          color: opt.color,
-          size: opt.size,
+          color: opt.optionAttributes?.find((a) => a.name === '색상' || a.name === '컬러')?.value,
+          size: opt.optionAttributes?.find((a) => a.name === '사이즈' || a.name === '크기')?.value,
           supplyPrice: opt.price ?? supplyPrice,
-          stock: opt.stock ?? 0,
+          stock: opt.quantity ?? 0,
         }))
       : [];
 
@@ -398,35 +399,25 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       mainImageUrl,
       detailImageUrls: imageUrls,
       imageUrls,
-      imageRightsStatus,
-      descriptionRightsStatus,
-      description: item.descriptionMarkdown ?? item.description ?? undefined,
+      // 18 lock #4: 권리 fields 부재 → UNKNOWN (fail-safe 광고 차단)
+      imageRightsStatus: 'UNKNOWN',
+      descriptionRightsStatus: 'UNKNOWN',
+      // content = HTML 본문 (react-markdown + rehype-sanitize 가 안전 처리)
+      description: item.content ?? undefined,
       options,
-      manufacturer: item.manufacturer,
-      countryOfOrigin: item.country,
+      // 실 schema 부재 영역 (vendor 영역 가능성, 별 introspection 의제)
+      manufacturer: undefined,
+      countryOfOrigin: undefined,
       kcNumber: null,
-      supplierLocation: item.supplier?.address,
-      supplierVerified: item.supplier?.verified,
-      supplierRating: item.supplier?.rating,
-      minOrderQty: item.minOrderQuantity,
+      supplierLocation: undefined,
+      supplierVerified: undefined,
+      supplierRating: undefined,
+      minOrderQty: undefined,
       isMock: false,
     };
   }
 }
 
-/**
- * 권리 status 정규화 — 다양한 표기를 ImageRightsStatus 로.
- *
- * 'CLEAR' / 'clear' / 'usable' / 'allowed' / 'ok' / true → CLEAR
- * 'UNCLEAR' / 'unclear' / 'restricted' / 'forbidden' / false → UNCLEAR
- * 부재 또는 unknown → UNKNOWN (fail-safe)
- */
-function mapRightsStatus(raw: unknown): ImageRightsStatus {
-  if (raw === true) return 'CLEAR';
-  if (raw === false) return 'UNCLEAR';
-  if (typeof raw !== 'string') return 'UNKNOWN';
-  const norm = raw.toLowerCase().trim();
-  if (['clear', 'usable', 'allowed', 'ok', 'true', 'yes'].includes(norm)) return 'CLEAR';
-  if (['unclear', 'restricted', 'forbidden', 'no', 'false', 'denied'].includes(norm)) return 'UNCLEAR';
-  return 'UNKNOWN';
-}
+// R29 Phase 2.7.11 (송민호, 2026-05-25): mapRightsStatus 헬퍼 제거.
+// 실 introspection 영역 = 권리 fields 부재 영속 → 모두 UNKNOWN fail-safe. 정규화 헬퍼 불요.
+// 향후 vendor 영역 introspection 시 권리 메타 발견 → 본 영역 영속 복구 의제.

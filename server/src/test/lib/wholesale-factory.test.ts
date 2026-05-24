@@ -91,44 +91,43 @@ describe('getWholesaleAdapter — mock 모드', () => {
   });
 });
 
-describe('getWholesaleAdapter — live 모드 (API_KEY fail-fast)', () => {
+describe('getWholesaleAdapter — live 모드 (credentials fail-fast, petshop 사본 정합)', () => {
   beforeEach(() => {
     vi.stubEnv('WHOLESALE_ADAPTER_MODE', 'live');
   });
 
-  it('DOMEGGOOK + DOMEGGOOK_API_KEY 누락 → throw', () => {
-    vi.stubEnv('DOMEGGOOK_API_KEY', '');
-    expect(() => getWholesaleAdapter('DOMEGGOOK')).toThrow(/DOMEGGOOK_API_KEY 가 미설정/);
+  it('DOMEGGOOK + WHOLESALE_DOMEGGOOK_API_KEY 누락 → throw', () => {
+    vi.stubEnv('WHOLESALE_DOMEGGOOK_API_KEY', '');
+    expect(() => getWholesaleAdapter('DOMEGGOOK')).toThrow(/WHOLESALE_DOMEGGOOK_API_KEY 가 미설정/);
   });
 
-  it('OWNERCLAN + USERNAME/API_KEY 모두 누락 → throw', () => {
-    vi.stubEnv('OWNERCLAN_USERNAME', '');
-    vi.stubEnv('OWNERCLAN_API_KEY', '');
-    expect(() => getWholesaleAdapter('OWNERCLAN')).toThrow(/OWNERCLAN_USERNAME/);
+  it('OWNERCLAN + USERNAME 또는 PASSWORD 누락 → throw (JWT 필수)', () => {
+    vi.stubEnv('WHOLESALE_OWNERCLAN_USERNAME', '');
+    vi.stubEnv('WHOLESALE_OWNERCLAN_PASSWORD', '');
+    expect(() => getWholesaleAdapter('OWNERCLAN')).toThrow(
+      /WHOLESALE_OWNERCLAN_USERNAME\/PASSWORD/,
+    );
   });
 
-  it('DOMEGGOOK + API_KEY 설정 → DomeggookAdapter 인스턴스화 성공', () => {
-    vi.stubEnv('DOMEGGOOK_API_KEY', 'dummy-domeggook-key-123');
+  it('DOMEGGOOK + WHOLESALE_DOMEGGOOK_API_KEY 설정 → DomeggookAdapter 인스턴스화 성공', () => {
+    vi.stubEnv('WHOLESALE_DOMEGGOOK_API_KEY', 'dummy-domeggook-key-123');
     const a = getWholesaleAdapter('DOMEGGOOK');
     expect(a).toBeInstanceOf(DomeggookAdapter);
     expect(a.platform).toBe('DOMEGGOOK');
   });
 
   it('OWNERCLAN + USERNAME/PASSWORD 설정 → OwnerclanAdapter 인스턴스화 성공', () => {
-    vi.stubEnv('OWNERCLAN_USERNAME', 'dummy-ownerclan-user');
-    vi.stubEnv('OWNERCLAN_PASSWORD', 'dummy-ownerclan-pass');
+    vi.stubEnv('WHOLESALE_OWNERCLAN_USERNAME', 'dummy-ownerclan-user');
+    vi.stubEnv('WHOLESALE_OWNERCLAN_PASSWORD', 'dummy-ownerclan-pass');
     const a = getWholesaleAdapter('OWNERCLAN');
     expect(a).toBeInstanceOf(OwnerclanAdapter);
     expect(a.platform).toBe('OWNERCLAN');
   });
 
-  // R29 Phase 2.7.5 (송민호, 2026-05-25) — DomeggookAdapter 실 fetch 구현됨.
-  // live search 실 호출 검증은 sandbox API 키 가진 integration test (Phase 2.7.9) 영역으로 이전.
-  // 본 단위 test 영역 = 인스턴스화 + 의존성 검증만.
-
-  // R29 Phase 2.7.6 (송민호, 2026-05-25): OwnerclanAdapter 실 GraphQL+JWT 구현 완료 →
-  // 단위 테스트 = `wholesale-ownerclan.test.ts` (fetch mock 기반, 별 PR 영역).
-  // 본 factory 단위 테스트는 인스턴스화 + credentials 검증만 영역.
+  // R29 Phase 2.7.5/2.7.6/2.7.11 (송민호, 2026-05-25):
+  //   - DomeggookAdapter 실 fetch + OwnerclanAdapter 실 GraphQL+JWT 구현 완료.
+  //   - 라이브 호출 검증 = `server/scripts/verify-wholesale-live.ts` (사용자 .env 영속 후 실 실행).
+  //   - 본 factory 단위 test 영역 = 인스턴스화 + credentials fail-fast 검증만.
 });
 
 describe('getWholesaleAdapter — 입력 검증', () => {

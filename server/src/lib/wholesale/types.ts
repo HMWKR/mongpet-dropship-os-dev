@@ -343,12 +343,25 @@ export class CircuitOpenError extends Error {
 }
 
 /**
- * 어댑터 환경변수 SSoT — petshop 사본 정합 (사장 발급 자격증명).
+ * 어댑터 환경변수 SSoT — **petshop 사본 정합** (사장 환경 P0 O4-A/O4-B, 2026-05-21).
  *
- * 사장 환경 영속 (.env):
- *   DOMEGGOOK_API_KEY / DOMEGGOOK_USER_ID / DOMEGGOOK_SOURCE_IP
- *   OWNERCLAN_USERNAME / OWNERCLAN_PASSWORD / OWNERCLAN_AUTH_MODE
- *   WHOLESALE_ADAPTER_MODE (mock | live)
+ * **env prefix 통일 (R29 Phase 2.7.11, 2026-05-25)**:
+ *   petshop 사본 = `WHOLESALE_*` prefix → CIG OS 도 동일 prefix 정합 (drift 0, 사장 .env 양쪽 호환).
+ *
+ * **사장 환경 영속 (.env)** — petshop 사본 정합:
+ *   WHOLESALE_ADAPTER_MODE                       (mock | live)
+ *   WHOLESALE_DOMEGGOOK_API_KEY                  (도매꾹 Open API 키, Bearer)
+ *   WHOLESALE_DOMEGGOOK_API_BASE_URL             (비우면 default 적용)
+ *   WHOLESALE_OWNERCLAN_API_BASE_URL             (production 단일, sandbox baseUrl = 별 의제)
+ *   WHOLESALE_OWNERCLAN_AUTH_URL_SANDBOX         (JWT 인증, sandbox)
+ *   WHOLESALE_OWNERCLAN_AUTH_URL_PRODUCTION      (JWT 인증, production)
+ *   WHOLESALE_OWNERCLAN_USERNAME                 (셀러 ID)
+ *   WHOLESALE_OWNERCLAN_PASSWORD                 (셀러 PW, 로그 마스킹 의무)
+ *   WHOLESALE_OWNERCLAN_USER_TYPE                (default 'seller')
+ *   WHOLESALE_OWNERCLAN_SERVICE                  (default 'ownerclan')
+ *   WHOLESALE_OWNERCLAN_AUTH_MODE                (sandbox | production)
+ *
+ * **오너클랜 인증 정정 (2026-05-21)**: JWT (ID/PW + /auth → token) only. API key 발급 없음.
  */
 export const ADAPTER_ENV = {
   /**
@@ -356,22 +369,29 @@ export const ADAPTER_ENV = {
    * 도매꾹 공식 docs Open API §상품리스트/상품상세정보 정독본 정합.
    * 도매매 (`market=supply`) 와 도매꾹 (`market=dome`) 공용 base URL.
    */
-  DOMEGGOOK_BASE_URL: process.env.DOMEGGOOK_API_BASE_URL ?? 'https://domeggook.com/ssl/api/',
+  DOMEGGOOK_BASE_URL:
+    process.env.WHOLESALE_DOMEGGOOK_API_BASE_URL ?? 'https://domeggook.com/ssl/api/',
   /**
-   * 오너클랜 GraphQL endpoint.
-   * petshop 사본 ownerclan-adapter.ts L161 영속 패턴: `{baseUrl}/v1/graphql`.
+   * 오너클랜 GraphQL endpoint — petshop 사본 정합 = production 단일 baseUrl.
+   * sandbox 시점 별 endpoint 갱신 = 별 의제 (T-30~T-7 검증 단계).
    */
-  OWNERCLAN_BASE_URL: process.env.OWNERCLAN_API_BASE_URL ?? 'https://api.ownerclan.com',
+  OWNERCLAN_BASE_URL:
+    process.env.WHOLESALE_OWNERCLAN_API_BASE_URL ?? 'https://api.ownerclan.com',
   /**
    * 오너클랜 JWT auth URL — sandbox vs production env 분기.
-   * petshop 사본 ownerclan-adapter.ts L41-42 영속.
+   * petshop 사본 .env 영속 영역 (사장 직접 영속).
    */
   OWNERCLAN_AUTH_URL_SANDBOX:
-    process.env.OWNERCLAN_AUTH_URL_SANDBOX ?? 'https://auth-sandbox.ownerclan.com/auth',
+    process.env.WHOLESALE_OWNERCLAN_AUTH_URL_SANDBOX ?? 'https://auth-sandbox.ownerclan.com/auth',
   OWNERCLAN_AUTH_URL_PRODUCTION:
-    process.env.OWNERCLAN_AUTH_URL_PRODUCTION ?? 'https://auth.ownerclan.com/auth',
-  /** Phase 1: 'sandbox' (안전) / Phase 2: 'production' (사장 lock 후). */
-  OWNERCLAN_AUTH_MODE: (process.env.OWNERCLAN_AUTH_MODE ?? 'sandbox') as 'sandbox' | 'production',
+    process.env.WHOLESALE_OWNERCLAN_AUTH_URL_PRODUCTION ?? 'https://auth.ownerclan.com/auth',
+  /** Phase 1: 'sandbox' (T-30~T-7 검증, default) / Phase 2 LAUNCH 후: 'production' 전환. */
+  OWNERCLAN_AUTH_MODE: (process.env.WHOLESALE_OWNERCLAN_AUTH_MODE ?? 'sandbox') as
+    | 'sandbox'
+    | 'production',
+  /** JWT 인증 요청 본문 — petshop 사본 영속 default. */
+  OWNERCLAN_USER_TYPE: process.env.WHOLESALE_OWNERCLAN_USER_TYPE ?? 'seller',
+  OWNERCLAN_SERVICE: process.env.WHOLESALE_OWNERCLAN_SERVICE ?? 'ownerclan',
 
   /** Circuit Breaker — 30분 차단 (5분/3건 임계 초과 시). */
   CIRCUIT_OPEN_DURATION_MS:

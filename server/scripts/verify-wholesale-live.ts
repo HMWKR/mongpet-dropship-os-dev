@@ -2,8 +2,10 @@
  * 도매 어댑터 라이브 sandbox 호출 검증 — R29 Phase 2.7.9 (송민호, 2026-05-25).
  *
  * **사용법** (사용자 .env 영속 후):
- *   tsx server/scripts/verify-wholesale-live.ts DOMEGGOOK [keyword]
- *   tsx server/scripts/verify-wholesale-live.ts OWNERCLAN [keyword]
+ *   tsx --env-file=.env server/scripts/verify-wholesale-live.ts DOMEGGOOK [keyword]
+ *   tsx --env-file=.env server/scripts/verify-wholesale-live.ts OWNERCLAN [keyword]
+ *
+ * Node 20+ `--env-file` flag 사용 (dotenv 의존성 0).
  *
  * **사전 조건**:
  *   - `.env` 에 자격증명 영속:
@@ -22,7 +24,6 @@
  *
  * **보안 주의**: API key / password 절대 출력 X. 응답 본문도 출력 0건 (메타 통계만).
  */
-import 'dotenv/config';
 import { pino } from 'pino';
 import { getWholesaleAdapter } from '../src/lib/wholesale/factory.js';
 import type { ImageRightsStatus } from '../src/lib/wholesale/types.js';
