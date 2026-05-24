@@ -48,7 +48,7 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.11.3",
-    "@next/bundle-analyzer": "^14.2.35",
+    "@next/bundle-analyzer": "^16.2.6",
     "@playwright/test": "^1.60.0",
     "@types/node": "20.16.11",
     "@types/node-cron": "^3.0.11",
