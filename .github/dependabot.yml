@@ -1,0 +1,68 @@
+# MongPet CIG OS — Dependabot 의존성 자동 PR
+#
+# 정책 결정 (qa-lead, 2026-05-24, plan Step 7 사용자 결정 정합):
+#   1) **2 ecosystem 활성** — npm (직접 의존성 + lockfile) + github-actions (workflow action SHA pin).
+#   2) **weekly schedule** — daily 는 PR 노이즈 과다 (단일 운영자 환경). monthly 는 보안 패치 늦음.
+#   3) **target-branch: main** — 사용자 Step 5 결정 (master → main 리네임 후) 정합.
+#   4) **open-pull-requests-limit 10** — 누적 PR 폭주 차단. 검토 못 한 PR 가 cap 도달 시 자동 보류.
+#   5) **groups: minor/patch 통합** — major 는 별 PR (breaking change 검토 의무).
+#      - next/fastify/prisma/react 등 framework 는 group 제외 — 별도 PR (대응 폭 큰 경우).
+#   6) **assignees/reviewers 미설정** — 사용자 단일 운영. 후속 인원 추가 시 갱신.
+#   7) **commit-message 접두사 통일** — `chore(deps):` (npm) / `chore(ci):` (github-actions).
+#      CLAUDE.md '커밋 메시지' 절 정합 + 자동 PR 식별 용이.
+
+version: 2
+updates:
+  # ---------------------------------------------------------------------------
+  # npm dependencies (FE + BE 통합 — package.json + server/package.json)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: 'npm'
+    directory: '/'
+    target-branch: 'main'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Asia/Seoul'
+    open-pull-requests-limit: 10
+    commit-message:
+      prefix: 'chore(deps)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'npm'
+    # major 는 별 PR (breaking change 검토 의무) — minor/patch 만 그룹화
+    groups:
+      minor-and-patch:
+        update-types:
+          - 'minor'
+          - 'patch'
+        exclude-patterns:
+          # framework — 별 PR (대응 폭 큰 경우)
+          - 'next'
+          - 'react'
+          - 'react-dom'
+          - 'fastify'
+          - '@fastify/*'
+          - 'prisma'
+          - '@prisma/*'
+
+  # ---------------------------------------------------------------------------
+  # GitHub Actions workflow action SHA pin 자동 업데이트
+  # (actions/checkout, actions/setup-node, actions/upload-artifact 등)
+  # ---------------------------------------------------------------------------
+  - package-ecosystem: 'github-actions'
+    directory: '/'
+    target-branch: 'main'
+    schedule:
+      interval: 'weekly'
+      day: 'monday'
+      time: '09:00'
+      timezone: 'Asia/Seoul'
+    open-pull-requests-limit: 5
+    commit-message:
+      prefix: 'chore(ci)'
+      include: 'scope'
+    labels:
+      - 'dependencies'
+      - 'github-actions'
