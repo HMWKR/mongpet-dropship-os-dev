@@ -55,6 +55,11 @@ export class OwnerclanAdapter implements WholesaleAdapter {
    *       도매처가 카피라이트 보유 안 하면 UNCLEAR. 양쪽 권리 모두 광고 게시 전 별도 검증 필수.
    *       raw.descriptionRights / raw.copyrightOwnership 필드(추정) → CLEAR/UNCLEAR/UNKNOWN.
    *       필드 부재 시 UNKNOWN (fail-safe 광고 차단). TODO: 토큰 발급 후 실 응답 필드명 확정.
+   *   - description 매핑 (R29 Phase 2.5, 송민호, 2026-05-24):
+   *       오너클랜 API 응답의 `raw.description` 또는 `raw.detailMarkdown` (V2 mall 추정) → 그대로 또는 markdown 변환.
+   *       petshop ExportPackageItem.product.descriptionMarkdown 정합. 미수신 시 undefined.
+   *       FE candidate detail page 의 description section 데이터 source (react-markdown + rehype-sanitize XSS 보호).
+   *       TODO: 토큰 발급 후 실 응답 필드명 확정 + HTML 인 경우 turndown 등으로 markdown 변환.
    */
   static mapResponseToRawProduct(_raw: unknown): WholesaleRawProduct {
     throw new Error('OwnerclanAdapter.mapResponseToRawProduct NOT_IMPLEMENTED — 응답 스키마 확정 후 작성');

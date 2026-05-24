@@ -149,6 +149,19 @@ export interface CandidateProduct {
   /** 신규 — 이미지 권리 상태. 미제공(BE 미롤아웃·legacy) 시 'UNKNOWN' 으로 가정. */
   imageRightsStatus?: ImageRightsStatus;
   /**
+   * 신규 R29 Phase 2 (이서현 fe-lead, 2026-05-24) — 상품 설명 본문 (markdown 형식).
+   *
+   * petshop `ExportPackageItem.product.descriptionMarkdown?` (`shared/types/connector-contract.ts:123`) 정합.
+   * 도매 어댑터 description 매핑 (mock fixture 영속, 실 어댑터 TODO).
+   * 미제공(legacy / BE 미롤아웃) 시 undefined — FE 가 placeholder 또는 미렌더.
+   *
+   * 자기합리화 회피: plain text 가 아닌 markdown — 도매처 description 의 HTML/markdown 혼재 표준 정합.
+   * `react-markdown` + `rehype-sanitize` 가 XSS 보호 후 렌더 (Phase 2.4 candidate detail page 통합).
+   *
+   * 권리 status (`descriptionRightsStatus`) 와 별도 차원 — 본문 존재 ↔ 광고 사용 권리 분리.
+   */
+  description?: string;
+  /**
    * 신규 R10 — 상세설명(카피) 권리 상태. 이미지 권리와 별도 차원.
    * 18 lock #4 의 광고 카피 생성 검증 — descriptionRightsStatus !== 'CLEAR' → SkuAdEligibility FAIL.
    * 미제공(legacy) 시 'UNKNOWN' 가정 — fail-safe.

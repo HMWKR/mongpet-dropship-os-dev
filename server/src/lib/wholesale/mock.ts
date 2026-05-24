@@ -85,6 +85,23 @@ const MOCK_DOMEGGOOK: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://domeggook.com/main/product/product.php?no=1001',
     sourceUrl: 'https://domeggook.com/main/product/product.php?no=1001',
     title: '강아지 패딩 코트 겨울 방한',
+    // R29 Phase 2.5 — markdown 상세 설명 (운영자 라이브 검증 시드, 한국어).
+    description: `## 강아지 패딩 코트 — 겨울 방한 필수템
+
+**폴리에스터 100%** 충전재로 영하의 추위도 차단합니다. 산책·외출 시 *체온 유지* 효과.
+
+### 주요 특징
+
+- 사이즈: **S / M** (소형견 ~ 중형견)
+- 색상: 베이지 / 카키 (2색)
+- 안감: 기모 처리 — 부드러운 착용감
+- 부착: 벨크로 + 단추 이중 고정
+
+### 세탁·관리
+
+손세탁 권장 (30°C 미온수). 표백제 사용 금지.
+
+> **광고 게시 안내**: KC 인증 미보유 상품. 광고 표기는 운영자 검증 후 진행하세요.`,
     categoryPath: ['DOG', 'APPAREL', 'WINTER'],
     supplyPrice: 8500,
     shippingFee: 2500,
@@ -119,6 +136,24 @@ const MOCK_DOMEGGOOK: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://domeggook.com/main/product/product.php?no=1002',
     sourceUrl: 'https://domeggook.com/main/product/product.php?no=1002',
     title: '반려견 하네스 가슴줄 산책',
+    description: `## 반려견 하네스 — 산책 안전 필수
+
+가슴 전체를 감싸는 **H형 구조**로 목 부담 분산. 활동량 많은 견종에 권장.
+
+### 사이즈 가이드
+
+| 사이즈 | 가슴둘레 | 권장 견종 |
+|---|---|---|
+| S | 30~40cm | 치와와 / 포메라니안 |
+| M | 40~55cm | 시츄 / 비글 |
+
+### 소재 & 안전
+
+- **나일론** 100% — 마찰 저항 + 가벼움
+- D링 2개: 산책 줄 + ID 카드 동시 부착 가능
+- 반사 스트랩 — *야간 산책* 시인성 강화
+
+⚠️ **상세설명 권리 불명** — 도매처 원본 카피 일부 인용. 광고 게시 전 권리 재확인 필요.`,
     categoryPath: ['DOG', 'HARNESS'],
     supplyPrice: 5200,
     shippingFee: 2500,
@@ -153,6 +188,25 @@ const MOCK_DOMEGGOOK: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://domeggook.com/main/product/product.php?no=1003',
     sourceUrl: 'https://domeggook.com/main/product/product.php?no=1003',
     title: '강아지 우비 레인코트 방수',
+    description: `## 강아지 우비 레인코트 — 장마철 산책 솔루션
+
+**PVC 코팅 폴리에스터** — 방수 등급 IPX4. 짧은 비 / 가벼운 진눈깨비 차단.
+
+### 디자인 포인트
+
+- 후드 + 모자 일체형 — 머리·귀 보호
+- 다리 부분 *밴딩 처리* — 빗물 침투 차단
+- 옐로우 단색 — 우천 시 시인성 최대
+
+### 사이즈
+
+- **S / M / L** 3종 — 가슴둘레 30~70cm
+
+### 운영 권장
+
+비/눈/물 묻은 후 *수건으로 가볍게 닦아* 보관. 통풍 잘 되는 곳에 자연 건조.
+
+✅ **권리 명확** — 도매처 사용권 + 카피라이트 확인 완료.`,
     categoryPath: ['DOG', 'APPAREL', 'RAINWEAR'],
     supplyPrice: 4800,
     shippingFee: 2500,
@@ -197,6 +251,21 @@ const MOCK_DOMEGGOOK: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://domeggook.com/main/product/product.php?no=1004',
     sourceUrl: 'https://domeggook.com/main/product/product.php?no=1004',
     title: '강아지 신발 미끄럼방지 부츠',
+    description: `## 강아지 신발 — 미끄럼방지 부츠
+
+실내 마룻바닥·산책로 자갈/뜨거운 아스팔트 보호. **실리콘 밑창** 으로 미끄러짐 차단.
+
+### 착용 가이드
+
+1. 발바닥 측정 (길이 × 너비)
+2. 사이즈 표 비교 (XS = 4cm / S = 5cm)
+3. 가능한 정원 면 입혀 적응 시간 부여
+
+### 주의
+
+⚠️ 첫 착용 시 *어색해할 수 있음* — 5~10분씩 점진 익숙해지기 권장.
+
+❓ **권리 메타 미수집** — 도매처 카피·이미지 사용권 조사 미완. 운영자 추가 검증 필수.`,
     categoryPath: ['DOG', 'ACCESSORY', 'SHOES'],
     supplyPrice: 3500,
     shippingFee: 2500,
@@ -229,6 +298,20 @@ const MOCK_DOMEGGOOK: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://domeggook.com/main/product/product.php?no=1005',
     sourceUrl: 'https://domeggook.com/main/product/product.php?no=1005',
     title: '강아지 반다나 스카프 액세서리',
+    description: `## 강아지 반다나 스카프 — 데일리 액세서리
+
+목에 *살짝* 묶는 **면 100%** 스카프. 산책 · 기념 사진 포인트.
+
+### 색상 & 사이즈
+
+- 체크 / 도트 2종
+- 프리 사이즈 (목둘레 20~35cm)
+
+### 관리
+
+손세탁 권장. 세탁 후 가벼운 다리미 (저온).
+
+❌ **양쪽 권리 불명** — 도매처 카피 · 이미지 모두 추적 불가. **광고 게시 전면 차단** (18 lock #4).`,
     categoryPath: ['DOG', 'ACCESSORY', 'BANDANA'],
     supplyPrice: 1800,
     shippingFee: 2500,
@@ -273,6 +356,22 @@ const MOCK_OWNERCLAN: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2001',
     sourceUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2001',
     title: '강아지 니트 스웨터 가을겨울',
+    description: `## 강아지 니트 스웨터 — 가을·겨울 일상복
+
+**아크릴 혼방** — 가볍고 따뜻한 일상복. 실내·외 모두 활용.
+
+### 컬러 & 사이즈
+
+- 아이보리 (S) — 소형견 (가슴 28~35cm)
+- 브라운 (L) — 중형견 (가슴 40~50cm)
+
+### 관리
+
+1. 손세탁 (찬물)
+2. 평평한 곳에 펼쳐 자연 건조
+3. *건조기 사용 금지* — 변형 위험
+
+✅ **양쪽 권리 명확** — 도매처 사용권 + 카피라이트 확인. **광고 게시 즉시 가능**.`,
     categoryPath: ['DOG', 'APPAREL', 'KNIT'],
     supplyPrice: 6800,
     shippingFee: 3000,
@@ -305,6 +404,24 @@ const MOCK_OWNERCLAN: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2002',
     sourceUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2002',
     title: '강아지 리드줄 산책용 자동 줄',
+    description: `## 강아지 리드줄 — 자동 인출 산책 줄
+
+**나일론 + ABS 플라스틱** — 한 손 조작 가능한 자동 인출 메커니즘.
+
+### 인출 길이 & 잠금
+
+- 최대 **5m** — 넓은 산책로 자유 활동
+- 정지 잠금 버튼 — 위험 상황 즉시 고정
+
+### 컬러
+
+- 블랙 / 네이비 (M 사이즈 통일)
+
+### 권장 견종
+
+소형 ~ 중형견. 대형견은 *전용 H형 하네스* 와 병용 권장.
+
+⚠️ **이미지 권리 불명** (카피는 사용 가능) — 광고 이미지는 별 라이선스 검증 필요.`,
     categoryPath: ['DOG', 'LEASH'],
     supplyPrice: 7500,
     shippingFee: 3000,
@@ -337,6 +454,26 @@ const MOCK_OWNERCLAN: WholesaleRawProduct[] = [
     sourceProductUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2003',
     sourceUrl: 'https://ownerclan.com/V2/product/item.html?prodCode=oc-2003',
     title: '강아지 조끼 패딩 베스트 봄가을',
+    description: `## 강아지 패딩 베스트 — 봄·가을 외출용
+
+**폴리에스터 + 솜 충전재** — 가벼운 보온. 봄·가을 환절기 외출 필수.
+
+### 디자인 & 사이즈
+
+- 핑크 (S / M) — 활동량 보통견
+- 그레이 (M / L) — 차분한 톤
+
+| 사이즈 | 가슴둘레 |
+|---|---|
+| S | 30cm |
+| M | 35cm |
+| L | 40cm |
+
+### 운영 노트
+
+세탁 후 *물기를 가볍게 짠 뒤* 모양을 잡아 자연 건조. 광택 잃지 않음.
+
+⚠️ **상세설명 권리 불명** — 제조사 원본 카피 일부 인용. **광고 카피 재작성 권장**.`,
     categoryPath: ['DOG', 'APPAREL', 'VEST'],
     supplyPrice: 5500,
     shippingFee: 3000,

@@ -215,6 +215,11 @@ async function createCandidateFromProduct(
         // R10 Phase 1 신규 — 상세설명 권리 (18 lock #4 운영 강화).
         // fail-safe fallback 'UNKNOWN' — 어댑터 미설정 시 silent CLEAR 회피하여 자동 광고 차단.
         descriptionRightsStatus: p.descriptionRightsStatus ?? 'UNKNOWN',
+        // R29 Phase 2.5 신규 (송민호, 2026-05-24) — 상품 상세 설명 (markdown).
+        // FE candidate detail page 의 description section 데이터 source.
+        // petshop ExportPackageItem.product.descriptionMarkdown 와 1:1 정합 — Connector dry-run 자동 전송.
+        // 어댑터 미설정 시 undefined — FE 가 description section 미렌더 (placeholder 0 — 자기합리화 회피).
+        description: p.description,
         // R11-2 P1-1/P1-2 공급자 메타 6필드 묶음 (gap-analysis §5-B).
         // 어댑터 미설정 필드는 supplierMeta 객체에 undefined 로 영속 — JSONB 직렬화 시 키 자체 누락.
         // 후처리 필터(routes/candidates.ts) 가 supplierMeta.* 부재 시 가드 처리.

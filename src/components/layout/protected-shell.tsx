@@ -19,6 +19,7 @@
  */
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
+import { Toaster } from 'sonner';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { Sidebar } from '@/components/layout/sidebar';
 import { TopBar } from '@/components/layout/top-bar';
@@ -153,6 +154,12 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
           </div>
         </div>
       </div>
+      {/*
+        R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — sonner Toaster 글로벌 mount.
+        ChannelVariantsEditor onSuccess 등 protected route 전체에서 toast 사용 가능.
+        portal mount 라 position 만 명시 — top-right 운영자 UI 표준 정합.
+      */}
+      <Toaster position="top-right" richColors closeButton />
     </AuthGuard>
   );
 }

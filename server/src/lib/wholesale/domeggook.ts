@@ -108,6 +108,14 @@ export class DomeggookAdapter implements WholesaleAdapter {
     //     raw.descriptionRights === 'permitted' ? 'CLEAR' :
     //     raw.descriptionRights === 'denied' || raw.descriptionRights === 'third-party' ? 'UNCLEAR' :
     //     'UNKNOWN',
+    //   // R29 Phase 2.5 (송민호, 2026-05-24) — description 매핑 (markdown 형식).
+    //   //   - 도매매 상품 상세 페이지의 본문 HTML 또는 텍스트 영역 → markdown 변환.
+    //   //   - HTML → markdown 변환 라이브러리 (예: turndown) 사용 권장 — 실 PR 에서 결정.
+    //   //   - petshop ExportPackageItem.product.descriptionMarkdown? 와 1:1 정합 — Connector dry-run 자동 전송.
+    //   //   - 미수신 / 빈 본문 시 undefined — FE 가 description section 미렌더.
+    //   //   TODO: 도매매 API 응답의 description 필드명 확정 (raw.description / raw.detail / raw.contentHtml 등 추정).
+    //   //   FE 측 react-markdown + rehype-sanitize 가 XSS 보호 후 안전 렌더.
+    //   description: raw.description ? convertHtmlToMarkdown(String(raw.description)) : undefined,
     //   options: (raw.options ?? []).map((o) => ({ ... })),
     //   material: raw.material,
     //   manufacturer: raw.manufacturer,

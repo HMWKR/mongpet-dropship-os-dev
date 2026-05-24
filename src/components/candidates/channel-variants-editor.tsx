@@ -55,6 +55,16 @@ interface ChannelVariantError {
 interface Props {
   candidateId: string;
   initial?: ChannelVariants;
+  /**
+   * R29 Phase 2.3 (이서현 fe-lead, 2026-05-24) — 저장 성공 시 부모 콜백.
+   *
+   * 부모가 `sonner` toast 등으로 사용자 피드백 강화 (내장 '저장됨' 한 줄 표시는 보존).
+   * 미제공 시 컴포넌트 내장 표시만 — backward-compat.
+   *
+   * 자기합리화 회피: '컴포넌트 내장 표시 제거 + onSuccess 만 사용' 차단 —
+   * 부모가 prop 미제공 시 사용자 피드백 0 가 되므로 보존적 병기.
+   */
+  onSuccess?: () => void;
 }
 
 function emptyPayload(ch: ChannelKey): ChannelVariantPayload {
@@ -67,7 +77,7 @@ function emptyPayload(ch: ChannelKey): ChannelVariantPayload {
   };
 }
 
-export function ChannelVariantsEditor({ candidateId, initial }: Props) {
+export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props) {
   const [activeTab, setActiveTab] = useState<ChannelKey>('coupang');
   const [variants, setVariants] = useState<ChannelVariants>(initial ?? {});
   const mutation = useCandidateChannelVariants(candidateId);
@@ -93,7 +103,14 @@ export function ChannelVariantsEditor({ candidateId, initial }: Props) {
   }
 
   function save() {
-    mutation.mutate({ channelVariants: variants });
+    mutation.mutate(
+      { channelVariants: variants },
+      {
+        // R29 Phase 2.3 — 저장 성공 시 부모 callback 호출 (sonner toast 등).
+        // mutation.isSuccess 의 컴포넌트 내장 '저장됨' 표시는 보존 (병기).
+        onSuccess: () => onSuccess?.(),
+      },
+    );
   }
 
   const enabledChannels = CHANNELS.filter((c) => variants[c] !== undefined);

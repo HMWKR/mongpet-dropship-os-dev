@@ -117,6 +117,29 @@ export interface WholesaleRawProduct {
    *   UNCLEAR/UNKNOWN 자동 false → DESCRIPTION_RIGHTS_UNCLEAR FAIL.
    */
   descriptionRightsStatus: ImageRightsStatus;
+  /**
+   * 상품 상세 설명 (markdown 형식) — R29 Phase 2.5 (송민호 be-api-developer, 2026-05-24).
+   *
+   * **목적**: 운영자가 후보 상세 페이지에서 도매처의 풍부한 상품 설명(특징/사이즈/소재/주의사항)을
+   * 시각 검증. petshop `ExportPackageItem.product.descriptionMarkdown?` (shared/types/connector-contract.ts:123)
+   * 와 1:1 정합 — Connector dry-run 시 그대로 export 가능.
+   *
+   * **markdown 형식 선택 이유** (사용자 결정, plan Step 16 D3=b 정합):
+   *   - 도매매·오너클랜의 실 상세 페이지가 HTML/markdown 혼재 표준 — plain string 으로 손실 우려.
+   *   - FE `react-markdown` + `rehype-sanitize` 가 XSS 보호 후 안전 렌더.
+   *   - petshop 측 키 이름이 `descriptionMarkdown` — 양 시스템 drift 0 보장.
+   *
+   * **어댑터별 매핑 의도**:
+   *   - 도매매: 상품 상세 페이지의 본문 HTML/텍스트 → markdown 변환 (TODO 영역, 실 API 토큰 발급 후).
+   *   - 오너클랜: API 응답의 `description` 또는 `detailMarkdown` 필드 (추정) → 동일 매핑.
+   *   - Mock fixture: 한국어 markdown 5~8줄 (h2 + 단락 + ul + strong/em) — 운영자 라이브 검증 시드.
+   *
+   * **권리 정합**: 본 필드 영속 + `descriptionRightsStatus` 별도 차원 — 본문 *존재* 와 *광고 사용권* 분리.
+   * UNCLEAR/UNKNOWN 시 SkuAdEligibility Gate 가 광고 차단 (18 lock #4 정합).
+   *
+   * 필수 아님 (`?`) — 어댑터 미설정/legacy fixture 호환. 미설정 시 FE 가 description section 미렌더 (placeholder 0).
+   */
+  description?: string;
   options: WholesaleRawOption[];
   material?: string;
   manufacturer?: string;

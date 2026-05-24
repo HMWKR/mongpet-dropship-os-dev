@@ -31,12 +31,24 @@ import {
   ShieldAlert,
   ShieldCheck,
   Sparkles,
+  X,
+  ZoomIn,
 } from 'lucide-react';
+// R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — 신규 라이브러리 3종:
+//   - react-markdown + rehype-sanitize: product.description markdown 렌더 (XSS 보호)
+//   - @radix-ui/react-dialog: 이미지 확대 modal (접근성 표준 — focus trap / Esc / overlay)
+//   - sonner: ChannelVariantsEditor 저장 성공 toast
+import ReactMarkdown from 'react-markdown';
+import rehypeSanitize from 'rehype-sanitize';
+import * as Dialog from '@radix-ui/react-dialog';
+import { toast } from 'sonner';
 import { useMe } from '@/hooks/use-auth';
 import { useCandidate, useCandidateDecision, useCandidateWatchlist } from '@/hooks/use-candidates';
 import { useIndexCandidate } from '@/hooks/use-image-search';
 import { canDecideCandidate, canOperate } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
+// R29 Phase 2.4 — ChannelVariantsEditor 마운트 (3채널 × 5축 발행 메타 편집). OPERATOR_ROLES 이상만 노출.
+import { ChannelVariantsEditor } from '@/components/candidates/channel-variants-editor';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ErrorView, LoadingView } from '@/components/ui/status-views';
@@ -70,6 +82,8 @@ export default function CandidateDetailPage() {
   // R24-1 NEW-9 — AI Creative Finder 모달 (송민호 R23-3 BE 와 통합).
   const [showCreativeFinder, setShowCreativeFinder] = useState(false);
   const [creativeFinderToast, setCreativeFinderToast] = useState<string | null>(null);
+  // R29 Phase 2.4 — 이미지 확대 modal (Radix Dialog) state. null=닫힘, URL=확대 표시.
+  const [zoomedImageUrl, setZoomedImageUrl] = useState<string | null>(null);
 
   const canDecide = canDecideCandidate(user?.role);
   const canSearch = canOperate(user?.role);
@@ -186,8 +200,25 @@ export default function CandidateDetailPage() {
               activeImageUrl={activeImageUrl}
               onActiveImageChange={setActiveImageUrl}
               watermarkRegions={activeRegions}
+              onZoom={setZoomedImageUrl}
             />
           </section>
+
+          {/*
+            R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — 상품 설명 (markdown).
+            product.description 영속 시에만 렌더. react-markdown + rehype-sanitize XSS 보호.
+            mock fixture / 실 어댑터 description 부재 시 미렌더 — placeholder 0 (자기합리화 회피: 빈 데이터 강조 X).
+          */}
+          {product.description && (
+            <section className="rounded-lg border bg-white p-5" aria-label="상품 설명">
+              <h3 className="mb-3 text-sm font-semibold text-slate-700">상품 설명</h3>
+              <div className="text-sm leading-relaxed text-slate-700 [&_a]:text-primary [&_a]:underline [&_h1]:text-base [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-medium [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs">
+                <ReactMarkdown rehypePlugins={[rehypeSanitize]}>
+                  {product.description}
+                </ReactMarkdown>
+              </div>
+            </section>
+          )}
 
           {/* 가격 */}
           <section className="rounded-lg border bg-white p-5">
@@ -240,6 +271,26 @@ export default function CandidateDetailPage() {
                   </span>
                 ))}
               </div>
+            </section>
+          )}
+
+          {/*
+            R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — 채널별 발행 메타 편집 (3채널 × 5축).
+            OPERATOR_ROLES (canOperate) 이상만 노출. VIEWER 비노출.
+            BE PATCH /api/candidates/:id/channel-variants (R29 Step 2-B-1) 와 1:1 정합.
+            저장 성공 시 sonner toast — 컴포넌트 내장 '저장됨' 표시 병기.
+            initial 미설정 = ChannelVariants 빈 객체 시작 (BE 응답에 channelVariants 미포함 — Phase 2.5 별 plan 의제).
+          */}
+          {canOperate(user?.role) && id && (
+            <section aria-label="채널별 발행 메타 편집">
+              <ChannelVariantsEditor
+                candidateId={id}
+                onSuccess={() =>
+                  toast.success('채널별 발행 메타 저장됨', {
+                    description: '3채널 × 5축 변형이 영속됐습니다.',
+                  })
+                }
+              />
             </section>
           )}
 
@@ -454,6 +505,49 @@ export default function CandidateDetailPage() {
           }}
         />
       )}
+
+      {/*
+        R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — 이미지 확대 modal (Radix Dialog).
+        ImageGallery 메인 이미지 클릭 시 열림. Radix Dialog 가 focus trap / Esc / overlay click 자동.
+        외부 호스트 이미지는 <img> + next.config domains 화이트리스트 회피 (기존 GalleryImage 패턴 정합).
+      */}
+      <Dialog.Root
+        open={zoomedImageUrl !== null}
+        onOpenChange={(open) => {
+          if (!open) setZoomedImageUrl(null);
+        }}
+      >
+        <Dialog.Portal>
+          <Dialog.Overlay className="fixed inset-0 z-50 bg-black/80 data-[state=open]:animate-in data-[state=closed]:animate-out" />
+          <Dialog.Content
+            className="fixed left-1/2 top-1/2 z-50 max-h-[95vh] max-w-[95vw] -translate-x-1/2 -translate-y-1/2 focus:outline-none"
+          >
+            <Dialog.Title className="sr-only">이미지 확대 보기</Dialog.Title>
+            <Dialog.Description className="sr-only">
+              메인 상품 이미지를 확대하여 표시합니다. 닫기 버튼 또는 Esc 키로 닫을 수 있습니다.
+            </Dialog.Description>
+            {zoomedImageUrl && (
+              <div className="relative">
+                <Dialog.Close asChild>
+                  <button
+                    type="button"
+                    aria-label="이미지 확대 모달 닫기"
+                    className="absolute -top-12 right-0 inline-flex items-center gap-1 rounded-md bg-white/10 px-3 py-1.5 text-sm font-medium text-white backdrop-blur transition-colors hover:bg-white/20 focus:outline-none focus:ring-2 focus:ring-white"
+                  >
+                    <X className="h-4 w-4" aria-hidden /> 닫기
+                  </button>
+                </Dialog.Close>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src={zoomedImageUrl}
+                  alt="상품 이미지 확대 보기"
+                  className="max-h-[95vh] max-w-[95vw] rounded-md object-contain shadow-2xl"
+                />
+              </div>
+            )}
+          </Dialog.Content>
+        </Dialog.Portal>
+      </Dialog.Root>
     </div>
   );
 }
@@ -487,11 +581,17 @@ function ImageGallery({
   activeImageUrl,
   onActiveImageChange,
   watermarkRegions,
+  onZoom,
 }: {
   product: CandidateProduct;
   activeImageUrl: string | undefined;
   onActiveImageChange: (url: string | undefined) => void;
   watermarkRegions: import('@/types').WatermarkDetectionRegion[];
+  /**
+   * R29 Phase 2.4 — 메인 이미지 클릭 시 부모가 확대 modal 열기.
+   * 부모에서 setZoomedImageUrl 전달. 미제공 시 메인 이미지 클릭 비활성 (backward-compat).
+   */
+  onZoom?: (url: string) => void;
 }) {
   const urls = useMemo(() => flattenImageUrls(product), [product]);
   // 부모 state 로 lift 한 activeImageUrl 이 urls 안에 있는지 검증 + 인덱스 환원.
@@ -529,14 +629,37 @@ function ImageGallery({
 
   return (
     <div className="space-y-3">
-      {/* 메인 이미지 + 워터마크 overlay */}
+      {/* 메인 이미지 + 워터마크 overlay (R29 Phase 2.4 — 클릭 시 확대 modal) */}
       <div className="relative">
-        <GalleryImage
-          key={activeUrl}
-          src={activeUrl}
-          alt={`${product.title} 메인 이미지 ${safeIndex + 1}/${urls.length}`}
-          className="aspect-video w-full rounded-md border bg-slate-50 object-contain"
-        />
+        {onZoom ? (
+          <button
+            type="button"
+            onClick={() => onZoom(activeUrl)}
+            aria-label={`${product.title} 메인 이미지 확대 보기`}
+            className="group relative block w-full cursor-zoom-in focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+          >
+            <GalleryImage
+              key={activeUrl}
+              src={activeUrl}
+              alt={`${product.title} 메인 이미지 ${safeIndex + 1}/${urls.length}`}
+              className="aspect-video w-full rounded-md border bg-slate-50 object-contain"
+            />
+            <span
+              aria-hidden
+              className="pointer-events-none absolute right-2 top-2 inline-flex items-center gap-1 rounded-md bg-black/60 px-2 py-1 text-xs font-medium text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus:opacity-100"
+            >
+              <ZoomIn className="h-3 w-3" />
+              확대
+            </span>
+          </button>
+        ) : (
+          <GalleryImage
+            key={activeUrl}
+            src={activeUrl}
+            alt={`${product.title} 메인 이미지 ${safeIndex + 1}/${urls.length}`}
+            className="aspect-video w-full rounded-md border bg-slate-50 object-contain"
+          />
+        )}
         {/* R19-4 — 워터마크 overlay (감지 결과 있을 때만 노출) */}
         {watermarkRegions.length > 0 && <WatermarkOverlay regions={watermarkRegions} />}
       </div>
