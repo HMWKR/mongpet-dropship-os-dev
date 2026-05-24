@@ -2198,7 +2198,7 @@ jobs:
      5축 형식 SSoT 합의 1건 진행. 본 turn 사용자/linter 가 mock + e2e fixture 를 primitive 5축으로 갱신 → 그러나 정식
      SSoT 결정은 별 PR 필요.
   2. **(Phase C 의제 — strategist 김나현 + petshop)** petshop 실 응답 검증 룰 미확정. petshop 팀과 의제 1~3 (`docs/decisions/
-     2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`) 합의 후 mock 의 ALLOWED_CHANNEL_KEYS 화이트리스트·5축 룰·schemaVersion bump
+     2026-05-24-R23-channelVariants-petshop-production-합의.md`) 합의 후 mock 의 ALLOWED_CHANNEL_KEYS 화이트리스트·5축 룰·schemaVersion bump
      동기 갱신.
   3. **(Phase D 의제 — 박지훈 + e2e 테스터 오승현)** **Playwright MCP 라이브 검증** — 본 vitest e2e 는 in-process inject +
      실 TCP listen mock 종단 검증이지만, 실 staging petshop (별 PR) 가동 후 Playwright MCP 로 다음 UX 시퀀스 라이브 검증:

@@ -302,7 +302,7 @@ R10~R26 의 **17 라운드 누적 결과**, MongPet CIG OS 는 **외부 19+ 플�
 
 ### ADR (5건)
 - `docs/decisions/2026-05-24-NEW-5-multi-channel-eval.md`
-- `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`
+- `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-합의.md`
 - `docs/decisions/2026-05-24-chart-library-eval.md` (R25)
 - `docs/decisions/2026-05-24-r10-r21-comprehensive-summary.md` (선행)
 - `docs/decisions/2026-05-24-r10-r23-comprehensive-summary.md` (선행)

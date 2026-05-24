@@ -94,7 +94,7 @@ NEW-5 다채널 동시 등록 의제는 R22-4 사용자 합의로 **옵션 B (pe
 
 ### CIG OS → petshop
 - amendments #21: `C:\Users\jusan\Desktop\mongpet-dropship-os-dev\docs\cig-os-prd-amendments-2026-05-24.md` §1-D
-- 협의-AGENDA: `C:\Users\jusan\Desktop\mongpet-dropship-os-dev\docs\decisions\2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`
+- 협의-AGENDA: `C:\Users\jusan\Desktop\mongpet-dropship-os-dev\docs\decisions\2026-05-24-R23-channelVariants-petshop-production-합의.md`
 - NEW-5 ADR: `C:\Users\jusan\Desktop\mongpet-dropship-os-dev\docs\decisions\2026-05-24-NEW-5-multi-channel-eval.md`
 - COMPLETED-REPORT (petshop 측): `C:\Users\jusan\Desktop\petshop - 복사본\docs\decisions\2026-05-24-cig-os-channelVariants-COMPLETED-REPORT.md`
 

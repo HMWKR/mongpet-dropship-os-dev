@@ -231,7 +231,7 @@ R23 종료 시점에서 코드 영역 잔여는 **FE UI 후속 2건 (NEW-9/NEW-1
 
 ### ADR (4건)
 - `docs/decisions/2026-05-24-NEW-5-multi-channel-eval.md`
-- `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-協議-AGENDA.md`
+- `docs/decisions/2026-05-24-R23-channelVariants-petshop-production-합의.md`
 - `docs/decisions/2026-05-24-r10-r21-comprehensive-summary.md` (선행 종합)
 - 본 문서 (`docs/decisions/2026-05-24-r10-r23-comprehensive-summary.md`)
 
