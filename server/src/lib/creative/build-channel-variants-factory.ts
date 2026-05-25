@@ -19,6 +19,7 @@ import {
   MockBuildChannelVariantsAdapter,
   type BuildChannelVariantsAdapter,
 } from './build-channel-variants.js';
+import { OpenAIBuildChannelVariantsAdapter } from './build-channel-variants-openai.js';
 
 /**
  * 어댑터 동작 모드 — env `BUILD_CHANNEL_VARIANTS_MODE` 값.
@@ -51,13 +52,17 @@ export function createBuildChannelVariantsAdapter(): BuildChannelVariantsAdapter
   switch (mode) {
     case 'mock':
       return new MockBuildChannelVariantsAdapter();
-    case 'openai':
-      // 별 PR — LLM 어댑터 도입 후 case 활성.
-      // 현재는 운영자가 인지 가능하도록 명시 throw (silent fallback 차단).
-      throw new Error(
-        '[BuildChannelVariantsAdapter] openai mode 는 별 PR 의제 (R23-A2 이후). ' +
-          '현재 BUILD_CHANNEL_VARIANTS_MODE=mock 으로 설정 또는 OPENAI_API_KEY 미설정 권장.',
-      );
+    case 'openai': {
+      // R29 Phase 2.7.14 γ (한서윤, 2026-05-25) — OpenAI 어댑터 실 구현.
+      const apiKey = process.env.OPENAI_API_KEY;
+      if (!apiKey || apiKey.length === 0) {
+        throw new Error(
+          '[BuildChannelVariantsAdapter] openai mode 영영영 OPENAI_API_KEY 영영영 — .env 영영영 영영영 영영영',
+        );
+      }
+      const model = process.env.OPENAI_TEXT_MODEL;
+      return new OpenAIBuildChannelVariantsAdapter(apiKey, model);
+    }
     case 'claude':
       throw new Error(
         '[BuildChannelVariantsAdapter] claude mode 는 별 PR 의제 (R23-A2 이후). ' +
