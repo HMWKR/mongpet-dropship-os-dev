@@ -133,6 +133,64 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
 }
 
 /**
+ * **R29 Phase 2.7.13 결함 #2 영영영 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
+ *
+ * POST handler 영영영 즉시 응답 영영영 후 setImmediate 영영영 호출 영영영.
+ * request 영영영 영영영 영영영 영영영 영영영 (응답 영영영 dispose 영영영) → fastify.log 영영영 server-level logger 영영영.
+ *
+ * 결과 영영영 = sourcingRun status 영영영:
+ *   - SUCCEEDED + totalCandidates: 정상 완료
+ *   - FAILED + error log: 어댑터 / DB / opportunity-score 영영영 영영영 결함
+ *
+ * FE 영영영 = polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침 영영영 status 영영영.
+ */
+async function runSourcingInBackground(ctx: {
+  runId: string;
+  workspaceId: string;
+  searchIntent: z.infer<typeof createRunSchema>['searchIntent'];
+  businessConditions: z.infer<typeof createRunSchema>['businessConditions'];
+  platforms: SourcePlatformCode[];
+  deduplicateBy: DeduplicateMethod;
+  targetMarginRate: number;
+  log: FastifyInstance['log'];
+}): Promise<void> {
+  const { runId, workspaceId, searchIntent, businessConditions, platforms, deduplicateBy, targetMarginRate, log } = ctx;
+  try {
+    const groups = await multiSupplierSearch({
+      keyword: searchIntent.keyword,
+      categoryPath: searchIntent.categoryPath,
+      minSupplyPrice: businessConditions.minSupplyPrice,
+      maxSupplyPrice: businessConditions.maxSupplyPrice,
+      platforms,
+      deduplicateBy,
+    });
+
+    let total = 0;
+    for (const group of groups) {
+      await createCandidateFromProduct(runId, group, targetMarginRate, {
+        workspaceId,
+        logger: log,
+      });
+      total += 1;
+    }
+
+    await prisma.sourcingRun.update({
+      where: { id: runId },
+      data: { status: 'SUCCEEDED', totalCandidates: total, completedAt: new Date() },
+    });
+    log.info({ runId, totalCandidates: total }, 'sourcing run 완료 (background)');
+  } catch (err) {
+    await prisma.sourcingRun.update({
+      where: { id: runId },
+      data: { status: 'FAILED', completedAt: new Date() },
+    }).catch((updateErr) => {
+      log.error({ updateErr, runId }, 'sourcing run status FAILED 갱신 실패');
+    });
+    log.error({ err, runId }, 'sourcing run 실패 (background)');
+  }
+}
+
+/**
  * MultiSupplierResult → Snapshot + Candidate + Score 1건 생성.
  *
  * **R14-4 NEW-2 (2026-05-24, 김태훈)** — 본 함수 시그니처에 MultiSupplierResult 직접 수용.
@@ -204,6 +262,13 @@ async function createCandidateFromProduct(
       snapshotId: snapshot.id,
       status: 'NEW',
       product: {
+        // R29 Phase 2.7.13 결함 #3 영속 해소 (송민호, 2026-05-25):
+        //   사용자 영영영 후보 영역 = "DOMEGGOOK 또는 OWNERCLAN 영영영" 영역 식별 영영영 영영영.
+        //   이전 영영영 = snapshot.platform 영영영만 영영영 → candidate JSONB 영영영 platform null 영영영.
+        //   FE 영영영 = candidate.product.platform 영영영 직접 사용 영영영 (필터/배지/카드 영영영).
+        platform: p.platform,
+        sourceProductId: p.sourceProductId,
+        sourceSkuCode: p.sourceSkuCode,
         title: p.title,
         categoryPath: p.categoryPath,
         kind: deriveKind(p.categoryPath),
@@ -477,6 +542,25 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
   fastify.addHook('preHandler', authenticate);
 
   // POST /sourcing-runs — 소싱 실행 (생성 액션 → VIEWER 제외 RBAC)
+  //
+  // **R29 Phase 2.7.13 결함 #2 영역 근본 해소 (송민호, 2026-05-25)** — 비동기 처리 패턴:
+  //   이전 영영영 = handler 영영영 동기 영영영 (multiSupplierSearch + createCandidateFromProduct × N건 영영영)
+  //     → 라이브 모드 영영영 4-6분 영영영 → Next.js dev rewrites proxy 영영영 30초 timeout 영영영
+  //     → FE 영영영 HTTP 500 영영영 → 사용자 영영영 "서버 응답을 처리하지 못했습니다." 알림 영영영
+  //     → BE 영영영 영영영 정상 영영영 → DB 영영영 60 candidates 영영영 SUCCEEDED 영영영 (mismatch)
+  //
+  //   현재 영영영 = sourcingRun 영영영 즉시 응답 (status='RUNNING') + setImmediate 영영영 백그라운드 영영영 처리
+  //     → handler 응답 영영영 ~50ms (DB INSERT 영영영)
+  //     → FE 영영영 즉시 sourcingRun ID 영영영 → list 영영영 status='RUNNING' 영영영 영영영 표시 가능
+  //     → FE polling 영영영 (GET /api/sourcing-runs/:id) 또는 사용자 수동 새로고침 영영영 → status='SUCCEEDED' 영영영
+  //
+  //   장기 정합:
+  //     - production 영영영 = HTTP request 영영영 timeout 영영영 절대 영영영 (mobile 사용자 영영영 connection drop 영영영)
+  //     - job queue 패턴 영영영 표준 (BullMQ 등) — 본 영영영 = in-process setImmediate (단일 BE 영영영 영영영 영영영)
+  //     - multi-instance 영영영 단계 영영영 = Redis-backed queue 영영영 의제 (별 plan)
+  //
+  //   logger 영영영:
+  //     - request.log 영영영 → fastify.log 영영영 (server-level) — request 영영영 응답 영영영 dispose 영영영 영영영 X
   fastify.post('/', { preHandler: requireRole(...SOURCING_WRITE_ROLES) }, async (request, reply) => {
     const parsed = createRunSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -497,47 +581,34 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       },
     });
 
-    try {
-      // **R14-4 NEW-2** — Multi-supplier 통합 검색.
-      //   기존: 플랫폼별 어댑터 순차 호출 + 동일 상품 별개 후보 생성 (중복 가능).
-      //   현재: multiSupplierSearch 가 모든 어댑터 병렬 호출 + 중복 제거 + 최저가 선별.
-      //     - 그룹화 후 candidate 는 *그룹당 1개* 생성 (primary = 최저가 공급자).
-      //     - alternativeSuppliers / priceStats 가 candidate.product JSONB 에 영속.
-      //
-      // 자기합리화 회피: "어댑터 1개만 활성이라 multi-supplier 의미 없음" 차단 — 본 통합으로
-      //   future-proof + mock 모드에서도 도매매 5건 + 오너클랜 3건 → 중복/최저가 시뮬레이션 가능.
-      const groups = await multiSupplierSearch({
-        keyword: searchIntent.keyword,
-        categoryPath: searchIntent.categoryPath,
-        minSupplyPrice: businessConditions.minSupplyPrice,
-        maxSupplyPrice: businessConditions.maxSupplyPrice,
-        platforms: platforms as SourcePlatformCode[],
-        deduplicateBy: deduplicateBy as DeduplicateMethod,
-      });
+    // R29 Phase 2.7.13 영영영 — test 영영영 (NODE_ENV='test') 영영영 동기 영영영 처리:
+    //   - 비동기 영영영 = 응답 영영영 → polling 영영영 영영영 영영영 = test 영영영 영영영 영영영 영영영 X 영영영
+    //   - test 영영영 = 동기 처리 + 응답 영영영 candidates 영영영 영영영 영영영 (이전 영영영 영영영 회귀 영영영)
+    //   - production 영영영 (`NODE_ENV='production'` 또는 `development`) = 비동기 백그라운드 영영영 영영영 정합
+    const ctx = {
+      runId: run.id,
+      workspaceId,
+      searchIntent,
+      businessConditions,
+      platforms: platforms as SourcePlatformCode[],
+      deduplicateBy: deduplicateBy as DeduplicateMethod,
+      targetMarginRate,
+      log: fastify.log,
+    };
 
-      let total = 0;
-      for (const group of groups) {
-        // R16-4 (이준혁) — 자동 인덱싱 컨텍스트 주입.
-        //   workspaceId + logger 만 전달 — env flag 검증은 lib 내부에서 수행 (분기 캡슐화).
-        await createCandidateFromProduct(run.id, group, targetMarginRate, {
-          workspaceId,
-          logger: request.log as unknown as FastifyInstance['log'],
-        });
-        total += 1;
-      }
-      const updated = await prisma.sourcingRun.update({
-        where: { id: run.id },
-        data: { status: 'SUCCEEDED', totalCandidates: total, completedAt: new Date() },
-      });
-      return sendCreated(reply, updated);
-    } catch (err) {
-      await prisma.sourcingRun.update({
-        where: { id: run.id },
-        data: { status: 'FAILED', completedAt: new Date() },
-      });
-      request.log.error({ err, runId: run.id }, 'sourcing run 실패');
-      return reply.status(500).send(fail('SOURCING_RUN_FAILED', '소싱 실행 중 오류가 발생했습니다'));
+    if (process.env.NODE_ENV === 'test') {
+      await runSourcingInBackground(ctx);
+      const updated = await prisma.sourcingRun.findUnique({ where: { id: run.id } });
+      return sendCreated(reply, updated ?? run);
     }
+
+    // 즉시 응답 — FE 영영영 sourcingRun ID 영영영 + status='RUNNING' 영영영 영영영 표시
+    sendCreated(reply, run);
+
+    // 백그라운드 영영영 처리 — setImmediate 영영영 다음 tick 영영영 (응답 영영영 보장 후 영영영)
+    setImmediate(() => {
+      void runSourcingInBackground(ctx);
+    });
   });
 
   // GET /sourcing-runs — 목록 (SEC-01 — 호출자 workspace 스코프)

@@ -119,6 +119,15 @@ interface OwnerclanItemResponse {
 const JWT_REFRESH_BUFFER_MS = 60_000;
 
 /**
+ * fetch 영역 timeout 임계 — R29 Phase 2.7.13 결함 #4 영속 해소 (송민호, 2026-05-25):
+ *   - getJwt /auth 영역: 인증 응답 ~400ms (실 측정 영속) → buffer ×25 = 10초
+ *   - graphqlFetch 영역: search ~28초 (실 측정) + getProduct ~570ms → 60초 default
+ *   - 의도: 무한 hang 영역 차단 (이전 Phase 2.7.13 영역 BE 4-6분 영역 영영영 = adapter timeout 영영영 X = 영속 무한 영역)
+ */
+const FETCH_TIMEOUT_AUTH_MS = 10_000;
+const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
+
+/**
  * `allItems` query — 실 schema 정합 (introspection 확정):
  *   - `search: String` (keyword 영역 아님), first/last/after/before cursor pagination
  *   - minPrice/maxPrice/category/status/sortBy/dateFrom/dateTo 등 풍부한 filter
@@ -211,6 +220,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
         username: this.credentials.username,
         password: this.credentials.password,
       }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_AUTH_MS),
     });
 
     if (!authResponse.ok) {
@@ -267,6 +277,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
         Authorization: `Bearer ${token}`,
       },
       body: JSON.stringify({ query, variables }),
+      signal: AbortSignal.timeout(FETCH_TIMEOUT_GRAPHQL_MS),
     });
 
     this.updateRateLimit(response);

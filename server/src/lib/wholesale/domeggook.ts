@@ -73,7 +73,7 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
     const url = this.buildListUrl(query);
-    const response = await fetch(url, { method: 'GET' });
+    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(30_000) });
 
     this.updateRateLimit(response);
 
@@ -104,7 +104,7 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
     sourceProductId: string,
   ): Promise<WholesaleRawProduct | null> {
     const url = this.buildViewUrl(sourceProductId);
-    const response = await fetch(url, { method: 'GET' });
+    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(30_000) });
 
     this.updateRateLimit(response);
 
