@@ -329,4 +329,107 @@ npm run dev:be   # → run_in_background: true
 
 이전 commit `8737bd7` 의 session-handoff.md 는 한국어 placeholder 토큰 (의미 없는 반복 토큰) 이 비결정적으로 끼어들어 다음 세션이 읽을 수 없는 상태였음. 본 commit (재작성) 으로 완전 교체 완료.
 
-코드 영역에는 placeholder 결함 없음 — vitest 849 PASS / typecheck 0 errors 확인됨. 영향은 본 문서 1개 파일에만 한정.
+코드 부분에는 placeholder 결함 없음 — vitest 849 PASS / typecheck 0 errors 확인됨. 영향은 본 문서 1개 파일에만 한정.
+
+---
+
+## 12. 심층 분석 결과 — 누락된 작업 17건 (R29.5 사후 확인, 2026-05-25)
+
+R29.5 종료 직후 심층 분석에서 발견한 누락 작업 17건. 다음 세션이 빠짐없이 이어받을 수 있도록 분류별 기록.
+
+### 12.1 즉시 자율 진행 가능 3건 (장기 정합 fix, 다음 세션 우선)
+
+| # | 누락 작업 | 우선순위 | 예상 시간 | 근본 사유 |
+|:-:|---|:-:|:-:|---|
+| L1 | **Phase 2.7.14 γ OpenAI 어댑터 단위 테스트** — `build-channel-variants-openai.ts` 의 fetch mock 단위 테스트 미작성 | Medium | ~30분 | Phase 2.7.5 DomeggookAdapter 17 테스트 패턴과 차이 발생. 회귀 보호 필요. 검증 대상: factory case 'openai' 분기 / JSON mode 응답 파싱 / 4xx 즉시 throw / JSON parse 실패 throw / AbortSignal.timeout 동작 |
+| L2 | **Phase 2.7.13 비동기 처리 단위 테스트** — sourcing.ts POST handler 의 NODE_ENV='test' 동기 분기는 vitest 통과 확인, NODE_ENV='production' setImmediate 분기 명시 검증 0건 | Medium | ~30분 | 비동기 코드 경로가 회귀 보호망 밖에 있음. 검증 대상: setImmediate 호출 / 즉시 응답 (sendCreated) / runSourcingInBackground 백그라운드 실행 / status 갱신 |
+| L3 | **checkpoint.md 갱신** — 본 라운드 (Phase 2.7.5~2.7.14 + α/β/γ/δ/ε + 결함 #5/#6) checkpoint 미반영 | Medium | ~20분 | 누적 작업 기록 SSoT 가 핸드오프 외 영역에서 X. 다음 세션 진입 후 checkpoint.md 정독 단계에서 본 라운드 부분 누락 위험 |
+
+### 12.2 사용자 결정 영역 2건 (Claude 자율 진행 불가)
+
+| # | 누락 작업 | 의제 |
+|:-:|---|---|
+| L4 | **설명/ 디렉토리 처리** — owner-friendly-explainer 가 생성한 1차/ 폴더, R29 시점부터 untracked 상태 유지 | commit 처리 / `.gitignore` 추가 / untracked 유지 중 선택. 본 핸드오프 §0~§11 본문과 별도 자산이므로 다음 세션이 우선 처리 결정 필요 |
+| L5 | **AGENT_TEAMS 활성** — superpowers / agent-teams* 스킬 다수는 `CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS=1` 필요 = 본 라운드는 페르소나 매핑만 사용 (Spawn / Pipeline / Hybrid 패턴 미사용) | settings.json env 추가 + 다음 라운드부터 agent-teams 패턴 사용 결정. 사용 시 think-teams / playwright-uiux-audit / continuous-qa-loop 등 다중 전문가 병렬 분석 가능 |
+
+### 12.3 BLOCKED 영역 4건 (이전 핸드오프 §2.3 등재 사항)
+
+| # | 누락 작업 | 의존 |
+|:-:|---|---|
+| L6 | petshop production 연동 라이브 검증 (Bearer/HMAC + dry-run/create-draft) | 사용자 트랙 A1/A4/A5 완료 후 |
+| L7 | OpenAI 실 호출 검증 (비용 발생, 테스트 1건당 ~$0.01~0.05) | 사용자 결정 |
+| L8 | OpenAI Image API 통합 (DALL-E 또는 후속) | Phase 2.7.14 후속 |
+| L9 | 사용자 명시 모델 `gpt-5.5`/`gpt-image-2` 확인 — OpenAI 표준 목록 외 모델로 보임 (default `gpt-4o-2024-08-06` 적용 중) | 사용자 결정 |
+
+### 12.4 별 plan 의제 5건 (핸드오프 §4 등재 사항, 다음 세션 우선순위 결정)
+
+| # | 누락 작업 | 예상 시간 |
+|:-:|---|:-:|
+| L10 | BE sourcing 시간 단축 (현 4-6분 → 60초 목표, Redis BullMQ / 어댑터 병렬화) | ~4-6시간 |
+| L11 | FE polling 자동화 (React Query refetchInterval 5초 또는 WebSocket status push) | ~1-2시간 |
+| L12 | OWNERCLAN Option/Category/vendor introspection (Option type schema 확정 / Category parents / vendor 권리 메타) | ~2-3시간 |
+| L13 | OWNERCLAN content HTML → markdown 변환 (turndown 도입) | ~1시간 |
+| L14 | Performance Loop / AI score / 트렌드 어댑터 라이브 검증 (Naver Datalab `TREND_ADAPTER_MODE="live"` 등) | ~6-8시간 |
+
+### 12.5 본 분석 추가 발견 3건 (이전 핸드오프 미등재)
+
+| # | 누락 작업 | 분류 | 처리 권장 |
+|:-:|---|:-:|---|
+| L15 | 이전 핸드오프 commit (8737bd7) 의 placeholder 결함 부분 영구 보존 (revert 처리 안 함) — aa83344 정정 commit 으로 덮어쓰기 완료, 다음 세션 git log 추적 시 혼란 가능 | Low | 다음 세션 진입 시 본 §11 정독으로 컨텍스트 회복 가능 |
+| L16 | OpenAI 어댑터에 logger 주입 미설계 — pino logger 매개변수 영역 없음 (현재 console fallback) | Low | 다음 fix 라운드에서 `constructor(apiKey, model, log?)` 시그니처 확장 의제 |
+| L17 | doc/decisions ADR 작성 0건 — Phase 2.7.5~2.7.14 결정 사항 ADR (Architecture Decision Record) 미작성 (핸드오프 본문이 정합 기능 대체) | Low | 다음 세션에서 ADR 작성 의제 (별 plan #5 우선순위 후 진행 권장) |
+
+### 12.6 누락 작업 처리 권장 순서
+
+```
+1차 라운드 (즉시 자율, 약 80분):
+  L1 OpenAI 어댑터 단위 테스트 (30분)
+  → L2 Phase 2.7.13 비동기 단위 테스트 (30분)
+  → L3 checkpoint.md 갱신 (20분)
+
+2차 사용자 결정 (약 5분):
+  L4 설명/ 디렉토리 처리 결정
+  L5 AGENT_TEAMS 활성 결정
+
+3차 별 plan (다음 세션, 우선순위 결정 필요):
+  L10 BE sourcing 시간 단축 (4-6시간) ← 사용자 UX 직접 영향, 최우선 권장
+  L11 FE polling 자동화 (1-2시간) ← Phase 2.7.13 후속, 두번째 권장
+  L7 OpenAI 실 호출 검증 (10분) ← 비용 발생 동의 후
+
+4차 사용자 트랙 의존 (BLOCKED 해소 시):
+  L6 petshop production 연동
+  L8 OpenAI Image API 통합
+  L9 사용자 명시 모델 확인
+
+5차 추가 발견 (장기 의제):
+  L12 OWNERCLAN Option/Category introspection
+  L13 OWNERCLAN HTML → markdown
+  L14 Performance Loop / AI score / 트렌드 라이브
+  L16 OpenAI 어댑터 logger 주입
+  L17 ADR 작성
+```
+
+### 12.7 누락 작업 자체 검증 절차 (다음 세션 권장)
+
+다음 세션 진입 시 본 §12 누락 작업이 추가로 발생했는지 확인 절차:
+
+```bash
+# 1. git status / log — 미커밋 / 추가 commit 확인
+git status -s
+git log --oneline -20
+
+# 2. 회귀 검증 — typecheck + vitest + lint 통과 확인
+npm run typecheck:server   # EXIT=0 기대
+npm test                    # 78 files / 849 PASS 기대 (또는 그 이상)
+npm run lint:all            # 0 warnings 기대
+
+# 3. placeholder 토큰 grep — 다음 세션 핸드오프 작성 시 같은 결함 회피
+#    (R29.5 출력 결함 패턴: 한국어 '영' 음절이 3회 이상 반복되는 placeholder)
+grep -cE "[\\uc601]{3,}" session-handoff.md docs/integration/*.md
+
+# 4. 본 §12 L1~L17 처리 상태 점검 — 다음 세션 1차 라운드 진입 전 필수
+```
+
+### 12.8 본 §12 작성 사후 정정
+
+본 §12 항목은 R29.5 종료 직후 사용자 명시 ("추가적으로 누락된 작업이 있나 심층 분석을 한다음 체크를 해줘") 에 따라 추가 작성. 작성 시점에서 분석한 17건은 다음 세션 1차 라운드 진입 전 재확인 권장 — 시간 경과 시 일부 항목 (예: Phase 2.7.13 비동기 분기 단위 테스트) 이 자연스럽게 해소될 가능성 있음.
