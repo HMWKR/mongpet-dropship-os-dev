@@ -50,7 +50,7 @@ export default function PerformancePage() {
               value={range.from}
               onChange={(e) => setRange((r) => ({ ...r, from: e.target.value }))}
               disabled={!canSync}
-              className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+              className="min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             />
           </div>
           <div>
@@ -63,14 +63,14 @@ export default function PerformancePage() {
               value={range.to}
               onChange={(e) => setRange((r) => ({ ...r, to: e.target.value }))}
               disabled={!canSync}
-              className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+              className="min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             />
           </div>
           <button
             type="button"
             disabled={!canSync || sync.isPending}
             onClick={() => sync.mutate(range)}
-            className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             {sync.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             동기화

@@ -273,7 +273,7 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
           <button
             type="submit"
             disabled={!canAct || schedule.isPending}
-            className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             {schedule.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             예약 생성
@@ -356,7 +356,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
             type="button"
             disabled={!canAct || !publishable || publish.isPending}
             onClick={() => publish.mutate({ id: post.id })}
-            className="rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
+            className="min-h-11 rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
           >
             {publish.isPending ? '…' : '발행'}
           </button>
@@ -364,7 +364,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
             type="button"
             disabled={!canAct || !exportable || exportMut.isPending}
             onClick={() => exportMut.mutate({ id: post.id })}
-            className="rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
+            className="min-h-11 rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
           >
             {exportMut.isPending ? '…' : 'Export'}
           </button>

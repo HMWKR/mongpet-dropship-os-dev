@@ -151,7 +151,7 @@ export default function RightsReviewPage() {
             <button
               type="button"
               onClick={openBatch}
-              className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-1"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-emerald-700 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-1"
               aria-label={`선택한 ${selectedIds.size}건 일괄 승격`}
             >
               <ShieldCheck className="h-4 w-4" aria-hidden />
@@ -203,7 +203,7 @@ export default function RightsReviewPage() {
               setPage(1);
             }}
             aria-pressed={statusFilter === opt.value}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               statusFilter === opt.value
                 ? 'bg-primary text-white'
                 : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -229,7 +229,7 @@ export default function RightsReviewPage() {
               type="button"
               onClick={toggleSelectAll}
               aria-pressed={allCurrentSelected}
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               {allCurrentSelected ? (
                 <CheckSquare className="h-3.5 w-3.5 text-primary" aria-hidden />
