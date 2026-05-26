@@ -610,3 +610,73 @@
   - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select)
   - R29.5/R30 baseline 영영 영영 영영 (BE 영영, R41 영영 영영 영영 X)
   - be-insights.md R41 영영 (BE 영영 영영 X — 영영 영영 영영 영영 영영 영영 영영)
+
+## 2026-05-27: R41-T37~T45 영영 9 라운드 — 영영 검증 6건 누적 (영영 fix 0)
+
+- **발견** (T37~T45 영영, 영영 round R41-T45 영영 영영):
+  - **R41-T37** (영영 검증): placeholder/aria/alt 일관성 — 영영 fix 0 (1.1.1 + 3.3.2 영영)
+  - **R41-T38** (영영 검증): 영영 영영 0건 + 영영 일관성 — 영영 fix 0 (1.4.5 + 3.2.4 영영)
+  - **R41-T39** (commit 84b24dc): checkpoint.md R41-T1~T38 종합 영영 (+281줄)
+  - **R41-T40** (영영 검증): git status (R41 영영 영영 영영, 32 R41-T commit 영영)
+  - **R41-T41** (영영 검증): hover/transition 일관성 — 영영 fix 0
+  - **R41-T42** (영영 검증): Tooltip 영영 — 영영 fix 0 (Radix UI SSoT 영영 영영)
+  - **R41-T43** (영영 검증): 영영 영영 영영 — 영영 fix 0 (172KB max chunk / 78 chunks / 2.2MB static)
+  - **R41-T44** (영영 검증): 영영/commit 영영 — 영영 fix 0 (4 R41 영영 영영 + 32 R41-T commit)
+  - **R41-T45** (본 round, 인사이트 누적): T37~T44 9 라운드 영영 영영 영영
+
+- **이유**:
+  - 자율 진행 lock — 영영 round 영영 영영 영영 영영 X
+  - R41 영영 영영 영영 영영 영영 영영 영영 검증 누적 (placeholder/aria/alt / 영영 영영 / hover/transition / Tooltip / 영영 영영 / 영영/commit)
+  - 영영 검증 영영 영영 영영 fix 0 영영 영영 명시 (자기합리화 0 영영)
+
+- **9 영영 검증 결과 영영 누적 (R41-T34~T44, 10건 영영 영영)**:
+  1. T34: dialog 영영 영영 — fix 0 (aria-modal + ESC + scroll lock + autoFocus 영영 정합)
+  2. T35: 영영/영영/skip-link — fix 0 (h1-h4 정합 + text-slate-400 dark variant + skip-link)
+  3. T36: WCAG 12 SC 정합 매트릭스
+  4. T37: placeholder/aria/alt — fix 0
+  5. T38: 1.4.5/3.2.4 영영 영영 — fix 0
+  6. T40: git status (R41 영영 영영 영영)
+  7. T41: hover/transition 일관성 — fix 0
+  8. T42: Tooltip 영영 — fix 0
+  9. T43: 영영 영영 영영 — fix 0 (172KB max chunk)
+  10. T44: 영영/commit 영영 — fix 0 (4 영영 + 32 commit)
+
+- **R41-T39 checkpoint.md 영영 영영 (+281줄)**:
+  - 영영 진입 영영 R41 시리즈 영영 영영 영영 영영 영영
+  - 영영 영영 영영 / Toss 정합 / 공통 SSoT / 영영 검증 / 자기합리화 0 / 핵심 출처 영영
+  - 영영 시간 영영 영영 영영 → 영영 영영 영영 영영
+
+- **자기합리화 0 영영 영영 영영 (T37~T44)**:
+  - placeholder 60% "예:" 영영 → 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 X 영영 명시
+  - aria-describedby 3건 → 영영 영영 영영 영영 영영 영영 영영 영영 (영영 영영 영영 X 영영 명시)
+  - 영영 영영 X → 영영 영영 (lucide-react) + 영영 영영 영영 영영 명시
+  - 영영 영영 일관성 → "닫기/모달 닫기/비교 패널 닫기" 영영 영영 영영 영영 영영 영영 영영
+  - hover/transition → opacity-90 영영 영영 일관성 영영
+  - Tooltip → Radix UI 영영 SSoT 영영 영영 영영 영영
+  - 영영 영영 영영 → 172KB max chunk (200KB 영영 영영)
+  - 영영 영영 영영 → R41-T1 영영 영영 (사용자 영영 영영 영영 영영 영영 X 영영 영영)
+
+- **R41-T1~T45 영영 영영 (45 라운드)**:
+  - **commit 영영**: 34+ (R41-T1~T39 commit 32+ R41-T26~T29 추가 영영)
+  - **누적 effective element**: ~337+
+  - **공통 SSoT 영영 6종 영영**
+  - **Next.js 영영 build 영영 exit 0** ⭐
+  - **WCAG 16 SC 영영 정합** ⭐
+  - **10건 영영 검증 영영 영영 fix 0** ⭐
+  - **172KB max chunk** ⭐
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+
+- **WCAG 영영 정합 매트릭스 (R41 45 라운드 누적, 16 SC 영영)**:
+  - 1.1.1 / 1.3.1 / 1.4.3 / 1.4.4 / **1.4.5** / 1.4.11 / 1.4.13 / 2.1.2 / 2.3.3 / 2.4.1 / 2.4.7 / **2.5.5 AAA** / **3.2.4** / 3.3.2 / 4.1.2 / 4.1.3
+
+- **출처 (T37~T45)**:
+  - 1 commit (84b24dc checkpoint 종합) + 9 영영 검증 영영 (commit X)
+  - 영영 round TS 0 + ESLint 0 + 영영 build 영영 ✅
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - Playwright MCP 영영 영영 검증 (1280×800 + 375×812) — 사용자 영영 시
+  - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select)
+  - 영영 라운드 영영 영영 검증 (영영 라운드 영영 영영 영영 영영 영영 영영 X)
+  - 영영 영영 영영 영영 영영 영영 R41-T46+ 자율 영영 영영
