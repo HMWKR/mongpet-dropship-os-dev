@@ -68,11 +68,21 @@ mongpet-dropship-os-dev/
 
 ---
 
-## 데이터 모델 36 (PRD §14)
+## 데이터 모델 50 (PRD §14 baseline 36 + R6/R7/R10~R20 신규 14 = 50, R29.5 종료 시점)
+
+> **baseline 36** (PRD §14, R21-1 영속 정책 baseline) + **신규 14** (R6 RefreshToken + R7 SliSnapshot + R10~R20 12 모델). 실제 schema 라인 수 **1296줄** (R29.5 종료, `wc -l prisma/schema.prisma`). 정합 검증: `grep -c '^model ' prisma/schema.prisma` = 50.
+
+### baseline 36 (PRD §14)
 
 - **Sourcing (11)**: SourcingRun, WholesaleSkuSnapshot, SourcingCandidate, OpportunityScore, RiskSignal, MarketProductMatch, TrendSignal, Decision, ExportJob, WatchlistItem, AuditLog
 - **Creative (15)**: CreativeBrandGuide, CreativeBrief, CreativePrompt, CreativeAsset, CreativeComplianceCheck, ProductTruthCheck, SkuAdEligibility, CreativeApproval, ChannelAccount, CreativePost, CreativeMetric, CreativeExperiment, UgcUsageConsent, CreativeCostLog, CreativeGenerationJob
 - **Shared (10)**: Workspace, User, Role, Permission, RuleSet, RuleVersion, GuardResult, OverrideLog, ConnectorCredential, NotificationRule
+
+### 신규 14 (R6/R7/R10~R20)
+
+- **R6 Refresh Token (1)**: RefreshToken (audit Q5 (b), access 15분 + refresh 30일 회전)
+- **R7 SLI 스냅샷 (1)**: SliSnapshot (운영 SLO 영속)
+- **R10~R20 신규 12**: WholesaleDirectoryEntry, ExternalAdSnapshot, AdInspiration, AdEngagementHistory, ImageEmbedding, SourcingRequest, CandidateRankingHistory, CandidateTag, CandidateTagAssignment, CandidateComment, WatermarkDetectionResult, RightsEvidence
 
 ## API 3군 (PRD §15)
 
@@ -84,7 +94,7 @@ mongpet-dropship-os-dev/
 
 ## 18 필수결정 lock (PRD §18 권장답변 — 변경 시 사용자 명시)
 
-1. **1차 카테고리**: 펫 의류 중심
+1. **1차 카테고리**: 펫 종합 (10 카테고리 — R37 2026-05-27 변경) — APPAREL/HARNESS/LEASH/ACCESSORY P0 + FOOD/TREAT/CARE P1 + HOUSE/HEALTH/TOY P2. ProductKindCode SSoT shared/types/connector-contract.ts. petshop 측 확장 합의 별 PR 영속.
 2. **1차 도매 소스**: 도매매/오너클랜 (온채널 후순위)
 3. **계약**: Dry-run/Product Draft 먼저 확정 (petshop 정합)
 4. **이미지 사용권**: 권리 불명확 SKU 광고 금지

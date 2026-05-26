@@ -2269,3 +2269,31 @@ npx playwright test --project=a11y
   - ④ R36+ dynamic route 8건 axe scan — fixture 의존 (BE seed 또는 cassette 영속) + 추가 spec
   - 산출물: 본 인사이트 + `fe-a11y-insights.md` (윤지아) + `fe-insights.md` (이서현) + `product-insights.md` (신예진/강유나) 동행 갱신.
 
+
+## 2026-05-27: R37 /sourcing 라이브 검증 PASS + dedup 단위 테스트 의제 (박지훈 + 오승현)
+
+- **발견**: R37 Phase C 회귀 + Playwright MCP 라이브 검증 100% PASS:
+  - **회귀**: typecheck FE+BE EXIT=0 / lint:all 0 warnings / vitest 73 PASS + 5 fail (R29.5 §17.4 환경 의존 baseline 정합, R37 변경 무관)
+  - **라이브** (Playwright MCP, 2026-05-27 00:21~22):
+    - /sourcing FilterBar 영속 (11 카테고리 + 6 정렬 + 4 status + 2 platform)
+    - URL 동기 PASS — keyword=강아지&category=FOOD&sortBy=category_asc → 활성 필터 카운트 "3" 배지
+    - N차 배지 6건 영속 (occurrence Map client-side 집계)
+    - New Run 폼: 카테고리 dropdown 11 옵션 (P0/P1/P2 tier 라벨) + dedupe 체크박스 default false
+  - **R37 5영역 라이브 통합 PASS**: F1 필터 / F2 그룹화/N차 / F3 dedupe 체크박스 / F4 카테고리 10 / F5 EXPORTED 배지 (StatusBadge R29.5 §18 영속 정합)
+
+- **이유**:
+  - 코드 100% ≠ 라이브 100% R-rigor 함정 차단 — 매 Phase 종료 시 라이브 실측 의무
+  - R29.5 §17.4 baseline 5 환경 의존 fail 영역 보존 — 본 R37 변경 영역 무관 [검증됨 격리 실행]
+  - dedupe 분기 실 로직 (BE Phase A 2차 commit 50f7ecb) 은 단위 테스트 미작성 — 의제
+
+- **자기합리화 0**:
+  - "라이브 시각 PASS = 코드 PASS" 가정 회피 — 라이브 측정 결과 영속 (스크린샷 3장 + DOM eval 5건)
+  - "dedupe 분기 단위 테스트 본 라운드 의제" 영속 → R38+ 회귀 가드 영역 명시 (현 단계 라이브 PASS 영속 충분)
+
+- **다음**:
+  - **R38+ vitest 단위 테스트** (송민호 + 박지훈 매핑):
+    - listQuerySchema 7 차원 케이스별 — keyword JSONB ILIKE / status array / platforms array / totalCandidates range / date range / sortBy 6 옵션 / 동적 where AND 결합
+    - createCandidateFromProduct dedupe 분기 — dedupe=true 시 existing sourceProductId 매칭 후보 자동 제외 / dedupe=false 시 전체 영속
+  - **axe-core a11y.spec.ts TARGETS R37 영역 추가** (박지훈 매핑) — /sourcing 의 FilterBar 영역 axe 회귀 가드 (현 24 페이지 baseline 정합 24 유지, FilterBar 영역은 dynamic content 영역 R36+ 의제)
+  - **NVDA 실 청취 14 영역 검증** + R37 신규 영역 추가 (오승현 매핑) — FilterBar 7 차원 SR 청취 흐름 + N차 배지 SR 청취 + dedupe 체크박스 SR 청취
+

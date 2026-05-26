@@ -82,3 +82,25 @@
 - **이유**: R31 평가가 R10~R29.5 누적 17 라운드 검증 후 잔여 미세 결함 식별, R32~R35 4 라운드 = 28 결함 광역 해소 + 영구 회귀 가드 (axe-core CI + NVDA 가이드) 영속. **신예진 UX 리드** = IA 매트릭스 정합 + Tooltip WCAG 1.4.13 적용 가이드. **강유나 UI 디자이너** = dark variant 토큰 ladder + z-index 8 토큰 + fontFamily chain + ThemeContext.
 
 - **다음**: ① **R36+ 사용자 결정 의제** — NVDA 실 청취 14/14 PASS 매트릭스 (사람 운영자 영역) / axe-core CI 환경 가동 후 실측 결과 누적. ② **dynamic content cover** — 모달 open / 드로어 expand 상태 axe scan (현 정적 페이지만 cover). ③ **Pre-Delivery Checklist 7개 PR 체크리스트 등재** — `.github/pull_request_template.md` 또는 `.claude/rules/pr-checklist.md` 영속. ④ **R31~R35 4 페르소나 협업 패턴 영구 영속** — 신예진 + 강유나 + 윤지아 + 김하은 + 박지훈 + 오승현 6 페르소나 매핑 패턴 SSoT 정합.
+
+## 2026-05-27: R37 18-lock #1 변경 — 펫 의류 → 펫 종합 10 카테고리 (사장 명시 옵션 a, 신예진 + 강유나 + 황지원)
+
+- **발견**: 사용자 명시 R37 5영역 plan 의 F4 카테고리 확장 + 18-lock #1 변경 (3 commit + PRD §18 + CLAUDE.md 본문 갱신):
+  - **이전 (18-lock #1)**: "1차 카테고리: 펫 의류 중심" (R10~R36 영속)
+  - **이후 (R37)**: "1차 카테고리: 펫 종합 (10 카테고리)" — APPAREL/HARNESS/LEASH/ACCESSORY P0 + FOOD/TREAT/CARE P1 + HOUSE/HEALTH/TOY P2
+  - **사업 임팩트**: 펫 종합 ~8조원 시장 진입 (이전 의류 ~1조원의 ~3-5x 확장)
+
+- **이유**:
+  - 사용자 명시 옵션 a "종합 전환" — /what 4 STEP 정합 후 결정
+  - 한국 펫 시장 카테고리 표준 정합 (10 카테고리) — 의류 / 하네스 / 리드줄 / 악세서리 / 사료 / 간식 / 케어용품 / 하우스 / 헬스 / 장난감
+  - 우선순위 매트릭스 (P0/P1/P2) — 의류 P0 영속 + 신규 6 카테고리 점진 활성
+
+- **자기합리화 0**:
+  - "사료/간식 도메인이 의류와 너무 달라 단계적 확장" 회피 → 사용자 명시 (a) 종합 전환 결정 영속
+  - "petshop SSoT 미합의 시 dry-run 결함" 회피 → CIG OS 측 우선 확장 + petshop 합의 별 PR 영속 명시 (R29 사용자 명시 petshop SSoT 정합 정합)
+
+- **다음**:
+  - petshop SSoT 측 ProductKindCode 확장 합의 (별 PR, 본 R37 commit 종속 X)
+  - 사료/간식 도매처 별도 검증 (도매매/오너클랜이 사료 카테고리 영역 영속 확인 필요)
+  - 카테고리별 사이즈표 정책 별도 정합 (의류/하네스는 사이즈표 영속, 사료/간식은 사이즈표 X — kind 별 분기 영역 추가 의제)
+  - 본 변경 반영: PRD §18 #1 본문 + CLAUDE.md 18-lock 본문 + ProductKindCode SSoT + PRODUCT_KIND_LABELS/TIER SSoT (4 위치 동기 영속)

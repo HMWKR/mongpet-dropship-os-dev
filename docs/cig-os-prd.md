@@ -1446,7 +1446,10 @@ SKU 광고 불가 상품 광고 0건
 권장 답변:
 
 ```text
-1. 1차는 펫 의류 중심.
+1. 1차는 펫 종합 (의류 P0 + 사료/간식/케어 P1 + 하우스/헬스/장난감 P2 = 10 카테고리).
+   ─ R37 (2026-05-27, 사장 명시 옵션 a) — 이전 "펫 의류 중심" 정책 변경.
+   ─ ProductKindCode SSoT: APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY 10종.
+   ─ petshop SSoT 측 ProductKindCode 확장 별 PR 합의 의제 영속 (R29 "petshop SSoT" 정합).
 2. 1차는 도매매/오너클랜 중심, 온채널은 참고/후순위.
 3. Dry-run / Product Draft 계약 먼저 확정.
 4. 권리 불명확 SKU는 광고 금지.

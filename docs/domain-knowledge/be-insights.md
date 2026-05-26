@@ -2,6 +2,18 @@
 
 > MongPet CIG OS 백엔드(Fastify 4.28 + Prisma 5.22 + Zod) 작업 중 축적한 발견·결정.
 
+## 2026-05-26 (Phase Z+ — 종단간 페어 walk 결함 Z-1/Z-2/Z-6/Z-7/Z-8 fix — 송민호 API 개발자)
+
+- **발견 1 (Z-1 CRITICAL D-Z-CIG-055 — 오너클랜 GraphQL options 필드 부재)**: `server/src/lib/wholesale/ownerclan.ts:135-177` ITEMS_QUERY/ITEM_QUERY 양쪽에 `options` field 부재 → `mapItemToProduct` 가 `item.options` 매핑하지만 query 응답에 항상 undefined → 빈 배열 영속. **fix**: `options { price quantity optionAttributes { name value } }` 추가 (OwnerclanItemOption interface 정합). **이유**: petshop APPAREL 카테고리 옵션 1+개 의무 schema → 81/81 모든 candidate import reject → LAUNCH 차단. **영향**: 오너클랜 candidate 옵션 회수 정합 → petshop ProductDraft 생성 가능 영역 진입.
+- **발견 2 (Z-1 CRITICAL — 도매매 list 응답 옵션 부재 + multi-supplier enrichment 단계 추가)**: 도매매 `getItemList` (search) 응답에 옵션 정보 부재 → `mapListItemToProduct` 가 항상 `options: []`. `getItemView` (getProduct) 호출 시에만 `parseSelectOpt` 가 옵션 매핑. 그런데 `multi-supplier.ts:365` 는 `adapter.search()` 만 호출 → 도매매 모든 candidate 옵션 0건. **fix**: multi-supplier.ts 에 옵션 enrichment 단계 추가 — search 결과 중 옵션 0건 product 에 한해 병렬 `Promise.allSettled(getProduct(...))` 호출 후 옵션 영역만 갱신. fail-safe (한 product 실패가 전체 차단 X). **성능 영역**: 도매매 default limit 50 → 최대 50 회 getItemView 병렬. 오너클랜 정상 회수 시 0 회 enrichment.
+- **발견 3 (Z-2 CRITICAL D-Z-CIG-051 — idempotency 영구 cache → 1시간 윈도우)**: `server/src/routes/connector.ts:249-252` idempotencyKey = `sha256(sorted candidateIds)` 단순 → 시간/supplier 상태 차원 0 → supplier 상태 변경(PENDING→ACTIVE) 후 재시도 시 이전 FAILED cache 반환 → 운영자 새 candidate 회수 부담. **fix**: `windowBucket = Math.floor(Date.now() / IDEMPOTENCY_WINDOW_MS)` 추가 → key 에 합성 → 1시간 단위 자동 invalidate. env `CONNECTOR_IDEMPOTENCY_WINDOW_MS` (default 3600000) override 가능. **선택 이유**: ExportJob.expireAt 컬럼 (옵션 B) 은 마이그레이션 + R21-1 정책 정합 manual SQL 필요. 시간 윈도우는 schema 변경 0 + 즉시 효과 + 1시간이면 supplier 상태 변경 대응 가능.
+- **발견 4 (Z-6 HIGH D-Z-CIG-045 — multi-supplier platform mismatch fail-safe)**: 어댑터 응답에 다른 platform SKU 가 섞일 가능성 (어댑터 결함 또는 mock fixture 결함) → "도매매 only check" 결과에 오너클랜 SKU 혼재 결함. **fix**: `multi-supplier.ts` 의 settled 영역에서 `expected = adapters[i]!.platform` 과 `product.platform` 일치 검증 + 불일치 silent drop. **영향**: 정합 정상 어댑터 동작 0 변경. 결함 발생 시 silent drop + 운영자 인지 영역.
+- **발견 5 (Z-7 HIGH D-Z-CIG-029 — 워터마크 자동 감지 default 활성화)**: `.env.example` `WATERMARK_DETECTION_ENABLED=false` default → 운영자가 명시적 활성화 안 하면 자동 권리 검수 미작동 → 모든 후보 "권리 미확인" → 저작권 위험. **fix**: default `true` 변경 + 사장 환경 `.env.local` 갱신 안내 주석. `AUTO_INDEX_EMBEDDINGS` 도 동일 정책 (사용자 명시 결정 영역). **이유**: 18 lock #4 (권리 불명확 SKU 광고 금지) 영속 정책의 자동 가드 활성화.
+- **발견 6 (Z-8 HIGH D-Z-CIG-053 — 오너클랜 sourceUrl 형식 정정 + env override)**: 이전 `https://ownerclan.com/V2/product/item.html?prodCode=${key}` → errorPage.php 리다이렉트 (페어 walk 검증). **fix**: `WHOLESALE_OWNERCLAN_PRODUCT_URL_TEMPLATE` env override (default `https://ownerclan.com/V2/item/{id}`). 사장 환경에서 실 URL 클릭 검증 + 미도달 시 env override 영역. **주의**: ownerclan 공식 docs URL 패턴 재확정 의제 (sandbox 검증 필요).
+- **출처**: petshop `docs/strategy/e2e-pair-walk-2026-05-26-defects.md` (사장 + Claude chrome MCP 페어 walk).
+- **다음**: 사장 sandbox 환경에서 오너클랜 introspect-ownerclan 실행 → Option type schema 실 회수 → ITEMS_QUERY/ITEM_QUERY 미세 조정 (optionAttributes 키 이름 한글/영문 확정). multi-supplier enrichment N+1 영역 도매매 rate limit 정합 검증. supplier 상태 변경 시 즉시 invalidate hook (별 PR — supplier webhook 또는 운영자 수동 trigger).
+
+
 ## 2026-05-24 (R29 — Phase D 라이브 4 매트릭스 PASS + ExportJob DB 영속 검증 — 송민호 API 개발자)
 
 - **발견 1 (Connector 라이브 흐름 ground truth — ExportJob `c656d091` DB 영속 정합)**: D-2 Connector dry-run/create-draft 라이브 흐름이 mock petshop (4099) + CIG OS BE (4100) + Supabase DB (uwnppsrqidflfzygrjqa) 3중 연결로 ground truth 검증. `POST /api/export/mongpet/dry-run` (HTTP 200) → mock 검증 통과 → `POST /api/export/mongpet/create-draft` (HTTP 201) → `prisma.exportJob.upsert` 영속 + `mongpet_job_id=mockjob_e6c3481ad847b523` + `mongpet_draft_id=draft_58e2d8a366e7` + `idempotencyKey=<sha256(candidateIds.sort().join(','))>:0825f57e-...` + `export_package.channelVariants` 3채널 × 5축 JSONB 전수. SELECT 결과 [검증됨]: coupang.pricing.feeRate=0.078, smartstore=0.0585, gmarket=0.07.
@@ -1313,3 +1325,24 @@
   4. **R23+ (광고 API 통합)**: 쿠팡/네이버 광고 API 클라이언트 라이브러리 + ingest 라우트 호출 자동화 — 외부 시스템 측 OAuth + HMAC 시크릿 보관소 (KMS / Supabase Vault) 결정.
   5. **R24+ (SEC-07 ingest 화이트리스트)**: INGEST_ALLOWED_WORKSPACES env + IP allowlist 추가 — postId 의 brief.workspaceId 검증으로 외부 호출자가 임의 워크스페이스 metric 영속 차단.
   6. **R24+ (raw SQL CTE 최적화)**: 운영 데이터 100,000+ candidate 누적 시 measureNew6SaturationROAS 의 후보 단위 fetch 비용 증가 — procedure §6 Q9 SQL 의 saturation_bucket_4 CTE 를 raw 로 적용한 별 함수 분기 의제.
+
+## 2026-05-27: R37 소싱 확장 — listQuerySchema 7 차원 + 6 정렬 + dedupe 분기 + 카테고리 4→10 (송민호 + 황지원)
+
+- **발견**: R37 사용자 명시 5영역 plan (F1 필터 + F2 그룹화 + F3 중복 + F4 카테고리 + F5 EXPORTED) 의 BE Phase A 2 commit:
+  - **commit `01f13d0` Phase A 1차**: shared/types ProductKindCode 4→10 + PRODUCT_KIND_LABELS/TIER SSoT + listQuerySchema 7 차원 (keyword/status/platforms/category/totalCandidatesMin/Max/dateFrom/To) + 6 sortBy 옵션 + createRunSchema.dedupe + deriveKind 4→10 + GET / 동적 where (JSONB ILIKE/array_contains) + orderBy
+  - **commit `50f7ecb` Phase A 2차**: runSourcingInBackground ctx.dedupe + dedupe=true 분기 (prisma.sourcingCandidate.findMany run.workspaceId relation + OR product JSONB sourceProductId equals + filter + log 'DEDUP_SKIP')
+
+- **이유**:
+  - R12 gap-analysis "다차원 필터 부재 = 최대 격차" (외부 평균 92% cover) 해소
+  - 18-lock #1 변경 (사장 명시 옵션 a) — 펫 의류 → 펫 종합 (~8조원 시장 진입)
+  - dedupe 옵션 영속 — 이전 sourceProductId workspace 전역 매칭 + 자동 제외
+
+- **자기합리화 0**:
+  - "JSONB orderBy keyword/category 직접 정렬" 회피 — Prisma 미지원 명시 + createdAt fallback + FE 후처리 영역 명시
+  - "sourcingCandidate.workspaceId 직접 컬럼 가정" 회피 — relation filter `run: { workspaceId }` 영속
+  - "petshop SSoT 측 ProductKindCode 변경 본 PR 동기" 회피 — CIG OS 측 우선 + petshop 합의 별 PR 영속
+
+- **다음**:
+  - petshop SSoT 측 ProductKindCode 확장 합의 (PR 별도) — 신규 6 카테고리 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) petshop 측 활성화 전까지 dry-run/create-draft 시 UNKNOWN 카테고리 응답 가능성
+  - vitest 단위 테스트 추가 (R38+ 영속) — listQuerySchema 7 차원 + dedupe 분기 회귀 가드
+  - BE측 group by API 신설 의제 (현재 client-side 집계로 충분, R38+ 운영자 영역 100+ run 시 BE group by 의제)

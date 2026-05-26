@@ -1541,3 +1541,34 @@
     - sonner Toaster 사용자 명시 다크 모드 강제 분기 (system 자동 추종 vs 명시 토글 분기 결정)
     - R36 dynamic axe-core 결과에 따른 추가 fix 라운드
   - ④ **본 5 라운드 4 페르소나 (이서현 + 김하은 + 박지훈 + 오승현 + 윤지아 + 신예진 + 강유나) 협업 패턴 SSoT 영구 영속** — Iron Law #1 매핑 자동 (Read → 페르소나 변신) + R-rigor §3 All Findings Are Defects + 인사이트 4 파일 동행 갱신 + 사용자 명시 즉시 자율 진행
+
+## 2026-05-27: R37 /sourcing 5영역 확장 — FilterBar + 그룹화 + N차 + dedupe 체크박스 + F5 EXPORTED 배지 (김하은 + 박준서)
+
+- **발견**: 사용자 명시 R37 5영역 plan FE 4 commit 영속 + Playwright MCP 라이브 검증 100% PASS:
+  - **commit `a45cac4` Phase B 1차**: SourcingRunFilter 타입 + useSourcingRuns(filter) 시그니처 확장 + buildSourcingQuery 빌더
+  - **commit `c31f7d8` Phase B 2차**: src/components/sourcing/filter-bar.tsx 신설 (396 lines) — 7 차원 + 6 정렬 + URL 동기 + dark variant
+  - **commit `bddd2c2` Phase B 3차**: page.tsx 전면 재작성 — FilterBar 마운트 + 카테고리별 그룹화 (sortBy='category_asc') + N차 배지 (occurrence Map) + Suspense wrapper
+  - **commit `81e6eaf` Phase B 4차**: new-run-form 카테고리 자유 텍스트 → dropdown 10 (PRODUCT_KIND_LABELS) + dedupe 체크박스 fieldset (slate-50 강조 + helper)
+
+- **라이브 검증 결과** (Playwright MCP, 2026-05-27 00:21):
+  - FilterBar 영속 + 11 카테고리 옵션 (전체 1 + 10) + 6 sortBy + 4 status + 2 platform 버튼
+  - URL 동기 PASS: `?keyword=강아지&category=FOOD&sortBy=category_asc` 영속
+  - 활성 필터 카운트 배지 "3" 영속
+  - N차 배지 6건 (현 페이지 6 run) 영속 — "1차" sample 라벨
+  - New Run 폼: 카테고리 11 옵션 (P0 4 + P1 3 + P2 3 라벨 "라벨 (CODE, Tier)") + dedupe 체크박스 default false PASS
+
+- **이유**:
+  - /candidates FilterBar 16 차원 패턴 정합 (7 차원 단순화) — 운영자 검수 흐름 일관성
+  - URL 동기 (router.replace + useEffect) — 새로고침/공유 안전
+  - 카테고리 그룹화 client-side 집계 — BE group by 별 의제 (R38+) 회피, 현 단계 충분
+
+- **자기합리화 0**:
+  - "categoryPath 자유 텍스트 유지" 회피 → R37 18-lock 변경 정합 dropdown 영속
+  - "Suspense 없이 useSearchParams" 회피 → Next.js 14 client static rendering 정합 Suspense boundary 명시
+  - "page.tsx 부분 패치" 회피 → 전체 재작성 (이전 함수 중복 잔재 제거)
+
+- **다음**:
+  - F3 dedup 시각 배지 (candidate 단 — /candidates 페이지) — 본 R37 BE dedup 실 로직 영속 후 시각 영역 후속
+  - F5 EXPORTED 배지 — candidate.status='EXPORTED' StatusBadge 영속 (R29.5 §18 라이브 통합 정합) → 별 패치 불요
+  - BE측 keyword/category alpha 정렬 — JSONB orderBy Prisma 미지원, raw SQL 또는 별 컬럼 정합 의제 (R38+)
+  - Pre-Delivery Checklist 7개 PR 템플릿 (R35 영구 영속 의제)
