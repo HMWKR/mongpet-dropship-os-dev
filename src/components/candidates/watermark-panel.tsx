@@ -96,7 +96,7 @@ export function WatermarkPanel({ candidateId, activeImageUrl, canApprove }: Prop
             type="button"
             onClick={onRecheck}
             disabled={detect.isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="현재 이미지 워터마크 재검사"
           >
             {detect.isPending ? (
