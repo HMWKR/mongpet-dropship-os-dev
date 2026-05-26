@@ -181,7 +181,7 @@ export default function ImageSearchPage() {
             </p>
             <Link
               href="/"
-              className="mt-2 inline-flex items-center text-xs font-medium text-amber-900 hover:underline"
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-amber-900 hover:underline"
             >
               대시보드로 이동
             </Link>
@@ -234,7 +234,7 @@ export default function ImageSearchPage() {
                 setMode(tab.value);
                 setFormError(null);
               }}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 mode === tab.value
                   ? 'bg-primary text-white'
                   : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -400,7 +400,7 @@ export default function ImageSearchPage() {
           <button
             type="submit"
             disabled={isPending || (mode === 'file' && !file)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
           >
             <SearchIcon className="h-4 w-4" aria-hidden />
             {isPending ? '검색 중…' : '검색'}
@@ -575,7 +575,7 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
           {detailHref ? (
             <Link
               href={detailHref}
-              className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-white hover:opacity-90"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-white hover:opacity-90"
             >
               후보 상세
               <ExternalLink className="h-3 w-3" aria-hidden />
