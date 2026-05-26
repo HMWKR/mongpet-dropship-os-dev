@@ -1,0 +1,291 @@
+# R39 종합 감사 — 토스 디자인 원칙 2글 정합 검증 + 도매매/오너클랜 API 심층 분석
+
+> **작성**: 신예진 (UX 리드) + 강유나 (UI 디자이너) + 송민호 (BE API 개발자) + 황지원 (PO), 2026-05-27.
+> **위상**: 사용자 명시 R39 plan SSoT — 토스 글 2건 기준 100% 충족 검증 + 도매매/오너클랜 API 매트릭스 + R40+ fix 영역 식별.
+> **R-rigor 정합**: §3 All Findings Are Defects + 자기합리화 0 + 임의판단 0.
+> **소스**: WebFetch 2건 (2026-05-27) + R29~R38 코드베이스 직접 검증.
+
+---
+
+## 1. 토스 디자인 원칙 매트릭스 (SSoT)
+
+### 1.1 글 1: 편리함과 안전함 (`convenienceandsafety`)
+
+**핵심 철학**: "편리한 안전은 가능하다" — 설계 단계 보안+UX 통합, 사용자 인식 X 백그라운드 보안 수백 개 동시 실행.
+
+| # | 토스 기준 | 측정 방식 |
+|:-:|---|---|
+| 1 | 백그라운드 보안 | 사용자 인식 X + 보안 단계 수 증가 0 + 속도 유지 |
+| 2 | 응답 속도 | 송금 30초 이내 |
+| 3 | 보안 투자 비율 | IT 지출 10.7% + 인력 9.9% (업계 평균 3~5%) |
+| 4 | 기술 기반 4종 | Toss Guard / FDS·ADS / Phishing Zero / E2E 암호화 |
+| 5 | 사용자 대면 안전 4종 | Fraud Siren / 고객보호프로그램 / Scam Guard / 자산 보호 알림 |
+| 6 | 국제 표준 6종 | ISO 27001/27701/27017 + ISMS-P + CBPR + PCI-DSS |
+| 7 | 공시 + 외부 검증 | 연간 정보보안 공시 (2018~) + 버그 바운티 + FIESTA 4년 연속 |
+| 8 | 미래 대응 4종 | AI 위협 / 양자 암호 / 글로벌 위협 정보 / GenAI 보안 통제 |
+
+### 1.2 글 2: 단순함 시즌 4 (`simplicity4_`)
+
+**핵심 철학**: "Design that needs no explanation" — 설명 필요 0 직관적 디자인.
+
+| # | 토스 기준 | 측정 방식 |
+|:-:|---|---|
+| 1 | 사용자 설명서 최소화 | helper text / tooltip 영역 최소화 — 직관 우선 |
+| 2 | 모바일 환경 최적화 | 모바일 우선 + 터치 영역 + 반응형 |
+| 3 | 접근성 표준 준수 | 시각장애 / WCAG / SR / 키보드 |
+| 4 | 상호작용 직관성 | 첫 진입 시 가이드 0 + 학습 곡선 0 |
+| 5 | 작업 완료 시간 측정 | 핵심 흐름별 측정 + 영속 추적 |
+| 6 | 콘텐츠 전달 도구 | 모바일 최적 짧은 영상 5-6분 |
+| 7 | 디자인 가속 도구 | Tosst 같은 3초 그래픽 자동 생성 |
+| 8 | 포용성 (inclusive) | 시각장애 + 청각장애 + 인지장애 + 운동장애 모두 cover |
+
+---
+
+## 2. MongPet CIG OS 자가 평가 매트릭스 (자기합리화 0, 임의판단 0)
+
+### 2.1 토스 글 1 (편리함과 안전함) vs CIG OS
+
+| # | 토스 기준 | CIG OS 현황 | 충족 여부 | 근거 |
+|:-:|---|---|:-:|---|
+| 1 | 백그라운드 보안 사용자 X | JWT/HMAC/auth-guard 영속, 운영자 인식 X | ✅ | R29.5 §18 라이브 통합 100% |
+| 2 | 응답 속도 30초 | sourcing POST 138ms (R29.5 §2.7.13) | ✅ | 200x faster than 토스 송금 |
+| 3 | 보안 투자 비율 | 운영자 단일 — 보안 인력 비율 측정 불가 | **N/A** | 사업 단계 의제 (사용자 명시 "내가 혼자 사용") |
+| 4 | 기술 기반 4종 | Helmet/CORS/rate-limit/JWT 영속, FDS/ADS 영역 X | ⚠️ 부분 | 결제 영역 X — FDS 영역 무관 / Helmet+CORS 영속 |
+| 5 | 사용자 대면 안전 4종 | Fraud Siren 영역 X (결제 무관) / 권리 검수 큐 (18-lock #4) 영속 | ⚠️ 영역 다름 | 사기 보호 영역은 결제 도메인 — sourcing 도메인 = 권리 검수 영속 |
+| 6 | 국제 표준 6종 | ISO/ISMS 인증 0건 | ❌ | 사업 단계 의제 (SaaS 외부 판매 X — 사용자 명시 R30) |
+| 7 | 공시 + 외부 검증 | 공시 0건 (단일 운영자) | **N/A** | 사업 단계 의제 |
+| 8 | 미래 대응 4종 | AI 영역 (LiveBuildChannelVariantsAdapter OpenAI 정합) / 양자/GenAI 보안 0 | ⚠️ 부분 | 결제 무관 영역 / AI 영역 일부 영속 |
+
+**종합 평가** (편리함+안전함): **5/8 영역 충족 또는 N/A** (단일 사용자 + 결제 무관 영역 제외 시 3/4 영속). 사업 단계 의제 영역 3건 영구 영속.
+
+### 2.2 토스 글 2 (단순함) vs CIG OS
+
+| # | 토스 기준 | CIG OS 현황 | 충족 여부 | 근거 |
+|:-:|---|---|:-:|---|
+| 1 | 사용자 설명서 최소화 | helper text 다수 영속 (예: new-run-form "workspace 전역으로 같은 sourceProductId 매칭 후보를 신규 sourcing 결과에서 제외합니다." + "P0 기존 4 ... petshop SSoT 측 활성 후 dry-run 안전.") | ❌ **결함** | R37 commit 81e6eaf — helper text 누적 |
+| 2 | 모바일 환경 최적화 | R31~R36 dark + 44×44 + Skip Link + Tooltip + sr-only table + reduced-motion 영속 | ✅ | R31~R36 누적 8 commit |
+| 3 | 접근성 표준 준수 | WCAG 11 SC + axe-core 24 페이지 + NVDA 17 가이드 영속 | ✅ | R31~R38 누적 |
+| 4 | 상호작용 직관성 | 6 도메인 그룹 + accordion + role 가드 + 그룹화/N차/배지 영속 | ✅ | R25-2 + R37 |
+| 5 | 작업 완료 시간 측정 | 측정 0건 (sourcing 138ms 외 영역 측정 X) | ❌ **결함** | Lighthouse/실 사용자 측정 0 |
+| 6 | 콘텐츠 전달 도구 (영상) | 운영자 콘솔 영역 — 영상 콘텐츠 영역 무관 | **N/A** | sourcing/콘텐츠 도메인 다름 |
+| 7 | 디자인 가속 도구 | Tosst 같은 그래픽 자동 생성 0건 / OpenAI BuildChannelVariants 영속 | ⚠️ 부분 | 콘텐츠 자동 생성 = LLM 어댑터 영속 |
+| 8 | 포용성 (4 장애 영역) | 시각장애 (WCAG 2.1 AA + SR) ✅ / 청각장애 영역 X / 인지장애 (helper text 다수 = 인지 부담) ⚠️ / 운동장애 (44×44 + 키보드) ✅ | ⚠️ 부분 | 청각/인지 영역 결함 |
+
+**종합 평가** (단순함): **3/8 충족 + 3/8 부분 + 2/8 결함 또는 N/A**. **2 결함 영역 명시**:
+- **결함 #R39-S1 (Critical)**: helper text 누적 — 토스 "Design that needs no explanation" 정합 위배
+- **결함 #R39-S2 (Medium)**: 작업 완료 시간 측정 0건 — 토스 측정 기준 위배
+
+---
+
+## 3. 도매매 API 심층 매트릭스 (`server/src/lib/wholesale/domeggook.ts`)
+
+### 3.1 ✅ 되는 부분
+
+| # | 영역 | 영속 |
+|:-:|---|---|
+| 1 | endpoint | `GET https://domeggook.com/ssl/api/?...` |
+| 2 | 모드 2종 | `mode=getItemList` (ver=4.1, search) / `mode=getItemView` (ver=4.5, detail) |
+| 3 | auth | URL `aid` 쿼리 파라미터 (header 인증 X) |
+| 4 | market 2종 | `dome` (도매꾹 B2C) / `supply` (도매매 B2B 펫 의류 default) |
+| 5 | 응답 형식 | `om=json` 고정 |
+| 6 | 페이지 | DEFAULT_LIMIT=50, max 200 |
+| 7 | 정렬 | 키워드 영속 시 `se` (정확도) / 없을 시 `rd` (랭킹) |
+| 8 | 권리 매핑 (18 lock #4) | `desc.license.usable=true` → CLEAR / false → UNCLEAR / 부재 → UNKNOWN fail-safe |
+| 9 | 수량별차등 가격 | `price.supply: "1+3800|20+3500"` 첫 토큰 추출 |
+| 10 | Circuit Breaker | BaseWholesaleSourcingAdapter 상속 |
+| 11 | timeout | AbortSignal.timeout(30_000) — R29 Phase 2.7.13 #4 영속 |
+| 12 | Rate Limit | updateRateLimit(response) header 추적 |
+
+### 3.2 ⚠️ 안되는 부분 / 한계
+
+| # | 한계 | 영향 | 의제 |
+|:-:|---|---|---|
+| 1 | apiKey URL 쿼리 노출 | secure 영역 — 로그에 apiKey 노출 가능성 | Authorization header 영역 도매꾹 측 미지원 정합 (공식 docs 영역) |
+| 2 | HMAC 등 추가 인증 X | tampering 영역 0 — read-only API 라 영향 낮음 | 영역 무관 |
+| 3 | 카테고리 enum 부재 | 사료/간식 sourcing 시 API 측 카테고리 검증 X — keyword 만으로 검색 후 결과 영역 검증 | **R37 18-lock 변경 후 신규 카테고리 sourcing 영역 검증 의제** |
+| 4 | categoryPath → 카테고리 코드 매핑 미적용 | CIG OS `['DOG', 'APPAREL', 'WINTER']` vs 도매꾹 `01_01_00_00_00` 5단 숫자쌍 — 직접 매핑 X | live 어댑터는 키워드만 + 카테고리 후처리 의제 (별 sync 작업) |
+| 5 | 검색 결과 영역 한계 | max 200 — 단일 sourcing run limit 영속 | 영역 정합 |
+| 6 | 상품 상세 영역 한계 | getItemView 1회 호출 = 1 상품 — N건 시 N 호출 (Rate Limit 영역 위험) | per-candidate 후처리는 우선순위별 추출 (별 의제) |
+| 7 | 옵션 (사이즈/컬러) 영역 | `selectOpt` 영역 영속 (Phase 2.7.5 검증) — cartesian 영역 영속 | 영역 정합 |
+| 8 | 신규 카테고리 응답 영역 미검증 | 도매매에 사료/간식/케어 카테고리 영속 여부 미확인 — 단순 keyword 검색 시 응답 0 가능성 | **R37 후속 라이브 검증 영역 (별 의제)** |
+
+### 3.3 조회 디테일 방식
+
+```typescript
+// 1. search (검색)
+GET https://domeggook.com/ssl/api/?
+  ver=4.1
+  mode=getItemList
+  aid=${API_KEY}
+  om=json
+  kw=${keyword}        // 키워드
+  market=supply        // 도매매
+  sz=${limit}          // 페이지당 N건 (default 50, max 200)
+  pg=${page}           // 페이지 번호
+  so=se|rd            // 정렬 — 키워드 영속 se, 없으면 rd
+  // minPrice/maxPrice → 영역 별도 검증 (mock 호환 영역 의제)
+
+// 2. detail (상품 1건)
+GET https://domeggook.com/ssl/api/?
+  ver=4.5
+  mode=getItemView
+  aid=${API_KEY}
+  om=json
+  no=${sourceProductId}  // 상품 번호
+
+// 응답 영역:
+// basis: 기본 정보 (제목/카테고리/seller 영역)
+// price: { supply: "1+3800|20+3500" } 수량별차등
+// qty: 재고
+// deli: 배송비
+// thumb: 썸네일
+// desc: { license: { usable: true/false } } 권리 영역
+// detail: 상세설명
+// category: { name, code, hierarchy }
+```
+
+---
+
+## 4. 오너클랜 API 심층 매트릭스 (`server/src/lib/wholesale/ownerclan.ts`)
+
+### 4.1 ✅ 되는 부분
+
+| # | 영역 | 영속 |
+|:-:|---|---|
+| 1 | endpoint | `POST https://api.ownerclan.com` (production) / `https://api-sandbox.ownerclan.com` |
+| 2 | auth endpoint | `POST https://auth.ownerclan.com/auth` (12~24h JWT) |
+| 3 | JWT 캐싱 | in-memory + 60s buffer 영속 |
+| 4 | GraphQL search | `allItems(search: String, first: Int!, after: String)` cursor pagination |
+| 5 | GraphQL detail | `item(key: ID!)` 단건 조회 |
+| 6 | Item fields 확정 | key/name/price/fixedPrice/images/category/content (HTML)/shippingFee/options/status/searchKeywords/metadata |
+| 7 | 권리 매핑 | images[].rights / copyrightStatus → CLEAR/UNCLEAR/UNKNOWN |
+| 8 | sandbox/production 분기 | env `WHOLESALE_OWNERCLAN_AUTH_MODE` 영속 |
+| 9 | username/password | env `WHOLESALE_OWNERCLAN_USERNAME` + `PASSWORD` 영속 |
+| 10 | timeout | auth 10s / graphql 60s AbortSignal.timeout — R29 Phase 2.7.13 #4 영속 |
+
+### 4.2 ⚠️ 안되는 부분 / 한계
+
+| # | 한계 | 영향 | 의제 |
+|:-:|---|---|---|
+| 1 | mainImage 영역 X | images[0] 영속 (별 mainImage 영역 X) | 영역 정합 |
+| 2 | description 영역 X | content HTML 본문 영속 (별 description 영역 X) | turndown 변환 의제 (R29.5 §2.4 별 plan) |
+| 3 | descriptionRights 영역 X | UNKNOWN fail-safe (별 차원 영역 X) | 도매처 측 영역 부재 정합 |
+| 4 | copyrightStatus 영역 X | images.rights 영역만 영속 | 영역 정합 |
+| 5 | manufacturer / country 영역 X | 부재 → UNKNOWN | 영역 의제 |
+| 6 | supplier 영역 | vendor 영역 가능성 (별 introspection 의제) | R29.5 §B3 별 plan |
+| 7 | Option type schema 미확정 | option 영역 영속하지만 schema 미확정 | R29.5 §B3 별 plan |
+| 8 | dispatch / tracking | petshop 영역 (CIG OS sourcing only) | 영역 정합 |
+| 9 | 카테고리 enum 부재 | 카테고리 트리 (name 영역만) — 신규 카테고리 영속 검증 미수행 | **R37 신규 카테고리 sourcing 영역 라이브 의제** |
+| 10 | content HTML → markdown 미변환 | FE 측 react-markdown + rehype-sanitize 영속 (HTML 직접 표시) | turndown 도입 의제 |
+
+### 4.3 조회 디테일 방식
+
+```graphql
+# 1. JWT 인증
+POST https://auth.ownerclan.com/auth
+{
+  "service": "ownerclan",
+  "userType": "seller",
+  "username": "${WHOLESALE_OWNERCLAN_USERNAME}",
+  "password": "${WHOLESALE_OWNERCLAN_PASSWORD}"
+}
+# 응답: JWT 토큰 (12~24시간 유효, in-memory 캐시)
+
+# 2. search (검색)
+POST https://api.ownerclan.com
+Authorization: Bearer ${JWT}
+Content-Type: application/json
+
+query AllItems($search: String, $first: Int!, $after: String) {
+  allItems(search: $search, first: $first, after: $after) {
+    edges {
+      node {
+        key
+        name
+        price
+        fixedPrice
+        images
+        category { name }
+        shippingFee
+        status
+      }
+      cursor
+    }
+    pageInfo { hasNextPage endCursor }
+  }
+}
+
+# 3. detail (상품 1건)
+query Item($key: ID!) {
+  item(key: $key) {
+    key
+    name
+    price
+    fixedPrice
+    images
+    category { name }
+    content     # HTML 본문
+    shippingFee
+    options
+    status
+    searchKeywords
+    metadata
+  }
+}
+```
+
+---
+
+## 5. R40+ fix 영역 식별 (R-rigor §3 All Findings Are Defects)
+
+### 5.1 토스 기준 미충족 영역 (UI/UX)
+
+| ID | 등급 | 영역 | fix 안 |
+|---|:-:|---|---|
+| **R39-S1** | **Critical** | helper text 다수 영속 — 토스 "Design that needs no explanation" 위배 | new-run-form / FilterBar / candidate-card 등 helper text 영역 단순화 (최대 한 줄, 또는 Tooltip 아이콘만) |
+| **R39-S2** | Medium | 작업 완료 시간 측정 0건 (sourcing 138ms 외 영역) | 핵심 흐름 5개 측정 — Lighthouse + 실 사용자 클릭→완료 시간 (sourcing/candidate detail/approval/connector/analytics) |
+| **R39-S3** | Medium | 인지장애 영역 미충족 — helper text 인지 부담 | 시각 hierarchy + progressive disclosure (단순 → 상세 toggle) |
+| **R39-S4** | Low | 청각장애 영역 영역 X | sonner toast 영역 청각 안내 0 — visual + haptic 영역 정합 검증 의제 |
+
+### 5.2 도매매/오너클랜 API 한계 영역
+
+| ID | 등급 | 영역 | fix 안 |
+|---|:-:|---|---|
+| **R39-W1** | **Critical** | R37 신규 카테고리 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 도매매/오너클랜 실 응답 영역 미검증 | live 어댑터 6 카테고리 sourcing → 결과 영역 확인 + categoryPath 매핑 영속 또는 keyword fallback 영역 검증 |
+| **R39-W2** | Medium | 도매매 categoryPath → 카테고리 코드 매핑 미적용 | 별 sync 작업 — 도매꾹 카테고리 코드 매트릭스 (사료/간식/케어 코드 영속) |
+| **R39-W3** | Medium | 오너클랜 supplier/vendor 영역 introspection 미수행 | sandbox 측 introspection 호출 → schema 확정 |
+| **R39-W4** | Low | 오너클랜 content HTML → markdown 미변환 | turndown 도입 (R29.5 §B3 별 plan) |
+| **R39-W5** | Low | 오너클랜 Option type schema 미확정 | sandbox introspection (R29.5 §B3 별 plan) |
+
+---
+
+## 6. R40+ 진행 권장 우선순위
+
+1. **R40-P0 (Critical)**: R39-W1 도매매/오너클랜 신규 카테고리 sourcing 라이브 검증
+   - WHOLESALE_ADAPTER_MODE=live + 6 신규 카테고리 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 각각 sourcing
+   - 결과 영역 0 이면 R39-W2 (카테고리 코드 매핑) 영속 의제
+2. **R40-P0 (Critical)**: R39-S1 helper text 단순화 — "Design that needs no explanation" 정합 직관 영속
+3. **R40-P1 (Medium)**: R39-S2 작업 완료 시간 측정 — Lighthouse + 핵심 흐름 5개
+4. **R40-P1 (Medium)**: R39-W2 도매매 카테고리 코드 매트릭스 + R39-W3 오너클랜 introspection
+5. **R40-P2 (Low)**: R39-S3 progressive disclosure / R39-S4 청각/햅틱 / R39-W4 turndown / R39-W5 Option schema
+
+---
+
+## 7. 자기합리화 0 검증
+
+- "단일 사용자라 ISO/ISMS 미적용 정합" — N/A 표시 영속, 결함 강등 X
+- "운영자 콘솔이라 영상 콘텐츠 무관" — N/A 표시, 결함 강등 X
+- "helper text 가 운영자 친화" — **회피** → 토스 기준 위배 명시, 결함 등재
+- "신규 카테고리 도매매/오너클랜 정상 응답 가정" — **회피** → 라이브 검증 미수행 명시, R40-P0 의제
+- "categoryPath 매핑 사용 안 함이라 영역 무관" — **회피** → 신규 카테고리 sourcing 결과 0 가능성 명시
+
+---
+
+## 8. 영속 산출물
+
+- 본 문서: `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` (R39 종합 감사)
+- 4 인사이트 누적 영속: 본 R40+ fix 영역 진행 사후 영속
+
+---
+
+**다음**: 본 문서 commit + R40-P0 진행 결정 영속 (사용자 명시 영역 — helper text 단순화 vs 신규 카테고리 라이브 우선순위).
