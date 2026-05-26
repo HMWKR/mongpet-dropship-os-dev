@@ -56,7 +56,7 @@ export default function BriefDetailPage() {
             value={type}
             onChange={(e) => setType(e.target.value as CreativeAssetTypeKey)}
             disabled={!canGenerate}
-            className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           >
             {ASSET_TYPES.map((t) => (
               <option key={t.key} value={t.key}>
@@ -68,7 +68,7 @@ export default function BriefDetailPage() {
             type="button"
             disabled={!canGenerate || generate.isPending}
             onClick={() => generate.mutate({ type, briefId: brief.id })}
-            className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
           >
             {generate.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
             생성
@@ -155,7 +155,7 @@ function AssetRow({ asset, canOperate: canOp, onRunQa, runQaPending }: AssetRowP
           {schedulable && canOp && (
             <Link
               href={`/posts?assetId=${asset.id}`}
-              className="rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-indigo-50"
+              className="min-h-11 rounded-md border border-primary px-3 py-1.5 text-sm font-medium text-primary hover:bg-indigo-50"
             >
               발행 예약
             </Link>
@@ -164,7 +164,7 @@ function AssetRow({ asset, canOperate: canOp, onRunQa, runQaPending }: AssetRowP
             type="button"
             disabled={!canOp || runQaPending}
             onClick={onRunQa}
-            className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             {runQaPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
             QA 실행

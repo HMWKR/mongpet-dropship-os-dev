@@ -124,7 +124,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
           type="button"
           disabled={!canApprove || busy}
           onClick={handleApprove}
-          className="rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
+          className="min-h-11 rounded-md bg-green-700 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-800 disabled:opacity-50"
         >
           승인
         </button>
@@ -132,7 +132,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
           type="button"
           disabled={!canApprove || busy}
           onClick={() => decide.mutate({ assetId: asset.id, action: 'reject', body: { note: note || undefined } })}
-          className="rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
+          className="min-h-11 rounded-md bg-danger px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 disabled:opacity-50"
         >
           거절
         </button>
@@ -142,7 +142,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
           onClick={() =>
             decide.mutate({ assetId: asset.id, action: 'request-revision', body: { note: note || undefined } })
           }
-          className="rounded-md border px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+          className="min-h-11 rounded-md border px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
         >
           수정 요청
         </button>

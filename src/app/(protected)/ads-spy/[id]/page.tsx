@@ -129,7 +129,7 @@ export default function AdsSpyDetailPage() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
+        className="inline-flex min-h-11 items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
         aria-label="이전 페이지로 돌아가기"
       >
         <ArrowLeft className="h-3 w-3" aria-hidden />
@@ -160,7 +160,7 @@ export default function AdsSpyDetailPage() {
             <button
               type="button"
               onClick={() => setShowInspire(true)}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
               aria-label="이 광고를 영감으로 매핑"
             >
               <Sparkles className="h-3.5 w-3.5" aria-hidden />
