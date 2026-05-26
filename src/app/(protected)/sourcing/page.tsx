@@ -141,7 +141,7 @@ function SourcingPageInner() {
     <div className="space-y-6">
       <PageHeader
         title="소싱 실행"
-        description="도매 어댑터 검색 → 후보·기회점수 생성. R37 7 차원 필터 + 카테고리별 그룹화 + N차 표시 + dedupe 옵션."
+        description="도매 검색 → 후보 + 기회점수 생성"
         action={
           canRun ? (
             <button

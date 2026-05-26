@@ -152,30 +152,23 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           {errors.keyword && <p className={errCls} role="alert">{errors.keyword.message}</p>}
         </div>
         <div>
+          {/* R40-P0-1 (R39-S1, 신예진 + 김하은, 2026-05-27) — 토스 "Design that needs no explanation" 정합:
+              label 간소화 (subtext 제거) + helper 제거 (option 자체로 P0/P1/P2 직관 영속). */}
           <label htmlFor="category" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-            카테고리{' '}
-            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
-              (R37 펫 종합 10 카테고리 — 18-lock #1 변경 정합)
-            </span>
+            카테고리
           </label>
-          {/* R37 Phase B 4차 (김하은 + 황지원) — 자유 텍스트 → dropdown 10 (PRODUCT_KIND_LABELS SSoT).
-              P0 (의류/하네스/리드줄/악세서리) + P1 (사료/간식/케어용품) + P2 (하우스/헬스/장난감) */}
           <select
             id="category"
             {...register('categoryPath')}
             className={inputCls}
-            aria-describedby="category-helper"
           >
-            <option value="">전체 카테고리 (키워드만 검색)</option>
+            <option value="">전체 (키워드만 검색)</option>
             {categoryOptions.map((c) => (
               <option key={c.value} value={c.value}>
-                {c.label} ({c.value}, {c.tier})
+                {c.label}
               </option>
             ))}
           </select>
-          <p id="category-helper" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            P0 기존 4 (의류 중심) + P1/P2 신규 6 (사료/간식/케어/하우스/헬스/장난감). petshop SSoT 측 활성 후 dry-run 안전.
-          </p>
           {errors.categoryPath && <p className={errCls} role="alert">{errors.categoryPath.message}</p>}
         </div>
         {/* Z-10 fix (2026-05-26) — 마진율 input 제거. 판매 시점 결정 (판매가-공급가-수수료) → /candidates 검토. */}
@@ -247,10 +240,12 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
         {errors.platforms && <p className={errCls} role="alert">{errors.platforms.message}</p>}
       </fieldset>
 
-      {/* R37 Phase B 4차 — F3 dedupe 옵션 체크박스 (김하은 + 황지원). */}
+      {/* R37 Phase B 4차 — F3 dedupe 옵션 체크박스 (김하은 + 황지원).
+          R40-P0-1 (R39-S1, 2026-05-27): 토스 "no explanation" 정합 — 외부 영역 단순화 +
+          helper 1 문장 (운영자 행동 영역만, 내부 구현 sourceProductId 영역 영역 제거). */}
       <fieldset className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
         <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-          중복 제외 옵션 (R37 F3)
+          중복 제외
         </legend>
         <label className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
           <input
@@ -260,11 +255,10 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           />
           <div className="flex-1">
             <span className="font-medium text-slate-700 dark:text-slate-200">
-              이전에 소싱한 제품 자동 제외
+              이전에 본 상품 자동 제외
             </span>
             <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              workspace 전역으로 같은 sourceProductId 매칭 후보를 신규 sourcing 결과에서 제외합니다.
-              기본 false 시 시각 배지로 표시 (운영자 수동 결정).
+              체크 시 신규 결과만. 해제 시 시각 배지로 표시.
             </p>
           </div>
         </label>
