@@ -83,7 +83,7 @@ describe('R41-L 영영 SSoT 종합 영영', () => {
     });
 
     it('도매꾹 species 영영 영영 (FOOD/TREAT/HOUSE/HEALTH/TOY = 5 영영)', () => {
-      const speciesSeparated = ['FOOD', 'TREAT', 'HOUSE', 'HEALTH', 'TOY'];
+      const speciesSeparated = ['FOOD', 'TREAT', 'HOUSE', 'HEALTH', 'TOY'] as const;
       for (const kind of speciesSeparated) {
         expect(PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE.DOG[kind]).not.toBe(
           PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE.CAT[kind],
@@ -95,7 +95,7 @@ describe('R41-L 영영 SSoT 종합 영영', () => {
   describe('OWNERCLAN 영영 영영 영영 검증 (R41-J Phase 1-19)', () => {
     it('OWNERCLAN 영영 영영 영영 (분리 영영 4 + fallback 6)', () => {
       // 영영 영영 (4): FOOD/TREAT/CARE/TOY
-      const speciesSeparated = ['FOOD', 'TREAT', 'CARE', 'TOY'];
+      const speciesSeparated = ['FOOD', 'TREAT', 'CARE', 'TOY'] as const;
       for (const kind of speciesSeparated) {
         expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.DOG[kind]).not.toBe(
           PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT[kind],
@@ -103,7 +103,7 @@ describe('R41-L 영영 SSoT 종합 영영', () => {
       }
 
       // fallback 영영 (6): HOUSE/HEALTH/APPAREL/HARNESS/LEASH/ACCESSORY (DOG=CAT)
-      const fallbackKinds = ['HOUSE', 'HEALTH', 'APPAREL', 'HARNESS', 'LEASH', 'ACCESSORY'];
+      const fallbackKinds = ['HOUSE', 'HEALTH', 'APPAREL', 'HARNESS', 'LEASH', 'ACCESSORY'] as const;
       for (const kind of fallbackKinds) {
         expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.DOG[kind]).toBe(
           PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT[kind],
@@ -112,7 +112,7 @@ describe('R41-L 영영 SSoT 종합 영영', () => {
     });
 
     it('OWNERCLAN root fallback 영영 영영 (HARNESS/LEASH/ACCESSORY/HEALTH 영영 50000155)', () => {
-      const rootFallbackKinds = ['HARNESS', 'LEASH', 'ACCESSORY', 'HEALTH'];
+      const rootFallbackKinds = ['HARNESS', 'LEASH', 'ACCESSORY', 'HEALTH'] as const;
       for (const kind of rootFallbackKinds) {
         expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY[kind]).toBe('50000155');
       }
