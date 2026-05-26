@@ -223,7 +223,7 @@ export default function AnalyticsPage() {
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 max={toDate || undefined}
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <div className="flex-1">
@@ -239,7 +239,7 @@ export default function AnalyticsPage() {
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 min={fromDate || undefined}
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <p className="text-[11px] text-slate-400 sm:max-w-xs">

@@ -264,7 +264,7 @@ export default function ImageSearchPage() {
                 placeholder="https://example.com/product/main.jpg"
                 required
                 aria-required="true"
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-2 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 py-2 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
@@ -289,7 +289,7 @@ export default function ImageSearchPage() {
               placeholder="예: 8400e29b-41d4-a716-4466-554400000000"
               required
               aria-required="true"
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <p className="mt-1 text-[11px] text-slate-400">
               BE 가 후보 product.mainImageUrl 을 시드로 사용. 후보 상세 페이지 URL 에서 복사.
@@ -369,7 +369,7 @@ export default function ImageSearchPage() {
               id="search-scope"
               value={scope}
               onChange={(e) => setScope(e.target.value as ImageSearchScope)}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {SCOPE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>

@@ -511,7 +511,7 @@ export default function AdsSpyPage() {
                   setPage(1);
                 }}
                 placeholder="광고주 / 카피"
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
@@ -550,7 +550,7 @@ export default function AdsSpyPage() {
                 setMinDaysActive(Number(e.target.value));
                 setPage(1);
               }}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {MIN_ACTIVE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -578,7 +578,7 @@ export default function AdsSpyPage() {
                 setMinAiScore(Number(e.target.value));
                 // BE 미지원 — 페이지 유지 (현 페이지 내 클라이언트 필터)
               }}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {MIN_AI_SCORE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -605,7 +605,7 @@ export default function AdsSpyPage() {
               id="ads-spy-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortBy)}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>

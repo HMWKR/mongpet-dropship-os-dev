@@ -189,7 +189,7 @@ export default function WholesaleDirectoryPage() {
               }}
               placeholder="예: 펫의류 / 강아지옷"
               maxLength={100}
-              className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
@@ -205,7 +205,7 @@ export default function WholesaleDirectoryPage() {
               setCountry(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           >
             {COUNTRY_OPTIONS.map((c) => (
               <option key={c.value} value={c.value}>
@@ -537,7 +537,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                 placeholder="예: 도매매 / 1688.com"
                 maxLength={200}
                 required
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -554,7 +554,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                   id="dir-country-code"
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   {COUNTRY_OPTIONS.filter((c) => c.value !== '').map((c) => (
                     <option key={c.value} value={c.value}>
@@ -575,7 +575,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="예: 02-1234-5678"
                   maxLength={200}
-                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
@@ -593,7 +593,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                 placeholder="https://domeggook.com"
                 maxLength={500}
                 required
-                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
