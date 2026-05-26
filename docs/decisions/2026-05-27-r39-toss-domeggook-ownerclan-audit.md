@@ -733,3 +733,90 @@ query Item($key: ID!) {
 - "kw-only HARNESS/LEASH 100% = ca 영역 무용" 추정 회피 → ca 영속 시 노이즈 -99.6%~99.96% 영역 영영 영역 효과 영영.
 - "ACCESSORY kw-only 0% = 사용자 명시 시 영영" 추정 회피 → 91,275건 영영 0% 영역 = 사용자 영역 영영 영영 영영 영영.
 - "APPAREL kw-only 0% = 의류 = 사람 의류 = 의도" 추정 회피 → ProductKindCode=APPAREL (펫 의류) 정합 영영 영영 ↔ kw=의류 (사람 산업 영역) 불일치 영영 영영.
+
+---
+
+## 17. R41-J 시리즈 — OWNERCLAN 라이브 영영 + GraphQL introspection + category 매핑
+
+### 17.1 R41-J Phase 1 — healthCheck 403/429 영영 추가 (commit e3529c5)
+
+| 매트릭스 | 영영 | 영영 |
+|---|---|---|
+| 기존 | [200, 400, 401] | endpoint 가동 신호 |
+| 신규 | **[200, 400, 401, 403, 429]** | 403 = rate limit·IP throttle / 429 = Too Many Requests |
+
+라이브 영영 (2026-05-27 02:09 KST):
+- try1: 401 (auth missing)
+- try2: 403 (rate limit)
+- try3: 403 (rate limit)
+
+R40-P1-3 (commit 7bb141a) 영영 영영 (timeout) 영영 일시 결함 영영 영영 영영 = endpoint 영영 가동 영영.
+
+### 17.2 R41-J Phase 2 — GraphQL Schema Introspection (commit fc236d2)
+
+- 총 **195 types** / **74 user types**
+- Query 영영 영영 영영:
+  - `category(lang, key)` → Category 단일
+  - `allCategories(first, last, after, before)` → CategoriesConnection
+  - `item(currency, lang, key)` → Item 단일
+  - `allItems(first, ..., category: String, search: String, sortBy, ...)` → ItemsConnection
+- Category type (10 fields): key / fullName / name / parent / children / ancestors / descendants
+- Item type (35 fields): wholessalePrice / searchKeywords / shippingFee / pricePolicy / content (HTML)
+
+### 17.3 R41-J Phase 3+4 — 펫 카테고리 라이브 매핑 (commit a4ce...)
+
+OWNERCLAN 펫 root:
+- key=`50000155` | fullName=`생활/건강 > 반려동물`
+
+R37 10 카테고리 ↔ OWNERCLAN 매트릭스:
+
+| ProductKindCode | OWNERCLAN key | 영영 | OWNERCLAN 영영 |
+|---|---|---|---|
+| FOOD | `50006630` | 강아지 사료 (+ 건식/소프트 sub) | 17건 |
+| TREAT | `50006636` | 강아지 간식 (+ 개껌/육포 sub) | 22건 |
+| CARE | `50006646` | 강아지 배변용품 (+ 패드/판 sub) | 53건 |
+| HOUSE | `50006724` | 리빙용품 | 13건 |
+| HEALTH | `50000155` (root fallback) | (별 영영 영영 영영 X) | 183건 |
+| TOY | `50006673` | 강아지 장난감/훈련 | 13건 |
+| APPAREL | `50006728` | 패션용품 | 23건 |
+| HARNESS | `50006749` | 야외용품 > 가슴줄 | 2건 (+ 50015920) |
+| LEASH | `50006751` | 야외용품 > 리드줄 | 4건 |
+| ACCESSORY | `50007165` | 패션용품 > 헤어핀/주얼리 | 1건 |
+
+### 17.4 R41-J Phase 5 — ownerclan.ts SSoT + category 영영 (commit 본 round)
+
+- `PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY` SSoT 영영 export
+- ITEMS_QUERY 영영 `$category: String` 영영 영영 + `allItems(... category: $category)` 영영
+- `executeSearch` 영영 `query.categoryPath[0]` → `categoryKey` 영영 영영
+
+### 17.5 R41-J Phase 6 — 라이브 정확도 검증 (CAT HEALTH 사례)
+
+| 영영 | category | search | 첫 결과 | 정합 |
+|---|---|---|---|---|
+| **Phase 1** (category X) | — | 고양이 영양제 | "복 조리 파우치 미니 여행용파우치 이너백" | **0%** |
+| **Phase 6** (category=50000155) | 50000155 (반려동물 root) | 고양이 영양제 | **"고양이엘라이신 프롬포뮬라 영양제 면역력강화 파우더 70g"** | **100%** |
+
+**효과 영영**:
+- 검색 결과 첫 페이지 영영 정합 **0% → 100%**
+- price 2,510~21,980원 (펫 영양제 영역 정합)
+- CAT HEALTH 영영 영영 영영 영영 영영 영영 (도매꾹 4건 영영 영영 영영)
+- getProduct 영영 영영 PASS (categoryDepth=1, imageCount=1, hasDescription=true, optionsCount=1)
+
+### 17.6 도매꾹 vs OWNERCLAN 영영 비교 종합
+
+| 측정 | 도매꾹 | OWNERCLAN |
+|---|---|---|
+| 펫 카테고리 영영 (1차) | 23 (`13_04_XX`) | 100+ (descendants 영영) |
+| 강아지/고양이 분리 | ✅ (13_04_04 vs 13_04_10) | ✅ (별 영영 영영) |
+| LEASH/HARNESS 영영 | 13_04_18 1건 (HARNESS 10 / LEASH 1 카탈로그) | 5+건 분리 영영 |
+| CAT HEALTH 카탈로그 | **4건 (Critical 부족)** | 영영 영영 영영 (Phase 6 검증 100%) |
+| API 영영 | REST GET + ca 파라미터 | GraphQL allItems(category: String) |
+| 인증 | URL query aid | JWT Bearer |
+
+### 17.7 R41-J 자기합리화 0 검증 5건
+
+- "OWNERCLAN endpoint timeout = 비가동" (R40-P1-3) 회피 → 02:09 KST 라이브 영영 정상 영영 확인 + healthCheck 매트릭스 fix.
+- "category 영영 X = 어쩔 수 없음" 추정 회피 → introspection 영영 allItems(category: String) 발견 + SSoT 영영.
+- "Phase 6 결과 = 1건 영영" 추정 회피 → 라이브 10 결과 + getProduct PASS + Circuit Breaker CLOSED 영영 영영.
+- "CAT HEALTH 영영 카테고리 부재 = 영영 불가" 추정 회피 → root fallback (50000155) 영영 100% 정합 검증.
+- "HARNESS/LEASH OWNERCLAN ca 영영 영영 영영" 추정 회피 → 본 영영 OWNERCLAN 영영 영영 분리 영영 = 도매꾹 영영 영영 영영 (R41-H SKIP 영영 OWNERCLAN 영영 영영).

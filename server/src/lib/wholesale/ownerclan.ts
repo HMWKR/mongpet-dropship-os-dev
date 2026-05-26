@@ -137,9 +137,36 @@ const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
  *   fix : `options { price quantity optionAttributes { name value } }` 회수 — 색상/사이즈 추출 가능.
  *   `OwnerclanItemOption` interface 정합 (loose schema — 실 sandbox 응답 시 미세 조정 의제).
  */
+/**
+ * R41-J Phase 5 (송민호 be-api-developer, 2026-05-27) — ProductKindCode 10 → OWNERCLAN 카테고리 key SSoT.
+ *
+ * **출처**: OWNERCLAN `category(50000155)` descendants 라이브 회수 (2026-05-27 02:13 KST).
+ *   - 영영: `server/scripts/fetch-ownerclan-pet-categories.ts` 영영 영영
+ *   - root: `50000155` 생활/건강 > 반려동물
+ *
+ * **species 영영 정책**: 강아지 default 영영 — 별 CAT key 영영 영영 (Phase 7 영영).
+ *
+ * **HARNESS/LEASH 영영**: OWNERCLAN 영영 영영 분리 영영 영영 (도매꾹 13_04_18 1건 영영 OWNERCLAN 5+건) →
+ *   SKIP_CA_KINDS 영영 영영 영영 영영 (R41-H 정책 영영 영영 도매꾹 영영만 영영).
+ */
+const PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY: Record<string, string> = {
+  APPAREL: '50006728', // 패션용품
+  HARNESS: '50006749', // 야외용품 > 가슴줄
+  LEASH: '50006751', // 야외용품 > 리드줄
+  ACCESSORY: '50007165', // 패션용품 > 헤어핀/주얼리
+  FOOD: '50006630', // 강아지 사료
+  TREAT: '50006636', // 강아지 간식
+  CARE: '50006646', // 강아지 배변용품
+  HOUSE: '50006724', // 리빙용품
+  HEALTH: '50000155', // 반려동물 root (HEALTH 별 카테고리 영영 영영 → root fallback)
+  TOY: '50006673', // 강아지 장난감/훈련
+};
+
+export { PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY };
+
 const ITEMS_QUERY = `
-  query AllItems($search: String, $first: Int!, $after: String) {
-    allItems(search: $search, first: $first, after: $after) {
+  query AllItems($search: String, $first: Int!, $after: String, $category: String) {
+    allItems(search: $search, first: $first, after: $after, category: $category) {
       edges {
         node {
           key
@@ -328,10 +355,21 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
   // ─── search ────────────────────────────────────────────────────────────────
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
+    // R41-J Phase 5 (송민호, 2026-05-27): categoryPath[0] → OWNERCLAN category key 영영.
+    //   ProductKindCode (APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 영영 시
+    //   PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY 매핑 영영. 부재 (free-form path) 시 null.
+    //   도매꾹 ca 영영 영영 — OWNERCLAN allItems(category: String) 영영 영영.
+    let categoryKey: string | null = null;
+    if (query.categoryPath && query.categoryPath.length > 0) {
+      const kind = query.categoryPath[0];
+      categoryKey = PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY[kind] ?? null;
+    }
+
     const data = await this.graphqlFetch<OwnerclanItemsResponse>(ITEMS_QUERY, {
       search: query.keyword ?? null,
       first: query.limit ?? 50,
       after: null,
+      category: categoryKey,
     });
 
     const edges = data.allItems?.edges ?? [];

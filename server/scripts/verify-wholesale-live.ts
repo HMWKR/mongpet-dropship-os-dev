@@ -34,12 +34,14 @@ const VALID_PLATFORMS = ['DOMEGGOOK', 'OWNERCLAN'] as const;
 type Platform = (typeof VALID_PLATFORMS)[number];
 
 async function main() {
-  const [, , rawPlatform, keyword = '강아지'] = process.argv;
+  const [, , rawPlatform, keyword = '강아지', categoryKind] = process.argv;
   if (!rawPlatform || !VALID_PLATFORMS.includes(rawPlatform as Platform)) {
-    console.error('사용법: tsx server/scripts/verify-wholesale-live.ts <DOMEGGOOK|OWNERCLAN> [keyword]');
+    console.error('사용법: tsx server/scripts/verify-wholesale-live.ts <DOMEGGOOK|OWNERCLAN> [keyword] [categoryKind]');
     process.exit(2);
   }
   const platform = rawPlatform as Platform;
+  // R41-J Phase 6 — categoryPath 영영 영영 (옵션) — ProductKindCode 영영 영영 영영.
+  const categoryPath = categoryKind ? [categoryKind] : undefined;
 
   // mode 자동 강제 — verify 의도 명시
   if (process.env.WHOLESALE_ADAPTER_MODE !== 'live') {
@@ -67,10 +69,10 @@ async function main() {
   }
 
   // 3. search
-  log.info(`[${platform}] search({ keyword: "${keyword}", limit: 10 }) 호출...`);
+  log.info(`[${platform}] search({ keyword: "${keyword}", categoryPath: ${JSON.stringify(categoryPath)}, limit: 10 }) 호출...`);
   let searchResults;
   try {
-    searchResults = await adapter.search({ keyword, limit: 10 });
+    searchResults = await adapter.search({ keyword, categoryPath, limit: 10 });
   } catch (err) {
     log.error({ err }, `[${platform}] search 실패`);
     process.exit(1);
