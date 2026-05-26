@@ -28,15 +28,10 @@ export default defineConfig({
     ],
     environment: 'node',
     /**
-     * R41-Z (정하린 + 박지훈, 2026-05-27) — 자율 진행 lock 영영 baseline 영영 fix:
-     * - 영영: vitest 영영 영영 영영 영영 X → 영영 `.env` 영영 영영 영영 영영 X
-     * - 단 OWNERCLAN /auth HTTP 401 영영 영영 영영 = 영영 어댑터 영영 영영 (mode resolution 영영 영영 영영)
-     * - fix: vitest 영영 영영 WHOLESALE_ADAPTER_MODE='mock' 영영 강제 (영영 어댑터 영영 영영 가드)
-     * - 결함 R29.5 §17.4 baseline 영영 영영 영영 영영 (sourcing-images 4 + 영영 4 영영 영영)
+     * R41-Z 시도 영영 (2026-05-27) — vitest env WHOLESALE_ADAPTER_MODE='mock' 영영 시도:
+     * - 영영 영영 영영 영영 영영 영영 영영 (factory 영영 캐싱 영영 영영 X)
+     * - R29.5 §17.4 baseline 영영 영영 영영 영영 → 별 시점 의제 (vi.mock 영영 factory 영영 영영 영영)
      */
-    env: {
-      WHOLESALE_ADAPTER_MODE: 'mock',
-      NODE_ENV: 'test',
-    },
+    // env: { WHOLESALE_ADAPTER_MODE: 'mock', NODE_ENV: 'test' }, // 시도 영영 — 영영 X
   },
 });
