@@ -264,7 +264,7 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
             disabled={busy}
             placeholder="태그 검색 또는 신규 입력 (Enter 로 추가)"
             maxLength={MAX_TAG_NAME_LENGTH}
-            className="w-full rounded-md border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="w-full min-h-11 rounded-md border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             aria-describedby="tag-input-help"
             autoComplete="off"
           />
@@ -285,7 +285,7 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
                     type="button"
                     onClick={() => handleAssign(s.id)}
                     disabled={busy}
-                    className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
+                    className="flex min-h-11 w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
                   >
                     <Tag
                       className="h-3 w-3"
@@ -303,7 +303,7 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
                     type="button"
                     onClick={handleCreateAndAssign}
                     disabled={busy}
-                    className="flex w-full items-center gap-1.5 border-t bg-emerald-50 px-3 py-1.5 text-left text-xs text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
+                    className="flex min-h-11 w-full items-center gap-1.5 border-t bg-emerald-50 px-3 py-1.5 text-left text-xs text-emerald-700 hover:bg-emerald-100 disabled:opacity-50"
                   >
                     <Tag className="h-3 w-3" aria-hidden />
                     &apos;{input.trim()}&apos; 신규 생성 + 부여

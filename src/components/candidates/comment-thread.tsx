@@ -117,7 +117,7 @@ export function CommentThread({ candidateId }: Props) {
                 draft.length > MAX_COMMENT_BODY ||
                 createMutation.isPending
               }
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {createMutation.isPending ? '작성 중…' : '댓글 작성'}
             </button>
@@ -254,7 +254,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setEditing(true)}
               aria-label="댓글 수정"
-              className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
+              className="min-h-11 min-w-11 rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <Pencil className="h-3 w-3" aria-hidden />
             </button>
@@ -262,7 +262,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setConfirmingDelete(true)}
               aria-label="댓글 삭제"
-              className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-red-50 hover:text-red-600"
+              className="min-h-11 min-w-11 rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-red-50 hover:text-red-600"
             >
               <Trash2 className="h-3 w-3" aria-hidden />
             </button>
@@ -291,7 +291,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
                 editDraft.length > MAX_COMMENT_BODY ||
                 updateMutation.isPending
               }
-              className="rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {updateMutation.isPending ? '저장 중…' : '저장'}
             </button>
@@ -299,7 +299,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={handleEditCancel}
               disabled={updateMutation.isPending}
-              className="rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+              className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               취소
             </button>
@@ -344,7 +344,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={handleDeleteConfirm}
               disabled={deleteMutation.isPending}
-              className="rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+              className="min-h-11 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {deleteMutation.isPending ? '삭제 중…' : '삭제 확정'}
             </button>
@@ -352,7 +352,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setConfirmingDelete(false)}
               disabled={deleteMutation.isPending}
-              className="rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+              className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               <X className="inline h-2.5 w-2.5" aria-hidden /> 취소
             </button>
