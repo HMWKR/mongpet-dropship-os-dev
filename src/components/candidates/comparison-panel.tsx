@@ -106,7 +106,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
             type="button"
             onClick={onClose}
             aria-label="비교 패널 닫기"
-            className="rounded-md p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="min-h-11 min-w-11 rounded-md p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -141,7 +141,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
                           type="button"
                           onClick={() => onRemove(c.id)}
                           aria-label={`${c.product.title} 비교에서 제거`}
-                          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="min-h-11 min-w-11 rounded p-0.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden />
                         </button>

@@ -376,7 +376,7 @@ export function FilterBar({ onChange, runId }: Props) {
             onChange={(e) => setKeywordInput(e.target.value)}
             placeholder="상품명 검색 (예: 패딩, 하네스)"
             aria-label="후보 상품명 검색"
-            className="w-full rounded-md border py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border py-2 pl-9 pr-3 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
@@ -893,7 +893,7 @@ export function FilterBar({ onChange, runId }: Props) {
                   value={filter.sortBy ?? 'createdAt'}
                   onChange={(e) => update({ sortBy: e.target.value as CandidateSortBy })}
                   aria-label="정렬 기준"
-                  className="flex-1 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="flex-1 min-h-11 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   {SORT_OPTIONS.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -905,7 +905,7 @@ export function FilterBar({ onChange, runId }: Props) {
                   value={filter.sortDir ?? 'desc'}
                   onChange={(e) => update({ sortDir: e.target.value as SortDir })}
                   aria-label="정렬 방향"
-                  className="rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="min-h-11 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   <option value="desc">내림차순</option>
                   <option value="asc">오름차순</option>
