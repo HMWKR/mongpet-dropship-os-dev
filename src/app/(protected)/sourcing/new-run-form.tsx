@@ -16,6 +16,7 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
+import { PRODUCT_KIND_LABELS, PRODUCT_KIND_TIER, type ProductKindCode } from '@shared/types/connector-contract';
 import { useCreateSourcingRun } from '@/hooks/use-sourcing';
 import { toErrorMessage } from '@/lib/error-message';
 
@@ -39,6 +40,9 @@ const formSchema = z
     // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
     //   default 50 (어댑터 정합), max 200. 운영자가 한 sourcing run 의 회수 부하 조절 가능.
     limit: z.number().int().min(1).max(200).default(50),
+    // R37 Phase B 4차 (송민호 + 황지원 + 김하은, 2026-05-27) — F3 dedupe 옵션.
+    //   true 시 신규 sourcing 결과에서 이전 sourceProductId 매칭 후보 자동 제외 (workspace 전역).
+    dedupe: z.boolean().default(false),
   })
   // Z-28 fix (2026-05-26) — D-Z-CIG-011/014 키워드 또는 카테고리 최소 1개 require.
   //   이전: keyword + categoryPath 양쪽 optional → 빈 입력 sourcing run → "(키워드 없음)" 13/17 결함.
@@ -70,13 +74,15 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
     resolver: zodResolver(formSchema),
     defaultValues: {
       keyword: '',
-      // Z-11 (2026-05-26) — default 비움 (운영자가 키워드만으로 검색 가능. 카테고리 enum 통합은 별 PR).
+      // R37 (2026-05-27) — Z-11 변경: 자유 텍스트 input → 카테고리 dropdown 10 (default 비움).
       categoryPath: '',
       minPrice: '',
       maxPrice: '',
       platforms: ['DOMEGGOOK', 'OWNERCLAN'],
       // Z-19 (2026-05-26) — 결과 개수 default 50.
       limit: 50,
+      // R37 Phase B 4차 — F3 dedupe default false (시각 배지 영속).
+      dedupe: false,
     },
     mode: 'onBlur',
   });
@@ -89,16 +95,15 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
   };
 
   const onSubmit = handleSubmit((values) => {
-    const categories = (values.categoryPath ?? '')
-      .split(',')
-      .map((c) => c.trim())
-      .filter(Boolean);
+    // R37 Phase B 4차 — categoryPath 단일 dropdown 값 → 1-element array (BE searchIntent.categoryPath 정합).
+    const category = values.categoryPath?.trim();
+    const categories = category ? [category] : undefined;
     create.mutate(
       {
         workspaceId,
         searchIntent: {
           keyword: values.keyword?.trim() || undefined,
-          categoryPath: categories.length ? categories : undefined,
+          categoryPath: categories,
           // Z-19 (2026-05-26) — 결과 개수 BE 전달.
           limit: values.limit,
         },
@@ -110,6 +115,8 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           maxSupplyPrice: values.maxPrice ? Number(values.maxPrice) : undefined,
         },
         platforms: values.platforms.length ? values.platforms : ['DOMEGGOOK', 'OWNERCLAN'],
+        // R37 Phase B 4차 — F3 dedupe 옵션 BE 전달.
+        dedupe: values.dedupe,
       },
       {
         onSuccess: (run) => {
@@ -119,6 +126,11 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
       },
     );
   });
+
+  // R37 Phase B 4차 — 카테고리 10 옵션 (PRODUCT_KIND_LABELS SSoT).
+  const categoryOptions = (Object.entries(PRODUCT_KIND_LABELS) as [ProductKindCode, string][]).map(
+    ([value, label]) => ({ value, label, tier: PRODUCT_KIND_TIER[value] }),
+  );
 
   const inputCls =
     'w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
@@ -141,17 +153,28 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
         </div>
         <div>
           <label htmlFor="category" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-            카테고리 경로 <span className="text-xs font-normal text-slate-500 dark:text-slate-400">(선택 · 쉼표 구분 · 비워두면 키워드만 검색)</span>
+            카테고리{' '}
+            <span className="text-xs font-normal text-slate-500 dark:text-slate-400">
+              (R37 펫 종합 10 카테고리 — 18-lock #1 변경 정합)
+            </span>
           </label>
-          <input
+          {/* R37 Phase B 4차 (김하은 + 황지원) — 자유 텍스트 → dropdown 10 (PRODUCT_KIND_LABELS SSoT).
+              P0 (의류/하네스/리드줄/악세서리) + P1 (사료/간식/케어용품) + P2 (하우스/헬스/장난감) */}
+          <select
             id="category"
             {...register('categoryPath')}
-            placeholder="DOG,APPAREL,WINTER (선택)"
             className={inputCls}
             aria-describedby="category-helper"
-          />
+          >
+            <option value="">전체 카테고리 (키워드만 검색)</option>
+            {categoryOptions.map((c) => (
+              <option key={c.value} value={c.value}>
+                {c.label} ({c.value}, {c.tier})
+              </option>
+            ))}
+          </select>
           <p id="category-helper" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            플랫폼별 카테고리 dropdown 은 별 PR 의제. 현재는 자유 입력 — 빈 값 권장.
+            P0 기존 4 (의류 중심) + P1/P2 신규 6 (사료/간식/케어/하우스/헬스/장난감). petshop SSoT 측 활성 후 dry-run 안전.
           </p>
           {errors.categoryPath && <p className={errCls} role="alert">{errors.categoryPath.message}</p>}
         </div>
@@ -222,6 +245,29 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           ))}
         </div>
         {errors.platforms && <p className={errCls} role="alert">{errors.platforms.message}</p>}
+      </fieldset>
+
+      {/* R37 Phase B 4차 — F3 dedupe 옵션 체크박스 (김하은 + 황지원). */}
+      <fieldset className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+        <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+          중복 제외 옵션 (R37 F3)
+        </legend>
+        <label className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
+          <input
+            type="checkbox"
+            {...register('dedupe')}
+            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+          />
+          <div className="flex-1">
+            <span className="font-medium text-slate-700 dark:text-slate-200">
+              이전에 소싱한 제품 자동 제외
+            </span>
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+              workspace 전역으로 같은 sourceProductId 매칭 후보를 신규 sourcing 결과에서 제외합니다.
+              기본 false 시 시각 배지로 표시 (운영자 수동 결정).
+            </p>
+          </div>
+        </label>
       </fieldset>
 
       {create.isError && (
