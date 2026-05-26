@@ -227,9 +227,9 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
  * **펫 키워드 매칭**: 강아지 / 고양이 / 펫 / 반려 / 댕댕이 / 냥이 / dog / cat / pet
  *   (lowercase + Korean 정규화 영속).
  */
-const PET_KEYWORDS = ['강아지', '고양이', '펫', '반려', '댕댕이', '냥이', 'dog', 'cat', 'pet'] as const;
+export const PET_KEYWORDS = ['강아지', '고양이', '펫', '반려', '댕댕이', '냥이', 'dog', 'cat', 'pet'] as const;
 
-function enrichKeywordWithPetPrefix(
+export function enrichKeywordWithPetPrefix(
   keyword: string | undefined,
   categoryPath: string[] | undefined,
 ): { enriched: string | undefined; prefixed: boolean } {
