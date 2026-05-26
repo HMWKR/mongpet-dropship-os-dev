@@ -132,7 +132,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={name}
             onChange={(e) => setName(e.target.value)}
             placeholder="예: MongPet 따뜻한 톤가이드 v1"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
@@ -145,7 +145,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={tone}
             onChange={(e) => setTone(e.target.value)}
             placeholder="예: 따뜻하고 친근한, 전문가다운"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
@@ -159,7 +159,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={voiceGuidelines}
             onChange={(e) => setVoiceGuidelines(e.target.value)}
             placeholder="예: 반려동물을 '가족'으로 부른다. 과장된 형용사 지양."
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
         </div>
 
@@ -173,7 +173,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={prohibitedInput}
             onChange={(e) => setProhibitedInput(e.target.value)}
             placeholder="예: 최저가, 100%, 무조건"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p id={HELP_ID.prohibited} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분하여 입력합니다. Claim Risk 가드가 참고합니다.
@@ -190,7 +190,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={hashtagInput}
             onChange={(e) => setHashtagInput(e.target.value)}
             placeholder="예: #몽펫, #반려동물의류, #AI피팅"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p id={HELP_ID.hashtag} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분. 콘텐츠 생성 시 자동 후보로 사용됩니다.
@@ -207,7 +207,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             value={brandKeywordsInput}
             onChange={(e) => setBrandKeywordsInput(e.target.value)}
             placeholder="예: MongPet, 몽펫, AI 피팅"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p id={HELP_ID.brand} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분. 카피·해시태그 톤 일관성 검증에 사용됩니다.
@@ -244,7 +244,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
           <button
             type="button"
             onClick={() => router.push('/brand-guides')}
-            className="rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>
@@ -252,7 +252,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
         <button
           type="submit"
           disabled={readOnly || pending}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
         >
           {pending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           {mode.kind === 'create' ? '생성' : '저장'}

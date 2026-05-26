@@ -147,7 +147,7 @@ function SourcingPageInner() {
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="min-h-11 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
             >
               {showForm ? '폼 닫기' : 'New Run'}
             </button>
@@ -242,7 +242,7 @@ function SourcingPageInner() {
                                     type="button"
                                     onClick={() => setConfirmingId(run.id)}
                                     disabled={del.isPending}
-                                    className="inline-flex items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
+                                    className="inline-flex min-h-11 items-center gap-1 rounded-md border border-red-200 px-2 py-1 text-xs font-medium text-red-700 hover:bg-red-50 disabled:opacity-60 dark:border-red-900/50 dark:text-red-400 dark:hover:bg-red-950/30"
                                     aria-label={`소싱 실행 ${run.searchIntent?.keyword ?? run.id.slice(0, 8)} 삭제`}
                                   >
                                     <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -269,7 +269,7 @@ function SourcingPageInner() {
                                     type="button"
                                     onClick={() => handleDelete(run.id)}
                                     disabled={isPendingThisRow}
-                                    className="inline-flex items-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                                    className="inline-flex min-h-11 items-center gap-1 rounded-md bg-red-600 px-2.5 py-1 text-xs font-medium text-white hover:bg-red-700 disabled:opacity-60"
                                   >
                                     {isPendingThisRow && (
                                       <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
@@ -283,7 +283,7 @@ function SourcingPageInner() {
                                       del.reset();
                                     }}
                                     disabled={isPendingThisRow}
-                                    className="rounded-md border px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 disabled:opacity-60 dark:border-slate-600"
+                                    className="min-h-11 rounded-md border px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 disabled:opacity-60 dark:border-slate-600"
                                   >
                                     취소
                                   </button>
