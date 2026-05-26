@@ -181,7 +181,7 @@ const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
     FOOD: '50006678', // 고양이 사료
     TREAT: '50006684', // 고양이 간식
     CARE: '50006694', // 고양이 배변용품
-    HOUSE: '50006717', // 고양이 캣타워
+    HOUSE: '50006724', // 리빙용품 (R41-J Phase 13: 캣타워 50006717 카탈로그 0건 → 영영 영영 fallback)
     HEALTH: '50000155', // 반려동물 root (CAT HEALTH 별 영영 X)
     TOY: '50006718', // 고양이 장난감
   },

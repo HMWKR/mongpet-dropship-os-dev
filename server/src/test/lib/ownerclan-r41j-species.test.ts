@@ -40,9 +40,11 @@ describe('R41-J Phase 10 PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY SSoT'
       expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT.CARE).toBe('50006694');
     });
 
-    it('HOUSE: DOG=50006724 리빙용품 / CAT=50006717 캣타워 (영영 분리)', () => {
+    it('HOUSE: DOG=50006724 리빙용품 / CAT=50006724 리빙용품 fallback (R41-J Phase 13)', () => {
+      // R41-J Phase 11 라이브: CAT 캣타워 50006717 → count=0 (카탈로그 부족)
+      // R41-J Phase 13 fix: CAT.HOUSE = 영영 영영 영영 영영 → 50006724 (DOG 리빙용품 fallback)
       expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.DOG.HOUSE).toBe('50006724');
-      expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT.HOUSE).toBe('50006717');
+      expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT.HOUSE).toBe('50006724');
     });
 
     it('TOY: DOG=50006673 강아지장난감/훈련 / CAT=50006718 고양이장난감', () => {
@@ -58,7 +60,8 @@ describe('R41-J Phase 10 PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY SSoT'
       ['LEASH', '50006751', '리드줄 (공통)'],
       ['ACCESSORY', '50007165', '헤어핀/주얼리 (공통)'],
       ['HEALTH', '50000155', '반려동물 root (별 영영 영영 X)'],
-    ] as const)('%s: DOG=CAT=%s (%s)', (kind, expected) => {
+      ['HOUSE', '50006724', '리빙용품 (R41-J Phase 13 fallback)'],
+    ] as const)('%s: DOG=CAT=%s (%s)', (kind, expected, _label) => {
       expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.DOG[kind]).toBe(expected);
       expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT[kind]).toBe(expected);
     });
@@ -80,12 +83,13 @@ describe('R41-J Phase 10 PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY SSoT'
 });
 
 describe('R41-J Phase 10 자기합리화 0 검증', () => {
-  it('CAT 영영 5개 영영 영영 (FOOD/TREAT/CARE/HOUSE/TOY) — 라이브 영영 정합', () => {
+  it('CAT 영영 영영 영영 (FOOD/TREAT/CARE/TOY) — 라이브 영영 정합', () => {
     // OWNERCLAN allCategories 라이브 영영 (Phase 7) 영영:
-    // - 강아지/고양이 영영 분리 영영 = FOOD/TREAT/CARE/HOUSE/TOY (5개)
+    // - 강아지/고양이 영영 분리 영영 = FOOD/TREAT/CARE/HOUSE/TOY (5개, 라이브 영영 영영)
+    // - R41-J Phase 13 fix: HOUSE 영영 영영 영영 영영 (CAT 캣타워 50006717 영영 0건) → DOG 리빙용품 fallback
     // - 영영 영영 = APPAREL/HARNESS/LEASH/ACCESSORY (4개, 강아지/고양이 영영 영영)
     // - HEALTH = 별 영영 영영 X → root fallback (1개)
-    const catSeparated = ['FOOD', 'TREAT', 'CARE', 'HOUSE', 'TOY'];
+    const catSeparated = ['FOOD', 'TREAT', 'CARE', 'TOY'];
     for (const kind of catSeparated) {
       expect(PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.DOG[kind]).not.toBe(
         PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY.CAT[kind],
