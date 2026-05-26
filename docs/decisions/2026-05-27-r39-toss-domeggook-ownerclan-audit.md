@@ -922,17 +922,39 @@ R37 10 카테고리 ↔ OWNERCLAN 매트릭스:
 - "강아지 영영 / 고양이 영영 영영 X 영영 영영 영영" 회피 → kw enrichment 영영 + species 영영 = 영영 정합 영영.
 - "CAT 6/6 100% = OWNERCLAN 영영 영영 종결" 추정 회피 → APPAREL/HARNESS/LEASH/ACCESSORY (4 영영 fallback) 영영 영영 영영 영영 (Phase 15 의제).
 
-### 19.4 R41-J 시리즈 누적 라이브 검증 (Phase 6+8+11+13+14)
+### 19.4 R41-J 시리즈 누적 라이브 검증 (Phase 6+8+11+13+14+16+17)
 
-OWNERCLAN 라이브 검증 영영 8건 (DOG 2 + CAT 6) — **8/8 100% 정합** 영영.
+OWNERCLAN 라이브 검증 영영 12건 (DOG 4 + CAT 8) — **12/12 100% 정합** 영영.
 
-| Round | species | 영영 | 정합 |
+| Round | species·영영 | 영영 | 정합 |
 |---|---|---|---|
-| Phase 6 | (HEALTH root, 영영 species) | "고양이엘라이신 영양제" | 100% |
-| Phase 8 | DOG | "반려동물사료 수제사료" | 100% |
+| Phase 6 | DOG HEALTH (root) | "고양이엘라이신 영양제" | 100% |
+| Phase 8 | DOG FOOD | "반려동물사료 수제사료" | 100% |
 | Phase 11 | CAT FOOD | "고양이사료 뉴트리나 비스트로캣" | 100% |
 | Phase 11 | CAT TREAT | "위스카스팩 고등어와 연어" | 100% |
-| Phase 13 | CAT HOUSE | "고양이 라탄 숨숨집" | 100% |
+| Phase 13 | CAT HOUSE (DOG 50006724 fallback) | "고양이 라탄 숨숨집" | 100% |
 | Phase 14 | CAT TOY | "고양이 양모볼 장난감" | 100% |
 | Phase 14 | CAT CARE | "고양이 배변 모래삽" | 100% |
-| Phase 6 | CAT HEALTH | "고양이엘라이신 영양제" (root fallback) | 100% |
+| Phase 15 | DOG APPAREL | "반팔 애견옷 강아지셔츠" | 100% |
+| Phase 16 | DOG HARNESS (root fallback) | "반려 동물 원피스 하네스 L 애견가슴줄세트" | 100% |
+| Phase 17 | CAT HARNESS (root fallback) | "5M 애견 자동 리드줄 대형견목줄 고양이가슴줄" | 100% |
+| Phase 17 | CAT LEASH (root fallback) | "5M 애견 자동 리드줄 대형견목줄 고양이가슴줄" | 100% |
+| Phase 17 | CAT ACCESSORY (root fallback) | "강아지 헤어핀 애견 빗살핀 20개" | 100% |
+
+### 19.5 OWNERCLAN 영영 영영 영영 (10/10 카테고리 영영)
+
+| ProductKindCode | DOG 영영 | CAT 영영 | 라이브 검증 |
+|---|---|---|---|
+| FOOD | 50006630 (강아지 사료) | 50006678 (고양이 사료) | DOG 100% / CAT 100% |
+| TREAT | 50006636 (강아지 간식) | 50006684 (고양이 간식) | CAT 100% |
+| CARE | 50006646 (강아지 배변용품) | 50006694 (고양이 배변용품) | CAT 100% |
+| HOUSE | 50006724 (리빙용품) | 50006724 (fallback) | CAT 100% |
+| TOY | 50006673 (강아지 장난감) | 50006718 (고양이 장난감) | CAT 100% |
+| HEALTH | 50000155 (root) | 50000155 (root) | DOG 100% / CAT 100% |
+| APPAREL | 50006728 (패션용품) | 50006728 (공통) | DOG 100% |
+| HARNESS | 50000155 (root) | 50000155 (root) | DOG 100% / CAT 100% |
+| LEASH | 50000155 (root) | 50000155 (root) | CAT 100% |
+| ACCESSORY | 50000155 (root) | 50000155 (root) | CAT 100% |
+
+분리 영영 (4/10): FOOD/TREAT/CARE/TOY
+fallback 영영 (6/10): HOUSE / HEALTH / HARNESS / LEASH / ACCESSORY (root) / APPAREL (공통)
