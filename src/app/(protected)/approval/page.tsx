@@ -110,7 +110,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
         aria-required={isFailed}
         aria-describedby={isFailed ? `override-hint-${asset.id}` : undefined}
         placeholder={isFailed ? 'override 사유를 입력하세요' : '메모를 입력하세요'}
-        className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+        className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
       />
 
       {decide.isError && (
