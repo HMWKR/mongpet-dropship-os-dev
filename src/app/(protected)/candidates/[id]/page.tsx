@@ -1043,7 +1043,7 @@ function ImageSearchActions({
           onClick={onIndex}
           disabled={!hasImages || indexMutation.isPending}
           aria-label="이 후보의 이미지 임베딩 인덱싱"
-          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <Database className="h-3 w-3" aria-hidden />
           {indexMutation.isPending ? '인덱싱 중…' : '이 후보 인덱싱'}
@@ -1052,7 +1052,7 @@ function ImageSearchActions({
       <Link
         href={`/image-search?candidateId=${encodeURIComponent(candidateId)}`}
         aria-label="이 후보와 유사한 상품 찾기"
-        className="inline-flex items-center gap-1 rounded-md bg-primary px-2 py-1 text-xs font-medium text-white hover:opacity-90"
+        className="inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
       >
         <SearchIcon className="h-3 w-3" aria-hidden />
         유사 상품 찾기
