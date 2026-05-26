@@ -24,7 +24,7 @@
  *   - 가장 작은 수량 단위 가격 추출 (첫 토큰) — 운영자 시작 단가.
  */
 import type { FastifyBaseLogger } from 'fastify';
-import type { SourcePlatformCode } from '@shared/types/connector-contract.js';
+import type { ProductKindCode, SourcePlatformCode } from '@shared/types/connector-contract.js';
 import { BaseWholesaleSourcingAdapter } from './base-adapter.js';
 import type {
   AdapterCredentials,
@@ -33,6 +33,33 @@ import type {
   WholesaleRawProduct,
   WholesaleSearchQuery,
 } from './types.js';
+
+/**
+ * R41-B (송민호 be-api-developer, 2026-05-27) — ProductKindCode 10 → 도매꾹 카테고리 코드 SSoT.
+ *
+ * **출처**: 도매꾹 `mode=getCategoryList` ver=1.0 라이브 회수 (488KB / 5,037 카테고리 / 펫 147 / `13_04_*` 23종).
+ *   - 출력: `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` §11.2 (반려동물 23 카테고리).
+ *
+ * **강아지 default 정책 (R41-C 별 species 분기 의제)**:
+ *   - 본 매핑은 강아지 카테고리 우선 영속 — 고양이 별 카테고리는 R41-C 에서 species: 'DOG'|'CAT'|'BOTH' 분기 영속.
+ *   - enrichKeywordWithPetPrefix 의 "강아지 ${X}" prefix 정합 (sourcing.ts).
+ *
+ * **R41-A buildListUrl 영속**: categoryPath[0] 영속 시 `ca` 파라미터 자동 영속 → keyword 단독 보다 정확도 ↑.
+ */
+const PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE: Record<ProductKindCode, string> = {
+  APPAREL: '13_04_19_00_00', // 패션용품
+  HARNESS: '13_04_18_00_00', // 이동장/외출용품
+  LEASH: '13_04_18_00_00', // 이동장/외출용품 (별 영역 보완: 13_04_17 야외용품)
+  ACCESSORY: '13_04_19_00_00', // 패션용품
+  FOOD: '13_04_04_00_00', // 강아지사료
+  TREAT: '13_04_01_00_00', // 강아지간식
+  CARE: '13_04_14_00_00', // 미용/목욕 (별 영역 보완: 13_04_03 배변용품)
+  HOUSE: '13_04_13_00_00', // 리빙용품
+  HEALTH: '13_04_02_00_00', // 강아지건강/관리용품
+  TOY: '13_04_05_00_00', // 강아지장난감/훈련
+};
+
+export { PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE };
 
 /**
  * 도매꾹/도매매 시장 코드 — `dome` (도매꾹, B2C 포함) / `supply` (도매매, B2B 위주).
@@ -156,9 +183,15 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
     if (query.minSupplyPrice !== undefined) params.set('mnp', String(query.minSupplyPrice));
     if (query.maxSupplyPrice !== undefined) params.set('mxp', String(query.maxSupplyPrice));
 
-    // categoryPath → 도매꾹 카테고리 코드 매핑은 별 sync 의제 (mock fixture 정합 우선).
-    // CIG OS categoryPath = ['DOG', 'APPAREL', 'WINTER'] 같은 의미 트리, 도매꾹 = 숫자쌍 5개 (01_01_00_00_00).
-    // mock 어댑터는 categoryPath 직접 filter, live 어댑터는 키워드만 + 카테고리는 후처리 의제.
+    // R41-A (송민호, 2026-05-27): categoryPath[0] → 도매꾹 ca 파라미터 영속.
+    // ProductKindCode (APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 영역 시
+    // PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE 매핑 영속. 부재 (free-form path) 시 무시.
+    // 정확도 영향: ca + kw 결합 검색 = keyword 단독 대비 펫 정합 ↑ (R41-D 라이브 검증 의제).
+    if (query.categoryPath && query.categoryPath.length > 0) {
+      const kind = query.categoryPath[0] as ProductKindCode;
+      const caCode = PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE[kind];
+      if (caCode) params.set('ca', caCode);
+    }
 
     return `${this.credentials.baseUrl}?${params.toString()}`;
   }
