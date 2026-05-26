@@ -43,6 +43,11 @@ const formSchema = z
     // R37 Phase B 4차 (송민호 + 황지원 + 김하은, 2026-05-27) — F3 dedupe 옵션.
     //   true 시 신규 sourcing 결과에서 이전 sourceProductId 매칭 후보 자동 제외 (workspace 전역).
     dedupe: z.boolean().default(false),
+    // R41-C Phase 2 (송민호 + 김하은 + 신예진, 2026-05-27) — species 분기 영역.
+    //   DOG (default): 강아지 카테고리 (13_04_04 사료 등) + "강아지" prefix
+    //   CAT: 고양이 카테고리 (13_04_10 사료 등) + "고양이" prefix
+    //   BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약)
+    species: z.enum(['DOG', 'CAT', 'BOTH']).default('DOG'),
   })
   // Z-28 fix (2026-05-26) — D-Z-CIG-011/014 키워드 또는 카테고리 최소 1개 require.
   //   이전: keyword + categoryPath 양쪽 optional → 빈 입력 sourcing run → "(키워드 없음)" 13/17 결함.
@@ -83,6 +88,8 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
       limit: 50,
       // R37 Phase B 4차 — F3 dedupe default false (시각 배지 영속).
       dedupe: false,
+      // R41-C Phase 2 — species default DOG (18-lock #1 펫 종합 영역 중 강아지 우선).
+      species: 'DOG',
     },
     mode: 'onBlur',
   });
@@ -106,6 +113,8 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           categoryPath: categories,
           // Z-19 (2026-05-26) — 결과 개수 BE 전달.
           limit: values.limit,
+          // R41-C Phase 2 — species 영역 BE 전달.
+          species: values.species,
         },
         businessConditions: {
           // Z-10 (2026-05-26) — marginPct UI 제거. BE default 0.4 자동 적용.
@@ -170,6 +179,37 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
             ))}
           </select>
           {errors.categoryPath && <p className={errCls} role="alert">{errors.categoryPath.message}</p>}
+        </div>
+        {/* R41-C Phase 2 (송민호 + 김하은 + 신예진, 2026-05-27) — species 분기 radio.
+            토스 "Design that needs no explanation" 정합: label 자체로 직관 (강아지/고양이/반려).
+            BOTH=반려 영역은 도매꾹 single category 제약으로 ca 부재 + kw 영역만 영속. */}
+        <div className="sm:col-span-2">
+          <fieldset>
+            <legend className="mb-2 block text-sm font-medium text-slate-700 dark:text-slate-200">
+              반려동물 종류
+            </legend>
+            <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="반려동물 종류">
+              {([
+                { value: 'DOG', label: '강아지' },
+                { value: 'CAT', label: '고양이' },
+                { value: 'BOTH', label: '반려 (전체)' },
+              ] as const).map((opt) => (
+                <label
+                  key={opt.value}
+                  className="flex cursor-pointer items-center justify-center gap-2 rounded-md border bg-white dark:bg-slate-900 px-3 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:border-primary has-[:checked]:border-primary has-[:checked]:bg-primary/5 has-[:checked]:text-primary"
+                >
+                  <input
+                    type="radio"
+                    value={opt.value}
+                    {...register('species')}
+                    className="h-4 w-4 cursor-pointer accent-primary"
+                    aria-label={opt.label}
+                  />
+                  {opt.label}
+                </label>
+              ))}
+            </div>
+          </fieldset>
         </div>
         {/* Z-10 fix (2026-05-26) — 마진율 input 제거. 판매 시점 결정 (판매가-공급가-수수료) → /candidates 검토. */}
         <div className="grid grid-cols-2 gap-3">

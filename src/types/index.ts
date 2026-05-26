@@ -73,7 +73,18 @@ export interface CreateSourcingRunInput {
    * Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
    *   default 50, max 200 (BE schema 정합).
    */
-  searchIntent: { keyword?: string; categoryPath?: string[]; limit?: number };
+  searchIntent: {
+    keyword?: string;
+    categoryPath?: string[];
+    limit?: number;
+    /**
+     * R41-C (송민호, 2026-05-27) — species 분기 (강아지/고양이/혼합).
+     * - DOG (default): 도매꾹 강아지 카테고리 (13_04_04 사료 등) + "강아지" prefix.
+     * - CAT: 고양이 카테고리 (13_04_10 사료 등) + "고양이" prefix.
+     * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약).
+     */
+    species?: 'DOG' | 'CAT' | 'BOTH';
+  };
   businessConditions: {
     targetMarginRate?: number;
     minSupplyPrice?: number;
