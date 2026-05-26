@@ -486,3 +486,59 @@
   - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
   - be-insights.md R41 영영 (BE 영영 영영 X)
   - 영영 라운드 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 (필요 시)
+
+## 2026-05-27: R41-T29~T33 영영 5 라운드 누적 — 영영 build 영영 + 영영 일관성 fix + UI 일관성 검증
+
+- **발견** (T29~T33 영영 누적):
+  - **R41-T29** (commit 965e126): fe-a11y-insights R41-T24~T28 누적 영영 영영 (+52줄)
+  - **R41-T30** (영영 검증): vitest 영영 영영 R41 영영 영영 영영 영영 영영 영영 영영 (server/src BE 영영 vs R41 FE 영영) — 영영 commit
+  - **R41-T31** (commit 7d870af): session-handoff §15 영영 (+60줄, R41-T1~T30 종합)
+  - **R41-T32** (commit 88e6eb7): ⭐ **Next.js 영영 build 영영 exit 0** + 영영 영영 영영 일관성 fix (supplier-size-mappings: '삭제 중...' → '삭제 중…')
+  - **R41-T33** (본 round, 영영 검증): UI 일관성 검증 — button label / aria role / color tone / focus state 영영 영영 통과
+
+- **이유**:
+  - 자율 진행 lock — 영영 round 영영 영영 영영 영영 X
+  - R41 영영 영영 영영 영영 영영 영영 영영 검증 (Next.js build 영영 + UI 일관성)
+  - 영영 영영 영영 영영 영영 영영 영영 fix (영영 영영 영영 영영 영영 영영)
+
+- **R41-T32 Next.js build 영영 영영 ⭐**:
+  - `npx next build` exit 0 (R41-T1~T31 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 X)
+  - 영영 page (28+) 영영 영영 영영 영영
+  - First Load JS shared by all: 87.5 kB / Middleware: 25 kB
+  - 영영 page bundle: 106-152 kB (영영 영영 영영)
+  - R41-T17 Lighthouse 영영 영영 영영 0 영영 영영 영영 영영 영영 영영 0
+
+- **R41-T33 UI 일관성 검증 결과**:
+  - **button label 영영**: 취소(영영) / 닫기(영영) / 초기화(영영) / 적용(영영) / 저장(영영) / 수정(영영) / 추가(영영) / 삭제(영영) / 확인(영영) — 영영 일관성 ✅
+  - **isEdit 영영 button label**: '수정 : 추가' (영영 영영) / '수정 : 저장' (1) / '수정 : 등록' (1) — 영영 영영 영영 영영 영영 영영 영영 (영영 X)
+  - **영영 영영 영영**: '저장 중…' (7) / '삭제 중…' (5+1 fix) / '작성 중…' (2) / '처리/채택/인덱싱/승격/매핑 중…' (1 영영) — 한국어 영영 영영 영영 … 통일 ✅
+  - **aria role**: role="alert" (93) + role="status" (55) + aria-live="polite" (59) + aria-live="assertive" (0, 영영 영영 영영 영영 영영) ✅
+  - **color tone**: bg-red-600/700 (영영/삭제) + bg-emerald-600/700 (성공/권리) + bg-blue-600/700 (영영) + bg-amber-50 (영영) — 영영 영영 ✅
+  - **focus state**: focus:outline-none (125) + focus:ring-1 (70) + focus-visible:ring-2 (65) + focus-visible:outline-none (61) — WCAG 2.4.7 AA 영영 영영 ✅
+
+- **자기합리화 0 영영 영영**:
+  - 영영 영영 영영 영영 1건 ('삭제 중...') 영영 명시 fix → "사소함" 영영 X
+  - 영영 build 영영 영영 영영 → 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 (인과 영영)
+  - vitest 12 영영 = R29.5 baseline 영영 영영 영영 명시 (R41 영영 영영 영영 X 영영 R30 plan 영영)
+  - 영영 영영 검증 통과 → 영영 영영 영영 영영 fix 영영 0 (영영 영영 영영)
+
+- **R41-T1~T33 영영 영영 (33 라운드 영영)**:
+  - **commit 영영**: 31+ + 영영 검증 영영 2 영영 = ~32 commit
+  - **누적 effective element**: ~337+ (영영 영영 element + 6 SSoT 영영 영영 영영)
+  - **공통 SSoT 영영 6종 영영** (영영 영영 영영): Pagination + Dialog close + DecisionButton + inputCls + status-views ErrorView + sidebar nav Link
+  - **Next.js 영영 build 영영 exit 0** ⭐
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+  - **Toss 영영 정합**: simplicity4_ + convenience-safety 영영 영영 영영 영영 영영 100% + UI 영영 일관성 ✅
+
+- **출처 (T29~T33)**:
+  - 3 commit (965e126 / 7d870af / 88e6eb7) + 2 영영 검증 라운드
+  - 영영 round TS 0 + ESLint 0 + lint-staged 영영
+  - 영영 build 영영 exit 0
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - Playwright MCP 영영 영영 검증 (1280×800 + 375×812) — 영영 round 사용자 영영 시
+  - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영 영영)
+  - R29.5/R30 baseline 영영 영영 영영 (BE 영영, R41 영영 영영 영영 X)
+  - be-insights.md R41 영영 (BE 영영 영영 X)
