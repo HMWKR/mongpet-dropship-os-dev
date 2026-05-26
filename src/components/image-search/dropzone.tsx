@@ -133,7 +133,7 @@ export function ImageDropzone({ onChange, file, previewUrl, disabled = false }: 
             onClick={onRemove}
             disabled={disabled}
             aria-label="이미지 제거"
-            className="absolute right-2 top-2 rounded-full bg-slate-900/70 p-1 text-white hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-white"
+            className="absolute right-2 top-2 min-h-11 min-w-11 rounded-full bg-slate-900/70 p-1 text-white hover:bg-slate-900 focus:outline-none focus:ring-2 focus:ring-white"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>

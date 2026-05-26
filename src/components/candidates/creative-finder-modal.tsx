@@ -173,7 +173,7 @@ export function CreativeFinderModal({
             onClick={onClose}
             disabled={recommend.isPending || inspire.isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
+            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -201,7 +201,7 @@ export function CreativeFinderModal({
               <button
                 type="button"
                 onClick={() => recommend.mutate({ candidateId })}
-                className="rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1 text-xs text-red-700 hover:bg-red-100"
+                className="min-h-11 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1 text-xs text-red-700 hover:bg-red-100"
               >
                 재시도
               </button>
@@ -270,7 +270,7 @@ export function CreativeFinderModal({
                             type="button"
                             onClick={() => handleInspire(ad)}
                             disabled={inspire.isPending}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-primary bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex min-h-11 w-full items-center justify-center gap-1.5 rounded-md border border-primary bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
                             aria-label={`이 광고를 Creative Brief 영감으로 매핑`}
                           >
                             {inspiringAdId === ad.adSnapshotId &&
@@ -300,7 +300,7 @@ export function CreativeFinderModal({
                   <button
                     type="button"
                     onClick={handleCopyCopy}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     aria-label="추천 카피를 클립보드에 복사"
                   >
                     {copyState === 'copied' ? (
@@ -392,7 +392,7 @@ export function CreativeFinderModal({
               type="button"
               onClick={onClose}
               disabled={recommend.isPending || inspire.isPending}
-              className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
+              className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
             >
               닫기
             </button>

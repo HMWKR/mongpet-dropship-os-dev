@@ -101,7 +101,7 @@ function QueueCard({ item, isSelected, onToggle, onApprove }: CardProps) {
             <button
               type="button"
               onClick={onApprove}
-              className="inline-flex shrink-0 items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-1"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-md bg-emerald-700 px-2.5 py-1 text-xs font-medium text-white hover:bg-emerald-800 focus:outline-none focus:ring-2 focus:ring-emerald-700 focus:ring-offset-1"
               aria-label={`${product.title} 권리 클리어`}
             >
               <ShieldCheck className="h-3 w-3" aria-hidden />
