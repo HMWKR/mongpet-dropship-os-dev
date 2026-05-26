@@ -120,7 +120,7 @@ export function AppDialog({
                 <button
                   type="button"
                   aria-label="모달 닫기"
-                  className="rounded p-1 text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 dark:text-slate-400 dark:hover:text-slate-200"
+                  className="min-h-11 min-w-11 rounded p-1 text-slate-500 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 dark:text-slate-400 dark:hover:text-slate-200"
                 >
                   <X className="h-4 w-4" aria-hidden />
                 </button>
