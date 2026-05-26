@@ -290,7 +290,7 @@ export default function AdsSpyPage() {
               type="button"
               onClick={onSync}
               disabled={sync.isPending}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
               aria-label="전체 sync 실행"
             >
               <RefreshCw
@@ -314,7 +314,7 @@ export default function AdsSpyPage() {
           role="tab"
           aria-selected={!handPickedMode}
           onClick={() => router.push('/ads-spy')}
-          className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
+          className={`inline-flex min-h-11 items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             !handPickedMode
               ? 'bg-primary text-white'
               : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -460,7 +460,7 @@ export default function AdsSpyPage() {
               setPage(1);
             }}
             aria-pressed={source === ''}
-            className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+            className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               source === ''
                 ? 'bg-primary text-white'
                 : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -477,7 +477,7 @@ export default function AdsSpyPage() {
                 setPage(1);
               }}
               aria-pressed={source === ch.value}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+              className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 source === ch.value
                   ? 'bg-primary text-white'
                   : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -518,7 +518,7 @@ export default function AdsSpyPage() {
 
           {/* newOnly 체크박스 */}
           <div className="flex items-end">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <label className="inline-flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
               <input
                 type="checkbox"
                 checked={newOnly}
@@ -762,7 +762,7 @@ function AdCard({ ad, onInspire }: AdCardProps) {
                 href={safe}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
               >
                 랜딩 보기
                 <ExternalLink className="h-3 w-3" aria-hidden />
@@ -779,7 +779,7 @@ function AdCard({ ad, onInspire }: AdCardProps) {
           {/* R24-1 NEW-11 — 광고 상세 (Engagement Velocity 시계열 + 영감 매핑) */}
           <Link
             href={`/ads-spy/${ad.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             aria-label={`${advertiserName} 광고 상세 페이지 (Engagement Velocity 시계열)`}
           >
             상세
@@ -787,7 +787,7 @@ function AdCard({ ad, onInspire }: AdCardProps) {
           <button
             type="button"
             onClick={onInspire}
-            className="ml-auto inline-flex items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
+            className="ml-auto inline-flex min-h-11 items-center gap-1 rounded-md bg-primary px-2.5 py-1 text-xs font-medium text-white hover:opacity-90"
             aria-label={`${advertiserName} 광고를 Creative Brief 영감으로 추가`}
           >
             <Sparkles className="h-3 w-3" aria-hidden />
