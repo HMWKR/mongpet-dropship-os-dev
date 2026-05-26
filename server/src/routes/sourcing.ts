@@ -209,6 +209,64 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
 }
 
 /**
+ * R40-P1-1 (송민호 + 황지원, 2026-05-27) — enrichKeywordWithPetPrefix:
+ *   카테고리 영속 + 펫 키워드 (강아지/고양이/펫/반려) 부재 시 자동 "강아지 " prefix 영속.
+ *
+ * **근거** (R40-NEW-1, commit 3788a12):
+ *   라이브 검증 12회 결과 = 단일 한국어 키워드 (사료/간식/케어/하우스/영양제/장난감) sourcing
+ *   = 펫 도메인 외 결과 다수 (DOMEGGOOK 4/6 + OWNERCLAN 4/4 펫 무관).
+ *   원인: 도매매/오너클랜 카테고리 enum 부재 → 키워드 단독 검색 = 사람용/농업/식물/유아 결과 혼재.
+ *
+ * **정책**:
+ *   - keyword 영속 + 펫 키워드 이미 있음 → 그대로 (운영자 명시 우선)
+ *   - keyword 영속 + 펫 키워드 부재 + categoryPath 영속 → "강아지 ${keyword}"
+ *   - keyword 부재 + categoryPath 영속 → "강아지 ${PRODUCT_KIND_LABELS[kind]}"
+ *   - keyword 영속 + categoryPath 부재 → 그대로 (운영자 명시 키워드)
+ *   - 둘 다 부재 → 본 영역 미도달 (Z-28 fix 영속 superRefine 영역 차단)
+ *
+ * **펫 키워드 매칭**: 강아지 / 고양이 / 펫 / 반려 / 댕댕이 / 냥이 / dog / cat / pet
+ *   (lowercase + Korean 정규화 영속).
+ */
+const PET_KEYWORDS = ['강아지', '고양이', '펫', '반려', '댕댕이', '냥이', 'dog', 'cat', 'pet'] as const;
+
+function enrichKeywordWithPetPrefix(
+  keyword: string | undefined,
+  categoryPath: string[] | undefined,
+): { enriched: string | undefined; prefixed: boolean } {
+  // categoryPath 부재 → enrich 무관
+  if (!categoryPath || categoryPath.length === 0) {
+    return { enriched: keyword, prefixed: false };
+  }
+
+  // 펫 키워드 이미 영속 검사 (lowercase)
+  const lowerKw = keyword?.toLowerCase() ?? '';
+  const hasPetKeyword = PET_KEYWORDS.some((pk) => lowerKw.includes(pk.toLowerCase()));
+  if (hasPetKeyword) {
+    return { enriched: keyword, prefixed: false };
+  }
+
+  // 카테고리 라벨 매핑 (PRODUCT_KIND_LABELS SSoT 참조 영역, sourcing.ts 내부 영역만)
+  const kind = deriveKind(categoryPath);
+  const kindLabelMap: Record<ProductKindCode, string> = {
+    APPAREL: '의류',
+    HARNESS: '하네스',
+    LEASH: '리드줄',
+    ACCESSORY: '악세서리',
+    FOOD: '사료',
+    TREAT: '간식',
+    CARE: '케어',
+    HOUSE: '하우스',
+    HEALTH: '영양제',
+    TOY: '장난감',
+  };
+  const categoryLabel = kindLabelMap[kind];
+
+  // keyword 영속 → "강아지 ${keyword}" / keyword 부재 → "강아지 ${categoryLabel}"
+  const base = keyword?.trim() && keyword.trim().length > 0 ? keyword.trim() : categoryLabel;
+  return { enriched: `강아지 ${base}`, prefixed: true };
+}
+
+/**
  * **R29 Phase 2.7.13 결함 #2 영영영 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
  *
  * POST handler 영영영 즉시 응답 영영영 후 setImmediate 영영영 호출 영영영.
@@ -238,8 +296,30 @@ async function runSourcingInBackground(ctx: {
 }): Promise<void> {
   const { runId, workspaceId, searchIntent, businessConditions, platforms, deduplicateBy, targetMarginRate, dedupe, log } = ctx;
   try {
+    /**
+     * R40-P1-1 (송민호 + 황지원, 2026-05-27) — 펫 도메인 키워드 강제 영속.
+     *
+     * 라이브 검증 (commit 3788a12) 결과 단일 한국어 키워드 = 펫 외 결과 다수 → enrichKeywordWithPetPrefix 영속.
+     * categoryPath 영속 + 펫 키워드 부재 시 자동 "강아지 " prefix + log 'AUTO_PET_PREFIX' 영속.
+     */
+    const { enriched: enrichedKeyword, prefixed } = enrichKeywordWithPetPrefix(
+      searchIntent.keyword,
+      searchIntent.categoryPath,
+    );
+    if (prefixed) {
+      log.info(
+        {
+          runId,
+          original: searchIntent.keyword,
+          enriched: enrichedKeyword,
+          categoryPath: searchIntent.categoryPath,
+        },
+        'AUTO_PET_PREFIX — 카테고리 영속 + 펫 키워드 부재 → 강아지 prefix 자동 영속',
+      );
+    }
+
     const groupsRaw = await multiSupplierSearch({
-      keyword: searchIntent.keyword,
+      keyword: enrichedKeyword,
       categoryPath: searchIntent.categoryPath,
       minSupplyPrice: businessConditions.minSupplyPrice,
       maxSupplyPrice: businessConditions.maxSupplyPrice,
