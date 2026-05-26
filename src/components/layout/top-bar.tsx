@@ -70,11 +70,15 @@ export function TopBar({ mobileNavOpen, onOpenMobileNav, hamburgerRef }: TopBarP
         )}
         {/* R31 #7 ThemeToggle (강유나 + 김하은, 2026-05-26) — 다크/라이트 모드 토글. */}
         <ThemeToggle />
-        {/* R31 #5 — 로그아웃 버튼도 min-h-11 영속 (모바일 touch 안정성). */}
+        {/* R31 #5 — 로그아웃 버튼도 min-h-11 영속 (모바일 touch 안정성).
+            R36 R35-LIVE-001 (윤지아 + 강유나 + 김하은, 2026-05-26): min-w-11 추가.
+              라이브 검증 발견: 모바일 (sm 미만) 에서 텍스트 sr-only 분기 시 width=41px (44-3 미달, WCAG 2.5.5 AAA).
+              min-w-11 (44px) 강제 — sm 이상 텍스트 노출 시도 영향 0 (px-3+text 결합 폭이 44px 초과).
+              justify-center 추가 — sm 미만 아이콘만 노출 시 가운데 정렬 안정. */}
         <button
           type="button"
           onClick={logout}
-          className="flex min-h-11 items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+          className="flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
         >
           <LogOut className="h-4 w-4" aria-hidden />
           <span className="hidden sm:inline">로그아웃</span>

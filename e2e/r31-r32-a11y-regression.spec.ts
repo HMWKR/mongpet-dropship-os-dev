@@ -142,12 +142,15 @@ test.describe('R31 #5 Touch target 44×44 영속', () => {
     }
 
     // 로그아웃 button — text "로그아웃" 또는 aria-label
+    // R36 R35-LIVE-001 (윤지아 + 강유나 + 김하은, 2026-05-26): width ≥ 44 추가 가드.
+    //   라이브 검증 발견 모바일 sr-only 분기 시 width 41px → min-w-11 fix 후 44px 영속.
     const logoutBtn = page.locator('button', { hasText: '로그아웃' }).first();
     await expect(logoutBtn).toBeVisible();
     const logoutBox = await logoutBtn.boundingBox();
     expect(logoutBox).not.toBeNull();
     if (logoutBox) {
       expect(logoutBox.height, '로그아웃 height ≥ 44px').toBeGreaterThanOrEqual(44);
+      expect(logoutBox.width, '로그아웃 width ≥ 44px (R36 R35-LIVE-001)').toBeGreaterThanOrEqual(44);
     }
   });
 });
