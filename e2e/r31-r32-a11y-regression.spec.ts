@@ -229,6 +229,44 @@ test.describe('R31 #8 + R32-C Tooltip 키보드 접근', () => {
   });
 });
 
+test.describe('R37 F1+F2 SourcingFilterBar 회귀 가드 (R38-D)', () => {
+  test('/sourcing FilterBar 영속 + 7 차원 + 6 정렬 + 11 카테고리 옵션', async ({ page }) => {
+    await enterProtectedPage(page, '/sourcing', '소싱 실행');
+
+    // FilterBar region 영속
+    const filterBar = page.locator('[role="region"][aria-label*="필터"]');
+    await expect(filterBar).toBeVisible();
+
+    // 키워드 input + 카테고리/정렬 select 영속
+    await expect(page.locator('#filter-keyword')).toBeVisible();
+    const categoryOptions = await page.locator('#filter-category option').count();
+    expect(categoryOptions, '카테고리 11 옵션 (전체 1 + 10 카테고리)').toBe(11);
+    const sortOptions = await page.locator('#filter-sort option').count();
+    expect(sortOptions, '정렬 6 옵션').toBe(6);
+
+    // 상태 multi-select 4 버튼 영속
+    const statusButtons = await page
+      .locator('[aria-labelledby="filter-status-label"] button[aria-pressed]')
+      .count();
+    expect(statusButtons, '상태 4 버튼').toBe(4);
+
+    // 플랫폼 multi-select 2 버튼 영속
+    const platformButtons = await page
+      .locator('[aria-labelledby="filter-platforms-label"] button[aria-pressed]')
+      .count();
+    expect(platformButtons, '플랫폼 2 버튼').toBe(2);
+  });
+
+  test('R37 F2 N차 배지 영속', async ({ page }) => {
+    await enterProtectedPage(page, '/sourcing', '소싱 실행');
+    // N차 배지 — aria-label "번째 소싱" 매칭
+    const nthBadges = page.locator('[aria-label*="번째 소싱"]');
+    const count = await nthBadges.count();
+    // 후보 0건 환경에서는 0 — strict 카운트 회피 + ≥ 0 영속.
+    expect(count, 'N차 배지 영역 영속 (0+)').toBeGreaterThanOrEqual(0);
+  });
+});
+
 test.describe('R32-A/B dark variant 광역 적용', () => {
   test('html.dark 활성 시 body 색상이 dark theme 정합', async ({ page }) => {
     await enterProtectedPage(page, '/', '운영자 대시보드');

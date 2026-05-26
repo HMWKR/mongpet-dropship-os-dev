@@ -261,3 +261,73 @@ npx playwright test --project=a11y --project=chart-a11y --project=r31-r32-a11y
 - ARIA Authoring Practices: <https://www.w3.org/WAI/ARIA/apg/>
 - axe-core rules: <https://dequeuniversity.com/rules/axe/>
 - Deque 자동 검출 한계: <https://www.deque.com/blog/automated-testing-obstacles/>
+
+---
+
+## 3.15~3.17 — R37 영역 NVDA 청취 절차 (R38-D, 2026-05-27)
+
+R37 commit `df1094f` (5영역 plan 완료) 영속 영역 NVDA 청취 시나리오 추가.
+
+### 3.15 R37 F1+F2 SourcingFilterBar SR 청취
+
+**검증 시나리오**:
+1. /sourcing 진입 → NVDA `Tab` 으로 FilterBar 영역 진입.
+2. **기대**: NVDA 가 "소싱 실행 필터, 영역" 청취 (role="region" + aria-label).
+3. 키워드 input focus.
+4. **기대**: "키워드, 검색 편집" 청취 (label htmlFor + type=search).
+5. 카테고리 select focus + ↓ 키.
+6. **기대**: 11 옵션 청취 ("전체 카테고리 (키워드만 검색)" → "의류 (APPAREL)" → ... → "장난감 (TOY)").
+7. 정렬 select focus + ↓ 키.
+8. **기대**: 6 옵션 청취 ("생성일 ↓ (최신순)" → "생성일 ↑ (오래된순)" → ... → "카테고리 가나다순").
+9. 상태 button group (group role + aria-labelledby) focus.
+10. **기대**: "상태, 그룹" 청취 + 각 button "대기 누름" / "실행 중 누르지 않음" 등 aria-pressed 청취.
+11. 활성 필터 카운트 배지 (1+ 영속 시).
+12. **기대**: "활성 필터 N개" aria-label 청취.
+
+**합격 기준**: 12 단계 모두 정합 청취.
+
+### 3.16 R37 F2 N차 배지 SR 청취
+
+**검증 시나리오**:
+1. /sourcing 진입 → 후보 테이블 row 진입.
+2. NVDA `T` (table 탐색).
+3. **기대**: "키워드 / N차 / 상태 / 후보 수 / 생성일 / 동작" 6 컬럼 헤더 청취.
+4. 각 row 의 N차 셀 청취.
+5. **기대**: 배지 aria-label "{키워드} N번째 소싱" 청취.
+6. 카테고리별 그룹화 시 (sortBy='category_asc').
+7. **기대**: 그룹 헤더 (heading level=3) 청취 — "의류 (N건)" / "사료 (N건)" 등.
+
+**합격 기준**: 6 단계 정합 + 그룹화 시 heading 청취.
+
+### 3.17 R37 F3 dedupe 체크박스 + dedup 시각 배지 SR 청취
+
+**dedupe 체크박스 (new-run-form)**:
+1. /sourcing → "New Run" 클릭 → 폼 진입.
+2. NVDA Tab 으로 dedupe 영역 진입.
+3. **기대**: "중복 제외 옵션 (R37 F3), 그룹" 청취 (fieldset legend).
+4. checkbox focus.
+5. **기대**: "이전에 소싱한 제품 자동 제외, 체크박스, 체크 해제됨" 청취 + helper text "workspace 전역으로 같은 sourceProductId 매칭 후보를 신규 sourcing 결과에서 제외..." 청취.
+6. Space 키 활성.
+7. **기대**: "체크됨" 청취.
+
+**dedup 시각 배지 (candidate-card)** — R38-C 영속:
+1. /candidates 진입 → candidate 카드 영역 진입.
+2. NVDA Tab 으로 dedup 시각 배지 (Tooltip trigger span[tabindex=0]) focus.
+3. **기대**: "이전 sourcing N회 중복, aria-label" 청취 + Tooltip content "이전 sourcing 에서 N회 등장한 후보 (workspace 전역 중복)" 청취 (aria-describedby).
+4. Escape 키.
+5. **기대**: Tooltip dismiss (WCAG 1.4.13).
+
+**합격 기준**: 양쪽 시나리오 정합 + Escape dismiss.
+
+---
+
+## 체크리스트 갱신 — 14 → 17 영역
+
+```
+[ ] 3.1~3.14 (R31~R32 누적 영역)
+[ ] 3.15 R37 F1+F2 FilterBar SR 청취 (12 단계)
+[ ] 3.16 R37 F2 N차 배지 + 그룹화 heading SR
+[ ] 3.17 R37 F3 dedupe 체크박스 + dedup 시각 배지 SR
+```
+
+**합격 기준**: 17/17 영역 PASS.
