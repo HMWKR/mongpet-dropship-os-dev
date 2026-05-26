@@ -20,6 +20,8 @@
  * (`components/creative/creative-content-preview.tsx` 와 동일) 으로 보안 표면 0 + 회귀 0.
  */
 import Link from 'next/link';
+import Image from 'next/image';
+import { safeImageSrc } from '@/lib/url';
 import { useParams } from 'next/navigation';
 import { useEffect, useMemo, useState } from 'react';
 import {
@@ -38,17 +40,69 @@ import {
 //   - react-markdown + rehype-sanitize: product.description markdown 렌더 (XSS 보호)
 //   - @radix-ui/react-dialog: 이미지 확대 modal (접근성 표준 — focus trap / Esc / overlay)
 //   - sonner: ChannelVariantsEditor 저장 성공 toast
-import ReactMarkdown from 'react-markdown';
-import rehypeSanitize from 'rehype-sanitize';
+// CR-fix W4-5 (정하린) — react-markdown + rehype-sanitize 는 gzip ~60-80KB 의 무거운 의존성.
+//   product.description 이 존재하는 후보에서만 렌더 → next/dynamic 분리로 초기 페인트 페이로드 감소.
+//   ssr: true 유지 (description 은 SEO/SR 인덱싱 영역 가능성, RSC streaming 보존).
 import * as Dialog from '@radix-ui/react-dialog';
 import { toast } from 'sonner';
+import dynamic from 'next/dynamic';
+
+const ReactMarkdown = dynamic(() => import('react-markdown'), {
+  ssr: true,
+  loading: () => <div className="h-24 animate-pulse rounded bg-slate-50 dark:bg-slate-800" />,
+});
+// rehypeSanitize 는 plugin 객체라 dynamic 직접 분리 불가 — ReactMarkdown 과 함께 dynamic chunk 에 포함되어 자연스럽게 lazy.
+//   사용 측에서 정적 import 유지 (plugin reference 만 전달).
+import rehypeSanitize from 'rehype-sanitize';
 import { useMe } from '@/hooks/use-auth';
 import { useCandidate, useCandidateDecision, useCandidateWatchlist } from '@/hooks/use-candidates';
 import { useIndexCandidate } from '@/hooks/use-image-search';
 import { canDecideCandidate, canOperate } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
-// R29 Phase 2.4 — ChannelVariantsEditor 마운트 (3채널 × 5축 발행 메타 편집). OPERATOR_ROLES 이상만 노출.
-import { ChannelVariantsEditor } from '@/components/candidates/channel-variants-editor';
+import { safeExternalHref } from '@/lib/url';
+// CR-fix W4-1 (frontend-review 2026-05-26, 정하린 + 이서현):
+//   /candidates/[id] 가 13+ 무거운 컴포넌트를 정적 import → initial JS 비대화.
+//   조건부/모달성 컴포넌트는 next/dynamic 으로 lazy 분리 (ssr: false — 모달은 client 한정).
+//   효과 [추정 → Lighthouse 측정 후 승급]:
+//     - LCP -400~700ms (초기 페인트 페이로드 감소).
+//     - INP 향상 (모달 hydration 지연).
+//
+// dynamic 분리 대상 (모달성 또는 조건부):
+//   - SizeChartEditor (Stage 4-4 사이즈표 편집 — 사용자 클릭 후 모달)
+//   - ChannelVariantsEditor (OPERATOR+ 만, 매 후보 클릭 X)
+//   - AlternativeSuppliersModal (상품군 다중 공급자만 표시)
+//   - CreativeFinderModal (사용자 명시 클릭)
+//   - WatermarkPanel / WatermarkOverlay (조건부 — 워터마크 감지 시만)
+//
+// 정적 유지 (초기 페인트 영역):
+//   - PageHeader / StatusBadge / ErrorView / LoadingView (모든 페이지 사용)
+//   - MarginSimulator / SeasonalityIndicator / CompetitionPriceChart / KeywordVolumeChart (above-fold)
+//   - SupplierMetaPanel / SaturationGauge (above-fold)
+//   - RankingHistoryChart / TagEditor / CommentThread (페이지 본문)
+const SizeChartEditor = dynamic(
+  () => import('@/components/candidate/size-chart-editor').then((m) => ({ default: m.SizeChartEditor })),
+  { ssr: false, loading: () => <div className="h-24 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700" /> },
+);
+const ChannelVariantsEditor = dynamic(
+  () => import('@/components/candidates/channel-variants-editor').then((m) => ({ default: m.ChannelVariantsEditor })),
+  { ssr: false, loading: () => <div className="h-32 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700" /> },
+);
+const AlternativeSuppliersModal = dynamic(
+  () => import('@/components/candidates/alternative-suppliers-modal').then((m) => ({ default: m.AlternativeSuppliersModal })),
+  { ssr: false },
+);
+const CreativeFinderModal = dynamic(
+  () => import('@/components/candidates/creative-finder-modal').then((m) => ({ default: m.CreativeFinderModal })),
+  { ssr: false },
+);
+const WatermarkPanel = dynamic(
+  () => import('@/components/candidates/watermark-panel').then((m) => ({ default: m.WatermarkPanel })),
+  { ssr: false, loading: () => <div className="h-20 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-700" /> },
+);
+const WatermarkOverlay = dynamic(
+  () => import('@/components/candidates/watermark-overlay').then((m) => ({ default: m.WatermarkOverlay })),
+  { ssr: false },
+);
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { ErrorView, LoadingView } from '@/components/ui/status-views';
@@ -58,13 +112,9 @@ import { CompetitionPriceChart } from '@/components/candidates/competition-price
 import { KeywordVolumeChart } from '@/components/candidates/keyword-volume-chart';
 import { SupplierMetaPanel } from '@/components/candidates/supplier-meta-panel';
 import { SaturationGauge } from '@/components/candidates/saturation-gauge';
-import { AlternativeSuppliersModal } from '@/components/candidates/alternative-suppliers-modal';
 import { RankingHistoryChart } from '@/components/candidates/ranking-history-chart';
 import { TagEditor } from '@/components/candidates/tag-editor';
 import { CommentThread } from '@/components/candidates/comment-thread';
-import { WatermarkPanel } from '@/components/candidates/watermark-panel';
-import { WatermarkOverlay } from '@/components/candidates/watermark-overlay';
-import { CreativeFinderModal } from '@/components/candidates/creative-finder-modal';
 import { useWatermarkDetections } from '@/hooks/use-watermark-detect';
 import { canApproveCreative } from '@/lib/auth';
 import type { CandidateProduct, ImageRightsStatus } from '@/types';
@@ -147,6 +197,10 @@ export default function CandidateDetailPage() {
         description={product.categoryPath?.join(' / ')}
         action={
           <div className="flex flex-wrap items-center gap-2">
+            {/* D-Z-CIG-046 fix (2026-05-26, Z-4 HIGH) — platform 배지.
+                이전: candidate 상세에 어느 플랫폼인지 표시 부재 → 운영자 식별 불가.
+                fix : product.platform 배지 — DOMEGGOOK amber / OWNERCLAN emerald / DOMEME blue. */}
+            {product.platform && <PlatformBadge platform={product.platform} />}
             <ImageRightsBadge status={rightsStatus} />
             <StatusBadge status={candidate.status} />
             {/* R24-1 NEW-9 — AI 크리에이티브 추천 진입점. OPERATOR 이상만. */}
@@ -182,9 +236,9 @@ export default function CandidateDetailPage() {
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
           {/* 이미지 갤러리 — 메인 + 썸네일 + 유사 상품 찾기 액션 */}
-          <section className="rounded-lg border bg-white p-5" aria-label="상품 이미지 갤러리">
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="상품 이미지 갤러리">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h3 className="text-sm font-semibold text-slate-700">상품 이미지</h3>
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">상품 이미지</h3>
               {canSearch && id && (
                 <ImageSearchActions
                   candidateId={id}
@@ -210,9 +264,9 @@ export default function CandidateDetailPage() {
             mock fixture / 실 어댑터 description 부재 시 미렌더 — placeholder 0 (자기합리화 회피: 빈 데이터 강조 X).
           */}
           {product.description && (
-            <section className="rounded-lg border bg-white p-5" aria-label="상품 설명">
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">상품 설명</h3>
-              <div className="text-sm leading-relaxed text-slate-700 [&_a]:text-primary [&_a]:underline [&_h1]:text-base [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-medium [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs">
+            <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="상품 설명">
+              <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">상품 설명</h3>
+              <div className="text-sm leading-relaxed text-slate-700 dark:text-slate-200 [&_a]:text-primary [&_a]:underline [&_h1]:text-base [&_h1]:font-semibold [&_h2]:text-sm [&_h2]:font-semibold [&_h3]:text-sm [&_h3]:font-medium [&_p]:my-2 [&_ul]:my-2 [&_ul]:list-disc [&_ul]:pl-5 [&_ol]:my-2 [&_ol]:list-decimal [&_ol]:pl-5 [&_code]:rounded [&_code]:bg-slate-100 dark:bg-slate-700 [&_code]:px-1 [&_code]:py-0.5 [&_code]:text-xs">
                 <ReactMarkdown rehypePlugins={[rehypeSanitize]}>
                   {product.description}
                 </ReactMarkdown>
@@ -221,8 +275,8 @@ export default function CandidateDetailPage() {
           )}
 
           {/* 가격 */}
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">가격 / 마진</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">가격 / 마진</h3>
             <dl className="grid gap-2 text-sm sm:grid-cols-2">
               <Row label="공급가">{pricing.supplyPrice.toLocaleString('ko-KR')}원</Row>
               <Row label="배송비">{pricing.shippingFee.toLocaleString('ko-KR')}원</Row>
@@ -262,11 +316,11 @@ export default function CandidateDetailPage() {
 
           {/* 옵션 */}
           {product.options && product.options.length > 0 && (
-            <section className="rounded-lg border bg-white p-5">
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">옵션</h3>
+            <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+              <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">옵션</h3>
               <div className="flex flex-wrap gap-2">
                 {product.options.map((o, i) => (
-                  <span key={i} className="rounded-md border bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                  <span key={i} className="rounded-md border bg-slate-50 dark:bg-slate-800 px-2 py-1 text-xs text-slate-600 dark:text-slate-300">
                     {[o.color, o.size].filter(Boolean).join(' / ') || `옵션 ${i + 1}`}
                   </span>
                 ))}
@@ -294,10 +348,24 @@ export default function CandidateDetailPage() {
             </section>
           )}
 
+          {/*
+            Stage 4-4 (R30 plan, 2026-05-25, fe-lead) — 사이즈표 수동 오버라이드.
+            VIEWER 도 read-only 표시 가능, 편집은 OPERATOR+ 만.
+            petfit pipeline:494-499 SIZE_AXIS_INSUFFICIENT BLOCKER 근본 fix 의 운영자 입력 영역.
+          */}
+          {id && (
+            <SizeChartEditor
+              candidateId={id}
+              sizeChart={product.sizeChart}
+              supplierPlatform={product.platform}
+              canEdit={canOperate(user?.role)}
+            />
+          )}
+
           {/* 컴플라이언스 */}
           {compliance && (
-            <section className="rounded-lg border bg-white p-5">
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">컴플라이언스</h3>
+            <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+              <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">컴플라이언스</h3>
               <dl className="grid gap-2 text-sm sm:grid-cols-2">
                 <Row label="KC 인증">{compliance.kcNumber ?? '없음'}</Row>
                 <Row label="소재">{compliance.material ?? '—'}</Row>
@@ -312,16 +380,16 @@ export default function CandidateDetailPage() {
           {id && <CommentThread candidateId={id} />}
 
           {/* 리스크 */}
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">리스크 신호</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">리스크 신호</h3>
             {risks.length === 0 ? (
-              <p className="text-sm text-slate-500">탐지된 리스크가 없습니다.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">탐지된 리스크가 없습니다.</p>
             ) : (
               <ul className="space-y-2">
                 {risks.map((r) => (
                   <li key={r.id} className="flex items-start gap-2 text-sm">
                     <StatusBadge status={r.severity?.toUpperCase() === 'HIGH' ? 'FAIL' : 'WARN'} />
-                    <span className="text-slate-600">
+                    <span className="text-slate-600 dark:text-slate-300">
                       <span className="font-medium">{r.type}</span> — {r.message}
                     </span>
                   </li>
@@ -334,8 +402,8 @@ export default function CandidateDetailPage() {
         {/* 사이드: 원본 링크 + 점수 + 결정 */}
         <div className="space-y-6">
           {/* 원본 도매 상세페이지 외부 링크 — sourceUrl 없으면 안내. */}
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">원본 도매 페이지</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">원본 도매 페이지</h3>
             <SourceLink sourceUrl={product.sourceUrl} />
           </section>
 
@@ -391,12 +459,12 @@ export default function CandidateDetailPage() {
 
           {/* R18-2 결함 해소: TagEditor 중복 렌더 제거 (사이드 컬럼 상단 라인 233 한 곳에만 유지). */}
 
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">기회 점수</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">기회 점수</h3>
             {score ? (
               <ScoreGauge score={score.score} confidence={String(score.confidence)} />
             ) : (
-              <p className="text-sm text-slate-500">점수가 없습니다.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">점수가 없습니다.</p>
             )}
             {/* AVOID 시 confidence LOW 강제 안내 — saturation gauge 와 일관 */}
             {strategy === 'AVOID' && score && (
@@ -410,14 +478,14 @@ export default function CandidateDetailPage() {
             )}
           </section>
 
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">결정</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">결정</h3>
             {!canDecide && (
               <p className="mb-3 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-700">
                 결정 권한이 없습니다 (뷰어). 보기 전용입니다.
               </p>
             )}
-            <label htmlFor="decision-reason" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="decision-reason" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               결정 사유 (선택)
             </label>
             <textarea
@@ -427,7 +495,7 @@ export default function CandidateDetailPage() {
               disabled={!canDecide}
               placeholder="예: 마진 우수, KC 인증 확인됨"
               rows={2}
-              className="mb-3 w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+              className="mb-3 w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             />
             {actionError && (
               <p role="alert" className="mb-3 rounded-md bg-red-50 px-3 py-2 text-xs text-red-700">
@@ -464,7 +532,7 @@ export default function CandidateDetailPage() {
               <p
                 role="status"
                 aria-live="polite"
-                className="mt-3 flex items-center gap-1 text-xs text-slate-500"
+                className="mt-3 flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400"
               >
                 <Loader2 className="h-3 w-3 animate-spin" aria-hidden /> 처리 중…
               </p>
@@ -537,12 +605,20 @@ export default function CandidateDetailPage() {
                     <X className="h-4 w-4" aria-hidden /> 닫기
                   </button>
                 </Dialog.Close>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={zoomedImageUrl}
-                  alt="상품 이미지 확대 보기"
-                  className="max-h-[95vh] max-w-[95vw] rounded-md object-contain shadow-2xl"
-                />
+                {(() => {
+                  const safe = safeImageSrc(zoomedImageUrl);
+                  return safe ? (
+                    <Image
+                      src={safe}
+                      alt="상품 이미지 확대 보기"
+                      width={1200}
+                      height={1200}
+                      unoptimized
+                      className="max-h-[95vh] max-w-[95vw] rounded-md object-contain shadow-2xl h-auto w-auto"
+                      priority
+                    />
+                  ) : null;
+                })()}
               </div>
             )}
           </Dialog.Content>
@@ -615,7 +691,7 @@ function ImageGallery({
   if (urls.length === 0) {
     return (
       <div
-        className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed bg-slate-50 text-sm text-slate-500"
+        className="flex aspect-video w-full items-center justify-center rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 text-sm text-slate-500 dark:text-slate-400"
         role="img"
         aria-label="상품 이미지 없음"
       >
@@ -642,7 +718,7 @@ function ImageGallery({
               key={activeUrl}
               src={activeUrl}
               alt={`${product.title} 메인 이미지 ${safeIndex + 1}/${urls.length}`}
-              className="aspect-video w-full rounded-md border bg-slate-50 object-contain"
+              className="aspect-video w-full rounded-md border bg-slate-50 dark:bg-slate-800 object-contain"
             />
             <span
               aria-hidden
@@ -657,7 +733,7 @@ function ImageGallery({
             key={activeUrl}
             src={activeUrl}
             alt={`${product.title} 메인 이미지 ${safeIndex + 1}/${urls.length}`}
-            className="aspect-video w-full rounded-md border bg-slate-50 object-contain"
+            className="aspect-video w-full rounded-md border bg-slate-50 dark:bg-slate-800 object-contain"
           />
         )}
         {/* R19-4 — 워터마크 overlay (감지 결과 있을 때만 노출) */}
@@ -680,7 +756,7 @@ function ImageGallery({
                   aria-label={`이미지 ${i + 1} 보기`}
                   aria-pressed={isActive}
                   className={`block aspect-square w-full overflow-hidden rounded-md border transition-all focus:outline-none focus:ring-2 focus:ring-primary ${
-                    isActive ? 'border-primary ring-2 ring-primary' : 'border-slate-200 hover:border-slate-400'
+                    isActive ? 'border-primary ring-2 ring-primary' : 'border-slate-200 dark:border-slate-700 hover:border-slate-400'
                   }`}
                 >
                   <GalleryImage
@@ -698,13 +774,20 @@ function ImageGallery({
   );
 }
 
-/** 외부 호스트 이미지 — next/image 도메인 화이트리스트 회피, onError fallback. */
+/**
+ * CR-fix W4-6 (frontend-review 2026-05-26, 정하린):
+ *   기존 `<img>` raw → next/image + unoptimized + fill (className 가 임의 크기라 fill 필요).
+ *   부모 컨테이너가 position: relative + 명시 크기 필요 — 호출자 책임.
+ *   호출자가 `relative aspect-square` 등 부여한 className 안에서 `fill` 동작.
+ * CR-fix B6-1 (조현우) 정합 — safeImageSrc 가드 ('javascript:', 'data:text/*' 차단).
+ */
 function GalleryImage({ src, alt, className }: { src: string; alt: string; className: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className={`flex items-center justify-center bg-slate-100 text-slate-400 ${className}`}
+        className={`flex items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400 ${className}`}
         role="img"
         aria-label={`${alt} (불러오기 실패)`}
       >
@@ -713,33 +796,36 @@ function GalleryImage({ src, alt, className }: { src: string; alt: string; class
     );
   }
   return (
-    // 외부 호스트 다양 + next.config domains 미설정 — `<img>` lazy 로드.
-    // creative-content-preview.tsx 와 동일 패턴.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={className}
-    />
+    <div className={`relative ${className}`}>
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 100vw, 50vw"
+        className="object-contain"
+      />
+    </div>
   );
 }
 
 // ─── 원본 도매 페이지 외부 링크 ───────────────────────────────────────────────
 
 function SourceLink({ sourceUrl }: { sourceUrl?: string }) {
-  if (!sourceUrl) {
+  // CR-fix B6-1 (조현우) — safeExternalHref scheme 가드.
+  const safe = safeExternalHref(sourceUrl);
+  if (!safe) {
     return (
-      <p className="text-xs text-slate-500">
-        원본 페이지 URL 이 제공되지 않았습니다. 운영자가 도매 사이트에서 직접 검색 필요.
+      <p className="text-xs text-slate-500 dark:text-slate-400">
+        원본 페이지 URL 이 제공되지 않았거나 유효하지 않습니다. 운영자가 도매 사이트에서 직접 검색 필요.
       </p>
     );
   }
   return (
     <div className="space-y-2">
       <a
-        href={sourceUrl}
+        href={safe}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-2 rounded-md bg-primary px-3 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
@@ -747,7 +833,7 @@ function SourceLink({ sourceUrl }: { sourceUrl?: string }) {
         도매 사이트에서 확인
         <ExternalLink className="h-4 w-4" aria-hidden />
       </a>
-      <p className="text-[11px] leading-tight text-slate-500">
+      <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
         새 탭으로 외부 도매 사이트가 열립니다. 실물 이미지·상세 설명을 확인하세요.
       </p>
     </div>
@@ -771,7 +857,7 @@ const RIGHTS_BADGE: Record<ImageRightsStatus, { label: string; tone: string; Ico
   },
   UNKNOWN: {
     label: '권리 미확인',
-    tone: 'bg-slate-100 text-slate-700 border border-slate-200',
+    tone: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
     Icon: ShieldAlert,
   },
 };
@@ -785,6 +871,36 @@ function ImageRightsBadge({ status }: { status: ImageRightsStatus }) {
       title={`이미지/카피 권리: ${entry.label}`}
     >
       <Icon className="h-3 w-3" aria-hidden />
+      {entry.label}
+    </span>
+  );
+}
+
+/**
+ * D-Z-CIG-046 (Z-4 HIGH, 2026-05-26) — 도매 플랫폼 시각 배지.
+ *
+ * **운영 시맨틱**:
+ *   - 운영자가 후보 상세에서 어느 도매처(도매매/오너클랜/도매꾹) SKU 인지 즉시 식별.
+ *   - 플랫폼별 색상 분리 — DOMEME(도매매) blue / OWNERCLAN(오너클랜) emerald / DOMEGGOOK(도매꾹) amber.
+ *
+ * **fail-safe**: 알 수 없는 platform 코드는 slate 중립색.
+ */
+const PLATFORM_BADGE: Record<string, { label: string; tone: string }> = {
+  DOMEME: { label: '도매매', tone: 'bg-blue-50 text-blue-800 border border-blue-300' },
+  OWNERCLAN: { label: '오너클랜', tone: 'bg-emerald-50 text-emerald-800 border border-emerald-300' },
+  DOMEGGOOK: { label: '도매꾹', tone: 'bg-amber-50 text-amber-800 border border-amber-300' },
+};
+
+function PlatformBadge({ platform }: { platform: string }) {
+  const entry = PLATFORM_BADGE[platform] ?? {
+    label: platform,
+    tone: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
+  };
+  return (
+    <span
+      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${entry.tone}`}
+      title={`도매 플랫폼: ${entry.label}`}
+    >
       {entry.label}
     </span>
   );
@@ -827,10 +943,10 @@ function ScoreGauge({ score, confidence }: { score: number; confidence: string }
   return (
     <div>
       <div className="flex items-end justify-between">
-        <span className="text-3xl font-bold tabular-nums text-slate-800">{score.toFixed(1)}</span>
-        <span className="text-xs text-slate-500">신뢰도 {confidence}</span>
+        <span className="text-3xl font-bold tabular-nums text-slate-800 dark:text-slate-100">{score.toFixed(1)}</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">신뢰도 {confidence}</span>
       </div>
-      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
         <div className={`h-full ${color}`} style={{ width: `${pct}%` }} />
       </div>
     </div>
@@ -844,7 +960,7 @@ const TONE_BTN: Record<string, string> = {
   success: 'bg-green-700 text-white hover:bg-green-800',
   warning: 'bg-amber-700 text-white hover:bg-amber-800',
   danger: 'bg-danger text-white hover:opacity-90',
-  neutral: 'border bg-white text-slate-700 hover:bg-slate-50',
+  neutral: 'border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800',
 };
 
 function DecisionButton({
@@ -873,8 +989,8 @@ function DecisionButton({
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between border-b py-1.5">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-700">{children}</dd>
+      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className="font-medium text-slate-700 dark:text-slate-200">{children}</dd>
     </div>
   );
 }
@@ -919,7 +1035,7 @@ function ImageSearchActions({
         disabled={!hasImages || indexMutation.isPending}
         aria-label="이 후보의 이미지 임베딩 인덱싱"
         title={hasImages ? '이미지 임베딩 인덱싱' : '이미지가 없어 인덱싱 불가'}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+        className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
       >
         <Database className="h-3 w-3" aria-hidden />
         {indexMutation.isPending ? '인덱싱 중…' : '이 후보 인덱싱'}

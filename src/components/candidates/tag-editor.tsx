@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * TagEditor — 후보 상세 페이지 태그 편집기 (R18-2 BE 라이브 정합, 김하은).
@@ -188,9 +188,9 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
     assignMutation.error ?? unassignMutation.error ?? createMutation.error;
 
   return (
-    <section className="rounded-lg border bg-white p-5" aria-label="후보 태그 편집">
+    <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="후보 태그 편집">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
           <Tag className="h-4 w-4 text-indigo-600" aria-hidden />
           태그
         </h3>
@@ -243,7 +243,7 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
           ))}
         </ul>
       ) : (
-        <p className="mb-3 text-xs text-slate-500">
+        <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
           등록된 태그가 없습니다. 아래 입력창에서 검색·추가하세요.
         </p>
       )}
@@ -264,18 +264,18 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
             disabled={busy}
             placeholder="태그 검색 또는 신규 입력 (Enter 로 추가)"
             maxLength={MAX_TAG_NAME_LENGTH}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             aria-describedby="tag-input-help"
             autoComplete="off"
           />
-          <p id="tag-input-help" className="mt-1 text-[11px] text-slate-500">
+          <p id="tag-input-help" className="mt-1 text-[11px] text-slate-500 dark:text-slate-400">
             1개 최대 {MAX_TAG_NAME_LENGTH}자 · 동일 이름 워크스페이스 내 중복 차단
           </p>
 
           {/* autocomplete + 신규 생성 옵션 */}
           {(suggestions.length > 0 || showCreateOption) && (
             <ul
-              className="absolute left-0 right-0 z-10 mt-1 max-h-48 overflow-y-auto rounded-md border bg-white shadow-lg"
+              className="absolute left-0 right-0 z-10 mt-1 max-h-48 overflow-y-auto rounded-md border bg-white dark:bg-slate-900 shadow-lg"
               role="listbox"
               aria-label="태그 제안"
             >
@@ -285,7 +285,7 @@ export function TagEditor({ candidateId, initialAssignments }: Props) {
                     type="button"
                     onClick={() => handleAssign(s.id)}
                     disabled={busy}
-                    className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-slate-700 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
+                    className="flex w-full items-center gap-1.5 px-3 py-1.5 text-left text-xs text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-700 disabled:opacity-50"
                   >
                     <Tag
                       className="h-3 w-3"

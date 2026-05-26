@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * 후보 목록 FilterBar — R10 Phase 2 FE (2026-05-24, 김하은).
@@ -360,7 +360,7 @@ export function FilterBar({ onChange, runId }: Props) {
   return (
     <section
       aria-label="후보 필터"
-      className="rounded-lg border bg-white"
+      className="rounded-lg border bg-white dark:bg-slate-900"
     >
       {/* 헤더 — 검색창 + 토글 + 카운트 + 초기화 */}
       <div className="flex flex-wrap items-center gap-3 border-b p-4">
@@ -396,7 +396,7 @@ export function FilterBar({ onChange, runId }: Props) {
             type="button"
             onClick={reset}
             aria-label="모든 필터 초기화"
-            className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RotateCcw className="h-3 w-3" aria-hidden />
             초기화
@@ -410,7 +410,7 @@ export function FilterBar({ onChange, runId }: Props) {
           aria-expanded={expanded}
           aria-controls="filter-bar-detail"
           aria-label={expanded ? '필터 영역 접기' : '필터 영역 펼치기'}
-          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {expanded ? (
             <>
@@ -430,7 +430,7 @@ export function FilterBar({ onChange, runId }: Props) {
           R11 [High] MOBILE-FILTERBAR-CHIP-OVERFLOW 해소 — flex-wrap 으로 줄바꿈 허용 + 모바일 작은 padding +
           whitespace-nowrap 으로 칩 내부 텍스트 보존(예: "Export 완료"). */}
       <div className="flex flex-wrap items-center gap-1.5 border-b px-3 py-3 sm:gap-2 sm:px-4">
-        <span className="w-full text-xs font-medium text-slate-500 sm:w-auto">상태</span>
+        <span className="w-full text-xs font-medium text-slate-500 dark:text-slate-400 sm:w-auto">상태</span>
         {STATUS_OPTIONS.map((opt) => (
           <button
             key={opt.value || 'all'}
@@ -440,7 +440,7 @@ export function FilterBar({ onChange, runId }: Props) {
             className={`whitespace-nowrap rounded-full px-2.5 py-1 text-xs font-medium transition-colors sm:px-3 ${
               (filter.status ?? '') === opt.value
                 ? 'bg-primary text-white'
-                : 'border bg-white text-slate-600 hover:bg-slate-50'
+                : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {opt.label}
@@ -453,23 +453,23 @@ export function FilterBar({ onChange, runId }: Props) {
         <div id="filter-bar-detail" className="space-y-4 p-4">
           {/* ─── 권리 그룹 ─── */}
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-500">권리 메타 (18 lock #4)</legend>
+            <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">권리 메타 (18 lock #4)</legend>
 
             {/* 모두 CLEAR 토글 (사용자 명시 ★) */}
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={allRightsClear}
                 onChange={toggleAllRightsClear}
                 aria-label="이미지 및 상세설명 권리 모두 확인된 후보만"
-                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
               />
               <span>이미지 + 상세설명 모두 확인됨만 (광고 가능 후보)</span>
             </label>
 
             {/* 이미지 권리 칩 */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500">이미지</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">이미지</span>
               <button
                 type="button"
                 onClick={() => update({ imageRightsStatus: undefined })}
@@ -477,7 +477,7 @@ export function FilterBar({ onChange, runId }: Props) {
                 className={`rounded-full px-2 py-0.5 text-xs ${
                   !filter.imageRightsStatus
                     ? 'bg-slate-700 text-white'
-                    : 'border bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 전체
@@ -495,7 +495,7 @@ export function FilterBar({ onChange, runId }: Props) {
                         : opt.value === 'UNCLEAR'
                           ? 'bg-amber-700 text-white'
                           : 'bg-slate-600 text-white'
-                      : 'border bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -505,7 +505,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
             {/* 상세설명 권리 칩 (사용자 명시 ★) */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500">상세설명</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">상세설명</span>
               <button
                 type="button"
                 onClick={() => update({ descriptionRightsStatus: undefined })}
@@ -513,7 +513,7 @@ export function FilterBar({ onChange, runId }: Props) {
                 className={`rounded-full px-2 py-0.5 text-xs ${
                   !filter.descriptionRightsStatus
                     ? 'bg-slate-700 text-white'
-                    : 'border bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 전체
@@ -531,7 +531,7 @@ export function FilterBar({ onChange, runId }: Props) {
                         : opt.value === 'UNCLEAR'
                           ? 'bg-amber-700 text-white'
                           : 'bg-slate-600 text-white'
-                      : 'border bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -542,7 +542,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
           {/* ─── 플랫폼 ─── */}
           <fieldset className="flex flex-wrap items-center gap-2">
-            <legend className="mr-2 text-xs font-medium text-slate-500">플랫폼</legend>
+            <legend className="mr-2 text-xs font-medium text-slate-500 dark:text-slate-400">플랫폼</legend>
             <button
               type="button"
               onClick={() => update({ platform: undefined })}
@@ -550,7 +550,7 @@ export function FilterBar({ onChange, runId }: Props) {
               className={`rounded-full px-3 py-1 text-xs ${
                 !filter.platform
                   ? 'bg-slate-700 text-white'
-                  : 'border bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               전체
@@ -564,7 +564,7 @@ export function FilterBar({ onChange, runId }: Props) {
                 className={`rounded-full px-3 py-1 text-xs ${
                   filter.platform === opt.value
                     ? 'bg-primary text-white'
-                    : 'border bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 {opt.label}
@@ -574,7 +574,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
           {/* ─── 수치 슬라이더 3 ─── */}
           <fieldset className="space-y-3">
-            <legend className="text-xs font-medium text-slate-500">수치 필터</legend>
+            <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">수치 필터</legend>
 
             {/* 가격대 — min/max 듀얼 슬라이더 + progress bar (R11 [Medium] SLIDER-DUAL 해소) */}
             <PriceDualSlider
@@ -590,7 +590,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
             {/* 마진율 — min 만 */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <label htmlFor="filter-min-margin">최소 마진율</label>
                 <span className="tabular-nums">
                   {Math.round((filter.minMarginRate ?? 0) * 100)}%
@@ -614,7 +614,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
             {/* 점수 — min 만 */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <label htmlFor="filter-min-score">최소 기회점수</label>
                 <span className="tabular-nums">{filter.minScore ?? 0}점</span>
               </div>
@@ -637,7 +637,7 @@ export function FilterBar({ onChange, runId }: Props) {
 
           {/* ─── 카테고리 ─── */}
           <fieldset className="space-y-2">
-            <legend className="text-xs font-medium text-slate-500">카테고리</legend>
+            <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">카테고리</legend>
             <div className="flex flex-wrap items-center gap-2">
               {CATEGORY_OPTIONS.map((opt) => {
                 const checked = (filter.categoryPath ?? []).includes(opt.value);
@@ -645,7 +645,7 @@ export function FilterBar({ onChange, runId }: Props) {
                   <label
                     key={opt.value}
                     className={`inline-flex cursor-pointer items-center gap-1 rounded-md border px-2 py-1 text-xs ${
-                      checked ? 'border-primary bg-primary text-white' : 'bg-white text-slate-600 hover:bg-slate-50'
+                      checked ? 'border-primary bg-primary text-white' : 'bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                     }`}
                   >
                     <input
@@ -664,12 +664,12 @@ export function FilterBar({ onChange, runId }: Props) {
 
           {/* ─── 영역 7 — 공급자 메타 (R12 P1-14) ─── */}
           <fieldset className="space-y-2 border-t pt-3">
-            <legend className="text-xs font-medium text-slate-500">
+            <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">
               공급자 메타 (P1-14)
             </legend>
             {/* 위치 select */}
             <div className="flex flex-wrap items-center gap-2">
-              <label htmlFor="filter-supplier-location" className="text-xs text-slate-500">
+              <label htmlFor="filter-supplier-location" className="text-xs text-slate-500 dark:text-slate-400">
                 위치
               </label>
               <select
@@ -695,7 +695,7 @@ export function FilterBar({ onChange, runId }: Props) {
             </div>
             {/* 최소 배송일 슬라이더 (R14-1 신규 — BE minShippingDays 정합) */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <label htmlFor="filter-min-shipping-days">최소 배송일</label>
                 <span className="tabular-nums">
                   {filter.minShippingDays ?? SHIPPING_DAYS_MIN}일 이상
@@ -720,7 +720,7 @@ export function FilterBar({ onChange, runId }: Props) {
             </div>
             {/* 최대 배송일 슬라이더 */}
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <label htmlFor="filter-max-shipping-days">최대 배송일</label>
                 <span className="tabular-nums">
                   {filter.maxShippingDays ?? SHIPPING_DAYS_MAX}일 이내
@@ -745,7 +745,7 @@ export function FilterBar({ onChange, runId }: Props) {
             </div>
             {/* MOQ 토글 */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-xs text-slate-500">MOQ</span>
+              <span className="text-xs text-slate-500 dark:text-slate-400">MOQ</span>
               <button
                 type="button"
                 onClick={() => update({ moqMode: undefined })}
@@ -753,7 +753,7 @@ export function FilterBar({ onChange, runId }: Props) {
                 className={`rounded-full px-2 py-0.5 text-xs ${
                   !filter.moqMode
                     ? 'bg-slate-700 text-white'
-                    : 'border bg-white text-slate-600 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 전체
@@ -767,7 +767,7 @@ export function FilterBar({ onChange, runId }: Props) {
                   className={`rounded-full px-2 py-0.5 text-xs ${
                     filter.moqMode === opt.value
                       ? 'bg-primary text-white'
-                      : 'border bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
                   }`}
                 >
                   {opt.label}
@@ -778,21 +778,21 @@ export function FilterBar({ onChange, runId }: Props) {
 
           {/* ─── 영역 8 — 공급자 검증 (R12 P1-14) ─── */}
           <fieldset className="space-y-2 border-t pt-3">
-            <legend className="text-xs font-medium text-slate-500">
+            <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">
               공급자 검증 (P1-14)
             </legend>
-            <label className="flex items-center gap-2 text-sm text-slate-700">
+            <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
               <input
                 type="checkbox"
                 checked={!!filter.supplierVerified}
                 onChange={(e) => update({ supplierVerified: e.target.checked || undefined })}
                 aria-label="검증된 셀러만"
-                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
               />
               <span>검증된 셀러만</span>
             </label>
             <div className="space-y-1">
-              <div className="flex items-center justify-between text-xs text-slate-600">
+              <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
                 <label htmlFor="filter-min-supplier-rating">최소 평점</label>
                 <span className="tabular-nums">{(filter.minSupplierRating ?? 0).toFixed(1)}점 이상</span>
               </div>
@@ -816,31 +816,31 @@ export function FilterBar({ onChange, runId }: Props) {
           {/* ─── 옵션 (hasImages / hasKc / R12 P1-10 데이터 완성도) + 정렬 ─── */}
           <div className="grid gap-3 sm:grid-cols-2">
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-slate-500">옵션</legend>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">옵션</legend>
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={!!filter.hasImages}
                   onChange={(e) => update({ hasImages: e.target.checked || undefined })}
                   aria-label="이미지 있는 후보만"
-                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                 />
                 <span>이미지 있는 것만</span>
               </label>
-              <label className="flex items-center gap-2 text-sm text-slate-700">
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                 <input
                   type="checkbox"
                   checked={!!filter.hasKc}
                   onChange={(e) => update({ hasKc: e.target.checked || undefined })}
                   aria-label="KC 인증 있는 후보만"
-                  className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                 />
                 <span>KC 인증 있는 것만</span>
               </label>
               {/* R12 P1-10 — 데이터 완성도 칩 3개 (송민호 R12-BE 정합) */}
               <div className="border-t pt-2">
-                <p className="mb-1 text-[11px] font-medium text-slate-500">데이터 완성도 (P1-10)</p>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <p className="mb-1 text-[11px] font-medium text-slate-500 dark:text-slate-400">데이터 완성도 (P1-10)</p>
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={!!filter.hasMarketMatches}
@@ -848,11 +848,11 @@ export function FilterBar({ onChange, runId }: Props) {
                       update({ hasMarketMatches: e.target.checked || undefined })
                     }
                     aria-label="경쟁 상품 매칭 있는 후보만"
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                   />
                   <span>경쟁 상품 매칭 있음</span>
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={!!filter.hasTrendSignals}
@@ -860,17 +860,17 @@ export function FilterBar({ onChange, runId }: Props) {
                       update({ hasTrendSignals: e.target.checked || undefined })
                     }
                     aria-label="트렌드 데이터 있는 후보만"
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                   />
                   <span>트렌드 데이터 있음</span>
                 </label>
-                <label className="flex items-center gap-2 text-sm text-slate-700">
+                <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
                   <input
                     type="checkbox"
                     checked={!!filter.hasOptions}
                     onChange={(e) => update({ hasOptions: e.target.checked || undefined })}
                     aria-label="옵션 있는 후보만"
-                    className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                    className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                   />
                   <span>옵션 있음</span>
                 </label>
@@ -884,7 +884,7 @@ export function FilterBar({ onChange, runId }: Props) {
             />
 
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-slate-500">정렬</legend>
+              <legend className="text-xs font-medium text-slate-500 dark:text-slate-400">정렬</legend>
               <div className="flex gap-2">
                 <select
                   value={filter.sortBy ?? 'createdAt'}
@@ -961,12 +961,12 @@ function PriceDualSlider({ minValue, maxValue, onChange }: PriceDualSliderProps)
   return (
     <div className="space-y-2">
       {/* 라벨 + 현재 값 */}
-      <div className="flex items-center justify-between text-xs text-slate-600">
+      <div className="flex items-center justify-between text-xs text-slate-600 dark:text-slate-300">
         <label htmlFor="filter-min-price">공급가</label>
         <span className="tabular-nums">
-          <span className="font-medium text-slate-700">{minValue.toLocaleString('ko-KR')}원</span>
+          <span className="font-medium text-slate-700 dark:text-slate-200">{minValue.toLocaleString('ko-KR')}원</span>
           <span className="mx-1 text-slate-400">~</span>
-          <span className="font-medium text-slate-700">{maxValue.toLocaleString('ko-KR')}원</span>
+          <span className="font-medium text-slate-700 dark:text-slate-200">{maxValue.toLocaleString('ko-KR')}원</span>
         </span>
       </div>
 
@@ -983,7 +983,7 @@ function PriceDualSlider({ minValue, maxValue, onChange }: PriceDualSliderProps)
       </div>
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-2">
-          <span className="w-8 text-xs text-slate-500">최소</span>
+          <span className="w-8 text-xs text-slate-500 dark:text-slate-400">최소</span>
           <input
             id="filter-min-price"
             type="range"
@@ -997,7 +997,7 @@ function PriceDualSlider({ minValue, maxValue, onChange }: PriceDualSliderProps)
           />
         </div>
         <div className="flex items-center gap-2">
-          <span className="w-8 text-xs text-slate-500">최대</span>
+          <span className="w-8 text-xs text-slate-500 dark:text-slate-400">최대</span>
           <input
             type="range"
             min={PRICE_MIN}
@@ -1068,7 +1068,7 @@ function TagFilterField({ selectedTags, onChange }: TagFilterFieldProps) {
 
   return (
     <fieldset className="space-y-2">
-      <legend className="text-xs font-medium text-slate-500 flex items-center gap-1">
+      <legend className="text-xs font-medium text-slate-500 dark:text-slate-400 flex items-center gap-1">
         <Tag className="h-3 w-3 text-indigo-600" aria-hidden />
         태그 (R17-2 BE 병렬)
       </legend>
@@ -1123,7 +1123,7 @@ function TagFilterField({ selectedTags, onChange }: TagFilterFieldProps) {
         />
         {suggestions.length > 0 && (
           <ul
-            className="absolute left-0 right-0 z-10 mt-1 max-h-40 overflow-y-auto rounded-md border bg-white text-xs shadow-lg"
+            className="absolute left-0 right-0 z-10 mt-1 max-h-40 overflow-y-auto rounded-md border bg-white dark:bg-slate-900 text-xs shadow-lg"
             role="listbox"
             aria-label="태그 제안"
           >
@@ -1132,7 +1132,7 @@ function TagFilterField({ selectedTags, onChange }: TagFilterFieldProps) {
                 <button
                   type="button"
                   onClick={() => add(s)}
-                  className="flex w-full items-center gap-1 px-2 py-1 text-left text-slate-700 hover:bg-indigo-50 hover:text-indigo-700"
+                  className="flex w-full items-center gap-1 px-2 py-1 text-left text-slate-700 dark:text-slate-200 hover:bg-indigo-50 hover:text-indigo-700"
                 >
                   <Tag className="h-3 w-3 text-indigo-500" aria-hidden />
                   {s}

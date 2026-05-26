@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * KeywordVolumeChart — R17-3 P2-9 키워드 검색량 그래프 + 모멘텀/시즌성 게이지 (이서현).
@@ -103,7 +103,7 @@ function classifyMomentum(momentum: number): {
     return {
       label: '보합',
       Icon: Minus,
-      tone: 'bg-slate-100 text-slate-700 border-slate-200',
+      tone: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
       description: '검색량 안정 — 시즌성 점수와 함께 판단 권장.',
     };
   }
@@ -199,20 +199,20 @@ export function KeywordVolumeChart({ trends }: Props) {
   if (validTrends.length === 0) {
     return (
       <section
-        className="rounded-lg border bg-white p-5"
+        className="rounded-lg border bg-white dark:bg-slate-900 p-5"
         aria-label="키워드 검색량 분석"
       >
         <div className="mb-3 flex items-center gap-2">
-          <Activity className="h-4 w-4 text-slate-600" aria-hidden />
-          <h3 className="text-sm font-semibold text-slate-700">키워드 검색량 추이</h3>
+          <Activity className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden />
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">키워드 검색량 추이</h3>
         </div>
         <div
-          className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3"
+          className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-3"
           role="note"
           aria-label="트렌드 데이터 미수집"
         >
-          <p className="text-xs text-slate-500">
-            <span className="font-medium text-slate-600">키워드 트렌드 데이터 미수집</span> — BE
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-slate-600 dark:text-slate-300">키워드 트렌드 데이터 미수집</span> — BE
             TrendAdapter (R11-4 P1-6) 가 본 후보의 키워드별 검색량을 emit 하지 않았습니다. 어댑터
             라이브 활성화 후 12개월 차트 + 모멘텀 + 시즌성이 표시됩니다.
           </p>
@@ -223,13 +223,13 @@ export function KeywordVolumeChart({ trends }: Props) {
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label="키워드 검색량 분석 — 12개월 추이 + 모멘텀 + 시즌성"
     >
       <div className="mb-4 flex items-center gap-2">
         <Activity className="h-4 w-4 text-primary" aria-hidden />
-        <h3 className="text-sm font-semibold text-slate-700">키워드 검색량 추이</h3>
-        <span className="ml-auto rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">키워드 검색량 추이</h3>
+        <span className="ml-auto rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
           {validTrends.length}개 키워드
         </span>
       </div>
@@ -261,10 +261,10 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
   const countdown = useMemo(() => computePeakCountdown(trend.nextPeakMonth), [trend.nextPeakMonth]);
 
   return (
-    <article className="rounded-md border border-slate-200 bg-slate-50 p-3">
+    <article className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
       {/* 키워드 헤더 */}
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <h4 className="text-sm font-semibold text-slate-800">{trend.keyword}</h4>
+        <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{trend.keyword}</h4>
         {momentumInfo && (
           <span
             className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${momentumInfo.tone}`}
@@ -277,14 +277,14 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
         )}
         {typeof trend.score === 'number' && (
           <span
-            className="rounded-full bg-white px-2 py-0.5 text-[11px] tabular-nums text-slate-600"
+            className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300"
             title="BE TrendAdapter trendScore (정규화 0~1)"
           >
             점수 {(trend.score * 100).toFixed(0)}
           </span>
         )}
         {trend.seasonality && (
-          <span className="rounded-full bg-white px-2 py-0.5 text-[10px] text-slate-500">
+          <span className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400">
             {trend.seasonality}
           </span>
         )}
@@ -292,7 +292,7 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
           <span
             className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
               countdown.days < 0
-                ? 'bg-slate-100 text-slate-600'
+                ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                 : countdown.days <= 60
                   ? 'bg-amber-50 text-amber-800'
                   : 'bg-blue-50 text-blue-700'
@@ -339,7 +339,7 @@ function VolumeChart({
         role="img"
         tabIndex={0}
         aria-label={`12개월 검색량 — 최대 ${maxVolume.toLocaleString('ko-KR')}회`}
-        className="rounded-md border bg-white p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="rounded-md border bg-white dark:bg-slate-900 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <ul className="flex h-20 items-end justify-between gap-1" aria-hidden>
           {monthly.map((m, i) => {
@@ -354,7 +354,7 @@ function VolumeChart({
                 />
                 <span
                   className={`text-[9px] tabular-nums ${
-                    m.isCurrent ? 'font-bold text-primary' : 'text-slate-500'
+                    m.isCurrent ? 'font-bold text-primary' : 'text-slate-500 dark:text-slate-400'
                   }`}
                 >
                   {/* YYYY-MM 형식이면 MM 만 표시 */}
@@ -365,7 +365,7 @@ function VolumeChart({
           })}
         </ul>
         {/* 범례 */}
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
           <span className="inline-flex items-center gap-1">
             <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden /> 현재 월
           </span>
@@ -423,8 +423,8 @@ function SeasonalityGauge({ score }: { score: number }) {
         aria-valuemax={100}
         aria-valuetext={`시즌성 점수 ${pct}점 / 100점 — ${label}`}
       >
-        <span className="text-xs font-medium text-slate-600">시즌성 점수</span>
-        <span className="text-xs tabular-nums text-slate-700">
+        <span className="text-xs font-medium text-slate-600 dark:text-slate-300">시즌성 점수</span>
+        <span className="text-xs tabular-nums text-slate-700 dark:text-slate-200">
           {pct} / 100 · {label}
         </span>
       </div>

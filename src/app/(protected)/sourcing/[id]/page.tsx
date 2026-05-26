@@ -84,8 +84,8 @@ export default function SourcingRunDetailPage() {
         />
       </div>
 
-      <section className="rounded-lg border bg-white p-5">
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">상태 분포</h3>
+      <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">상태 분포</h3>
         {summary.isLoading ? (
           <LoadingView label="요약 불러오는 중…" />
         ) : summary.data && Object.keys(summary.data.statusDistribution).length > 0 ? (
@@ -98,12 +98,12 @@ export default function SourcingRunDetailPage() {
             ))}
           </div>
         ) : (
-          <p className="text-sm text-slate-500">분포 데이터가 없습니다.</p>
+          <p className="text-sm text-slate-500 dark:text-slate-400">분포 데이터가 없습니다.</p>
         )}
       </section>
 
-      <section className="rounded-lg border bg-white p-5">
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">실행 조건</h3>
+      <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">실행 조건</h3>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
           <Row label="목표 마진율">
             {r.businessConditions?.targetMarginRate != null
@@ -138,7 +138,7 @@ export default function SourcingRunDetailPage() {
               type="button"
               onClick={() => setConfirmingDelete(true)}
               disabled={del.isPending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               소싱 실행 삭제
@@ -147,7 +147,7 @@ export default function SourcingRunDetailPage() {
             <div
               role="alertdialog"
               aria-labelledby="sourcing-confirm-delete-heading"
-              className="rounded-md border border-red-300 bg-white p-3"
+              className="rounded-md border border-red-300 bg-white dark:bg-slate-900 p-3"
             >
               <p
                 id="sourcing-confirm-delete-heading"
@@ -172,7 +172,7 @@ export default function SourcingRunDetailPage() {
                     del.reset();
                   }}
                   disabled={del.isPending}
-                  className="rounded-md border px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                  className="rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
                 >
                   취소
                 </button>
@@ -192,9 +192,9 @@ export default function SourcingRunDetailPage() {
 
 function StatCard({ label, value }: { label: string; value: React.ReactNode }) {
   return (
-    <div className="rounded-lg border bg-white p-4">
-      <p className="text-xs text-slate-500">{label}</p>
-      <div className="mt-1 text-lg font-semibold text-slate-800">{value}</div>
+    <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+      <p className="text-xs text-slate-500 dark:text-slate-400">{label}</p>
+      <div className="mt-1 text-lg font-semibold text-slate-800 dark:text-slate-100">{value}</div>
     </div>
   );
 }
@@ -202,8 +202,8 @@ function StatCard({ label, value }: { label: string; value: React.ReactNode }) {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex justify-between border-b py-1.5">
-      <dt className="text-slate-500">{label}</dt>
-      <dd className="font-medium text-slate-700">{children}</dd>
+      <dt className="text-slate-500 dark:text-slate-400">{label}</dt>
+      <dd className="font-medium text-slate-700 dark:text-slate-200">{children}</dd>
     </div>
   );
 }

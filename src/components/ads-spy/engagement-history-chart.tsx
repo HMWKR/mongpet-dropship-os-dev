@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * EngagementHistoryChart — 광고 engagement velocity 시계열 차트 (R24-1 NEW-11, 김하은).
@@ -59,7 +59,7 @@ const TREND_META: Record<
   },
   stable: {
     label: '보합세',
-    tone: 'bg-slate-50 text-slate-700 border border-slate-200',
+    tone: 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
     Icon: ArrowRight,
   },
   falling: {
@@ -198,12 +198,12 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label="광고 Engagement Velocity 시계열"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
-          <h3 className="text-sm font-semibold text-slate-700">
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
             Engagement Velocity 추이
           </h3>
           {isNewEntry && (
@@ -230,7 +230,7 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
 
         {/* days 토글 */}
         <div
-          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 p-0.5"
+          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 dark:bg-slate-800 p-0.5"
           role="group"
           aria-label="기간 선택"
         >
@@ -244,8 +244,8 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
                 aria-pressed={active}
                 className={`rounded px-2 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   active
-                    ? 'bg-white text-primary shadow-sm'
-                    : 'text-slate-600 hover:text-slate-800'
+                    ? 'bg-white dark:bg-slate-900 text-primary shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 {opt}일
@@ -256,7 +256,7 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
       </div>
 
       {/* 시리즈 legend — 두 색상 의미 명시 (색맹 안전) */}
-      <div className="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-600">
+      <div className="mb-3 flex flex-wrap items-center gap-3 text-[11px] text-slate-600 dark:text-slate-300">
         <span className="inline-flex items-center gap-1.5">
           <span
             className="inline-block h-0.5 w-4 bg-primary"
@@ -275,7 +275,7 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
 
       {isLoading ? (
         <div
-          className="flex h-40 items-center justify-center rounded-md border border-dashed bg-slate-50 text-sm text-slate-500"
+          className="flex h-40 items-center justify-center rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 text-sm text-slate-500 dark:text-slate-400"
           role="status"
           aria-live="polite"
         >
@@ -290,7 +290,7 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-md border border-red-300 bg-white px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
+            className="rounded-md border border-red-300 bg-white dark:bg-slate-900 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
           >
             재시도
           </button>
@@ -298,10 +298,10 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
         </div>
       ) : points.length === 0 ? (
         <div
-          className="flex h-40 flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-slate-50 text-sm text-slate-500"
+          className="flex h-40 flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 text-sm text-slate-500 dark:text-slate-400"
           role="note"
         >
-          <span className="font-medium text-slate-600">시계열 데이터 없음</span>
+          <span className="font-medium text-slate-600 dark:text-slate-300">시계열 데이터 없음</span>
           <span className="text-xs">
             cron / worker 가 engagement metric 을 push 하면 본 영역에 표시됩니다.
           </span>
@@ -423,28 +423,28 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
 
           {/* 통계 요약 */}
           {stats && (
-            <dl className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-200 pt-2 text-xs sm:grid-cols-4">
+            <dl className="mt-2 grid grid-cols-2 gap-2 border-t border-slate-200 dark:border-slate-700 pt-2 text-xs sm:grid-cols-4">
               <div>
-                <dt className="text-slate-500">Velocity 평균</dt>
+                <dt className="text-slate-500 dark:text-slate-400">Velocity 평균</dt>
                 <dd className="font-semibold tabular-nums text-primary">
                   {formatScore(stats.velocityAvg)}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">Velocity 최대</dt>
-                <dd className="font-semibold tabular-nums text-slate-700">
+                <dt className="text-slate-500 dark:text-slate-400">Velocity 최대</dt>
+                <dd className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                   {formatScore(stats.velocityMax)}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">참여율 평균</dt>
+                <dt className="text-slate-500 dark:text-slate-400">참여율 평균</dt>
                 <dd className="font-semibold tabular-nums text-emerald-700">
                   {formatPct(stats.engagementAvg)}
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">참여율 최대</dt>
-                <dd className="font-semibold tabular-nums text-slate-700">
+                <dt className="text-slate-500 dark:text-slate-400">참여율 최대</dt>
+                <dd className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                   {formatPct(stats.engagementMax)}
                 </dd>
               </div>

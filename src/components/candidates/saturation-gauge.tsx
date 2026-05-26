@@ -20,6 +20,7 @@
  * Tailwind 표준 클래스만 사용 (arbitrary value 절대 금지 — JIT 미생성 함정).
  */
 import { ShieldAlert, Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { EntryStrategy, OpportunityBreakdownSaturation } from '@/types';
 
 /** Tailwind 표준 클래스 11단계 — 0%~100% 게이지 너비. arbitrary value 금지. */
@@ -123,11 +124,12 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
     breakdown?.strategy ?? (typeof score === 'number' ? classifyStrategy(score) : undefined);
 
   // 데이터 부재 — placeholder (자기합리화 0, 명시 안내)
+  // R32-A (강유나, 2026-05-26) — dark variant.
   if (typeof score !== 'number' || !strategy) {
     if (variant === 'compact') {
       return (
         <span
-          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
+          className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500 dark:bg-slate-700 dark:text-slate-400"
           title="시장 포화도 미측정"
         >
           포화도 미측정
@@ -136,12 +138,12 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
     }
     return (
       <div
-        className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3"
+        className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-800"
         role="note"
         aria-label="시장 포화도 데이터 미수집"
       >
-        <p className="text-xs text-slate-500">
-          <span className="font-medium text-slate-600">시장 포화도 미측정</span> — BE
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-600 dark:text-slate-300">시장 포화도 미측정</span> — BE
           SaturationAdapter (NEW-6) 가 본 후보 카테고리의 시장 구조를 emit 하지 않았습니다.
         </p>
       </div>
@@ -153,28 +155,32 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
   const { Icon } = meta;
 
   // compact — 배지 1개 + 점수
+  // R32-C (신예진 + 강유나 + 김하은) — title → Tooltip 마이그.
   if (variant === 'compact') {
     return (
-      <span
-        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.tone}`}
-        title={`${meta.label}: ${meta.description}`}
-        aria-label={`시장 포화도 ${score}점 / 100점 — ${meta.label}`}
-      >
-        <Icon className="h-3 w-3" aria-hidden />
-        {meta.label}
-        <span className="tabular-nums">{score}</span>
-      </span>
+      <Tooltip content={`${meta.label}: ${meta.description}`}>
+        <span
+          tabIndex={0}
+          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.tone}`}
+          aria-label={`시장 포화도 ${score}점 / 100점 — ${meta.label}`}
+        >
+          <Icon className="h-3 w-3" aria-hidden />
+          {meta.label}
+          <span className="tabular-nums">{score}</span>
+        </span>
+      </Tooltip>
     );
   }
 
   // detailed — 전체 메타 패널
+  // R32-A (강유나, 2026-05-26) — dark variant.
   return (
     <section
-      className="rounded-lg border bg-white p-4"
+      className="rounded-lg border bg-white p-4 dark:border-slate-700 dark:bg-slate-800"
       aria-label="시장 포화도 분석"
     >
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-700">시장 포화도</h4>
+        <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200">시장 포화도</h4>
         <span
           className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${meta.tone}`}
         >
@@ -193,18 +199,18 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
           aria-valuemax={100}
           aria-valuetext={`시장 포화도 ${score}점 / 100점 — ${meta.label}`}
         >
-          <span className="text-2xl font-bold tabular-nums text-slate-800">{score}</span>
-          <span className="text-xs text-slate-500">/ 100</span>
+          <span className="text-2xl font-bold tabular-nums text-slate-800 dark:text-slate-100">{score}</span>
+          <span className="text-xs text-slate-500 dark:text-slate-400">/ 100</span>
         </div>
         <div
-          className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100"
+          className="relative h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
           aria-hidden
         >
           <div className={`h-full ${meta.barTone} ${widthClass}`} />
         </div>
         {/* 임계 표식 — 사용자 명세 임계 (30/50/75) 시각화 (R26-2 AGENDA-7 SR 보강) */}
         <div
-          className="relative h-3 text-[9px] text-slate-600"
+          className="relative h-3 text-[9px] text-slate-600 dark:text-slate-400"
           aria-label="임계 표식: 0, 30, 50, 75, 100"
         >
           <span className="absolute left-0" aria-hidden>0</span>
@@ -216,18 +222,18 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
       </div>
 
       {/* 라벨 설명 */}
-      <p className="mt-3 text-xs leading-relaxed text-slate-600">{meta.description}</p>
+      <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-slate-300">{meta.description}</p>
 
       {/* AVOID 경고 — 사용자 명세 confidence LOW 강제 시각화 */}
       {strategy === 'AVOID' && (
         <div
           role="alert"
-          className="mt-3 flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3"
+          className="mt-3 flex items-start gap-2 rounded-md border border-red-300 bg-red-50 p-3 dark:border-red-900/50 dark:bg-red-950/30"
         >
-          <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-700" aria-hidden />
-          <div className="text-xs text-red-900">
+          <ShieldAlert className="mt-0.5 h-4 w-4 flex-shrink-0 text-red-700 dark:text-red-400" aria-hidden />
+          <div className="text-xs text-red-900 dark:text-red-200">
             <p className="font-semibold">진입 회피 권장</p>
-            <p className="mt-0.5 leading-relaxed text-red-800">
+            <p className="mt-0.5 leading-relaxed text-red-800 dark:text-red-300">
               시장이 포화 상태입니다. 대기업 독과점 또는 영세 셀러 다수 분산으로 신규 진입이 매우
               어렵습니다. confidence 가 자동 LOW 로 강등됩니다.
             </p>
@@ -273,11 +279,11 @@ function BreakdownMetrics({ breakdown }: { breakdown: OpportunityBreakdownSatura
   }
   if (items.length === 0) return null;
   return (
-    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200 pt-3 text-xs">
+    <dl className="mt-3 grid grid-cols-2 gap-x-3 gap-y-1.5 border-t border-slate-200 pt-3 text-xs dark:border-slate-700">
       {items.map((item) => (
         <div key={item.label} className="flex justify-between">
-          <dt className="text-slate-500">{item.label}</dt>
-          <dd className="tabular-nums font-medium text-slate-700">{item.value}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">{item.label}</dt>
+          <dd className="tabular-nums font-medium text-slate-700 dark:text-slate-200">{item.value}</dd>
         </div>
       ))}
     </dl>

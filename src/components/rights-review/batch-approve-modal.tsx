@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * BatchApproveModal — R12 P1-9 권리 일괄 승격 모달 (김하은).
@@ -116,13 +116,13 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
     >
       <form
         onSubmit={onSubmit}
-        className="max-h-screen w-full max-w-2xl overflow-y-auto rounded-lg bg-white p-5 shadow-xl"
+        className="max-h-screen w-full max-w-2xl overflow-y-auto rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl"
       >
         {/* 헤더 */}
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <ShieldCheck className="h-5 w-5 text-emerald-700" aria-hidden />
-            <h3 id={headingId} className="text-base font-semibold text-slate-800">
+            <h3 id={headingId} className="text-base font-semibold text-slate-800 dark:text-slate-100">
               {mode.kind === 'batch'
                 ? `권리 일괄 승격 (${targetCount}건)`
                 : '권리 클리어'}
@@ -133,7 +133,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             onClick={onClose}
             disabled={isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -141,28 +141,28 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
 
         {/* 대상 안내 */}
         {mode.kind === 'single' && (
-          <p className="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            <span className="font-medium text-slate-800">{mode.candidateTitle}</span> 후보의 권리를
+          <p className="mb-3 rounded-md bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+            <span className="font-medium text-slate-800 dark:text-slate-100">{mode.candidateTitle}</span> 후보의 권리를
             CLEAR 로 승격합니다.
           </p>
         )}
         {mode.kind === 'batch' && (
-          <p className="mb-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-            선택한 <span className="font-semibold text-slate-800">{targetCount}</span>건의 권리를
+          <p className="mb-3 rounded-md bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+            선택한 <span className="font-semibold text-slate-800 dark:text-slate-100">{targetCount}</span>건의 권리를
             CLEAR 로 일괄 승격합니다. 트랜잭션 중 일부 실패 시 BE 가 부분 성공/실패를 보고합니다.
           </p>
         )}
 
         {/* target 라디오 */}
         <fieldset className="mb-4 space-y-2">
-          <legend className="mb-1 text-xs font-medium text-slate-600">
+          <legend className="mb-1 text-xs font-medium text-slate-600 dark:text-slate-300">
             승격 대상 권리
           </legend>
           <label
             className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 ${
               target === 'image'
                 ? 'border-primary bg-primary/5'
-                : 'border-slate-200 hover:bg-slate-50'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <input
@@ -174,8 +174,8 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
               className="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
             />
             <div className="flex-1">
-              <p className="text-sm font-medium text-slate-800">이미지 권리만</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">이미지 권리만</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 상품 사진 사용권 확인 — 광고 이미지 게시 가능.
               </p>
             </div>
@@ -184,7 +184,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 ${
               target === 'description'
                 ? 'border-primary bg-primary/5'
-                : 'border-slate-200 hover:bg-slate-50'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <input
@@ -196,8 +196,8 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
               className="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
             />
             <div className="flex-1">
-              <p className="text-sm font-medium text-slate-800">상세설명(카피) 권리만</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">상세설명(카피) 권리만</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 상품 설명 카피 사용권 확인 — 광고 카피 생성 가능.
               </p>
             </div>
@@ -206,7 +206,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 ${
               target === 'both'
                 ? 'border-primary bg-primary/5'
-                : 'border-slate-200 hover:bg-slate-50'
+                : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <input
@@ -218,8 +218,8 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
               className="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
             />
             <div className="flex-1">
-              <p className="text-sm font-medium text-slate-800">둘 다 (이미지 + 상세설명)</p>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">둘 다 (이미지 + 상세설명)</p>
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 두 권리 모두 CLEAR — 광고 게이트 전체 통과.
               </p>
             </div>
@@ -230,7 +230,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
         <div className="mb-3">
           <label
             htmlFor="approve-reason"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
           >
             검수 사유 <span className="text-red-600">*</span>
           </label>
@@ -243,7 +243,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             required
             aria-required="true"
             aria-invalid={formError ? 'true' : undefined}
-            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             사유는 AuditLog 에 보존됩니다. 운영 감사 추적 정책상 명확한 근거를 기재해 주세요.
@@ -260,9 +260,9 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
 
         {/* R19-4 — single 모드에서만 증빙 자료 통합. batch 는 N건 후보별 화면 분리. */}
         {mode.kind === 'single' && (
-          <div className="mb-4 space-y-3 rounded-md border border-slate-200 bg-slate-50/50 p-3">
+          <div className="mb-4 space-y-3 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800/50 p-3">
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs font-semibold text-slate-700">
+              <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                 권리 증빙 자료
                 {evidenceCount > 0 && (
                   <span className="ml-1.5 inline-flex items-center rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
@@ -270,7 +270,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
                   </span>
                 )}
               </p>
-              <span className="text-[10px] text-slate-500">PicDefense / DMCA Defense Kit</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400">PicDefense / DMCA Defense Kit</span>
             </div>
 
             <RightsEvidenceList candidateId={mode.candidateId} />
@@ -297,7 +297,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
           >
             취소
           </button>

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * InspireModal — R14-FE NEW-3 영감 매핑 모달 (김하은).
@@ -129,13 +129,13 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
     >
       <form
         onSubmit={onSubmit}
-        className="w-full max-w-lg rounded-lg bg-white p-5 shadow-xl"
+        className="w-full max-w-lg rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl"
       >
         {/* 헤더 */}
         <div className="mb-4 flex items-start justify-between gap-3">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" aria-hidden />
-            <h3 id={headingId} className="text-base font-semibold text-slate-800">
+            <h3 id={headingId} className="text-base font-semibold text-slate-800 dark:text-slate-100">
               영감 매핑
             </h3>
           </div>
@@ -144,28 +144,28 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             onClick={onClose}
             disabled={isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
 
         {/* 대상 광고 안내 */}
-        <p className="mb-4 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-600">
-          <span className="font-semibold text-slate-800">{ad.advertiserName}</span> ·{' '}
+        <p className="mb-4 rounded-md bg-slate-50 dark:bg-slate-800 px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+          <span className="font-semibold text-slate-800 dark:text-slate-100">{ad.advertiserName}</span> ·{' '}
           {ad.source} 광고를 매핑합니다.
         </p>
 
         {/* targetType select */}
         <fieldset className="mb-4 space-y-2">
-          <legend className="mb-1 text-xs font-medium text-slate-600">매핑 대상 타입</legend>
+          <legend className="mb-1 text-xs font-medium text-slate-600 dark:text-slate-300">매핑 대상 타입</legend>
           {TARGET_OPTIONS.map((opt) => (
             <label
               key={opt.value}
               className={`flex cursor-pointer items-start gap-2 rounded-md border p-2 ${
                 targetType === opt.value
                   ? 'border-primary bg-primary/5'
-                  : 'border-slate-200 hover:bg-slate-50'
+                  : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               <input
@@ -177,8 +177,8 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
                 className="mt-0.5 h-4 w-4 text-primary focus:ring-primary"
               />
               <div className="flex-1">
-                <p className="text-sm font-medium text-slate-800">{opt.label}</p>
-                <p className="text-[11px] text-slate-500">{opt.description}</p>
+                <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{opt.label}</p>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">{opt.description}</p>
               </div>
             </label>
           ))}
@@ -188,7 +188,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
         <div className="mb-3">
           <label
             htmlFor="inspire-target-id"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
           >
             대상 ID (UUID) <span className="text-red-600">*</span>
           </label>
@@ -201,7 +201,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             required
             aria-required="true"
             aria-invalid={formError && formError.includes('UUID') ? 'true' : undefined}
-            className="w-full rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             매핑할 자원의 UUID (후보 / 브리프 / 자산). 상세 페이지 URL 에서 복사하세요.
@@ -212,7 +212,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
         <div className="mb-3">
           <label
             htmlFor="inspire-reason"
-            className="mb-1 block text-xs font-medium text-slate-600"
+            className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
           >
             매핑 사유 (선택)
           </label>
@@ -223,7 +223,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             placeholder="예: 광고 카피 톤이 유사. velocityScore 0.85 로 유망."
             rows={3}
             maxLength={MAX_REASON_LENGTH}
-            className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p className="mt-1 flex items-center justify-between text-[11px] text-slate-400">
             <span>매핑 의도 메모. AuditLog 에 보존됩니다.</span>
@@ -251,7 +251,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
           >
             취소
           </button>

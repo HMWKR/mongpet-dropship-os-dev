@@ -1,35 +1,95 @@
-'use client';
+﻿'use client';
 
 /**
  * New Run 폼 — 키워드/카테고리/마진율/가격범위/플랫폼 → POST /api/sourcing-runs.
  *
+ * CR-fix S5-1 (frontend-review 2026-05-26, 이서현 fe-lead):
+ *   기존: useState 6개 + 수동 검증 + 인라인 transform.
+ *   변경: RHF + zodResolver(NewRunFormSchema) — 검증 룰 명시 SSoT.
+ *     - %→0~1 변환, 쉼표 구분 categoryPath 파싱은 onSubmit transform 단계.
+ *     - register/handleSubmit/formState 활용.
+ *
  * categoryPath 는 쉼표 구분 입력(예: DOG,APPAREL,WINTER). targetMarginRate 는 % 입력 → 0~1 변환.
  */
 import { useRouter } from 'next/navigation';
-import { useState, type FormEvent } from 'react';
+import { useForm } from 'react-hook-form';
+import { zodResolver } from '@hookform/resolvers/zod';
+import { z } from 'zod';
 import { Loader2 } from 'lucide-react';
 import { useCreateSourcingRun } from '@/hooks/use-sourcing';
 import { toErrorMessage } from '@/lib/error-message';
 
 type Platform = 'DOMEGGOOK' | 'OWNERCLAN';
 
+// CR-fix S5-1 — 폼 입력 스키마 (DOM input 단위 string + %, post-submit 변환).
+//
+// D-Z-CIG-016 fix (2026-05-26, Z-10 HIGH) — marginPct input 제거 (소싱 단계 부적합).
+//   이전: marginPct 가 소싱 폼에 노출 → 판매 시점 결정 (판매가 - 공급가 - 수수료) 영역과 혼동.
+//   fix : marginPct 제거 + BE default 0.4 (40%) 자동 적용. 운영자는 /candidates 마진 시뮬레이션에서 검토.
+// D-Z-CIG-017b (2026-05-26, Z-11 HIGH) — categoryPath input 자체 부적합.
+//   이전: 자유 텍스트 → 도매매/오너클랜 카테고리 enum 통합 정합 정합 안 됨.
+//   fix : optional + helper text 강화 — 빈 값 가능, 키워드만으로 검색 가능. 별 PR 에서 플랫폼별 dropdown.
+const formSchema = z
+  .object({
+    keyword: z.string().trim().max(200).optional(),
+    categoryPath: z.string().trim().max(200).optional(), // Z-11: optional 강제 (자유 입력)
+    minPrice: z.string().optional(),
+    maxPrice: z.string().optional(),
+    platforms: z.array(z.enum(['DOMEGGOOK', 'OWNERCLAN'])).min(1, '최소 1개 플랫폼 선택'),
+    // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
+    //   default 50 (어댑터 정합), max 200. 운영자가 한 sourcing run 의 회수 부하 조절 가능.
+    limit: z.number().int().min(1).max(200).default(50),
+  })
+  // Z-28 fix (2026-05-26) — D-Z-CIG-011/014 키워드 또는 카테고리 최소 1개 require.
+  //   이전: keyword + categoryPath 양쪽 optional → 빈 입력 sourcing run → "(키워드 없음)" 13/17 결함.
+  //   fix : superRefine 으로 cross-field 검증. 둘 다 비어있으면 keyword 영역에 error 표시.
+  .superRefine((val, ctx) => {
+    const hasKeyword = (val.keyword?.trim().length ?? 0) > 0;
+    const hasCategory = (val.categoryPath?.trim().length ?? 0) > 0;
+    if (!hasKeyword && !hasCategory) {
+      ctx.addIssue({
+        path: ['keyword'],
+        code: z.ZodIssueCode.custom,
+        message: '검색 키워드 또는 카테고리 중 1개 이상 입력 필수',
+      });
+    }
+  });
+type FormValues = z.infer<typeof formSchema>;
+
 export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
   const router = useRouter();
   const create = useCreateSourcingRun();
-  const [keyword, setKeyword] = useState('');
-  const [categoryPath, setCategoryPath] = useState('DOG,APPAREL');
-  const [marginPct, setMarginPct] = useState(40);
-  const [minPrice, setMinPrice] = useState('');
-  const [maxPrice, setMaxPrice] = useState('');
-  const [platforms, setPlatforms] = useState<Platform[]>(['DOMEGGOOK', 'OWNERCLAN']);
+
+  const {
+    register,
+    handleSubmit,
+    watch,
+    setValue,
+    formState: { errors, isSubmitting },
+  } = useForm<FormValues>({
+    resolver: zodResolver(formSchema),
+    defaultValues: {
+      keyword: '',
+      // Z-11 (2026-05-26) — default 비움 (운영자가 키워드만으로 검색 가능. 카테고리 enum 통합은 별 PR).
+      categoryPath: '',
+      minPrice: '',
+      maxPrice: '',
+      platforms: ['DOMEGGOOK', 'OWNERCLAN'],
+      // Z-19 (2026-05-26) — 결과 개수 default 50.
+      limit: 50,
+    },
+    mode: 'onBlur',
+  });
+
+  const platforms = watch('platforms');
 
   const togglePlatform = (p: Platform) => {
-    setPlatforms((cur) => (cur.includes(p) ? cur.filter((x) => x !== p) : [...cur, p]));
+    const next = platforms.includes(p) ? platforms.filter((x) => x !== p) : [...platforms, p];
+    setValue('platforms', next, { shouldDirty: true, shouldValidate: true });
   };
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault();
-    const categories = categoryPath
+  const onSubmit = handleSubmit((values) => {
+    const categories = (values.categoryPath ?? '')
       .split(',')
       .map((c) => c.trim())
       .filter(Boolean);
@@ -37,15 +97,19 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
       {
         workspaceId,
         searchIntent: {
-          keyword: keyword.trim() || undefined,
+          keyword: values.keyword?.trim() || undefined,
           categoryPath: categories.length ? categories : undefined,
+          // Z-19 (2026-05-26) — 결과 개수 BE 전달.
+          limit: values.limit,
         },
         businessConditions: {
-          targetMarginRate: marginPct / 100,
-          minSupplyPrice: minPrice ? Number(minPrice) : undefined,
-          maxSupplyPrice: maxPrice ? Number(maxPrice) : undefined,
+          // Z-10 (2026-05-26) — marginPct UI 제거. BE default 0.4 자동 적용.
+          //   운영자 검토는 /candidates 마진 시뮬레이션 영역에서 진행 (판매 시점 결정).
+          targetMarginRate: 0.4,
+          minSupplyPrice: values.minPrice ? Number(values.minPrice) : undefined,
+          maxSupplyPrice: values.maxPrice ? Number(values.maxPrice) : undefined,
         },
-        platforms: platforms.length ? platforms : ['DOMEGGOOK', 'OWNERCLAN'],
+        platforms: values.platforms.length ? values.platforms : ['DOMEGGOOK', 'OWNERCLAN'],
       },
       {
         onSuccess: (run) => {
@@ -54,84 +118,100 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
         },
       },
     );
-  };
+  });
+
+  const inputCls =
+    'w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+  const errCls = 'text-xs text-red-700 mt-1';
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border bg-white p-5">
+    <form onSubmit={onSubmit} className="space-y-4 rounded-lg border bg-white dark:bg-slate-900 p-5" aria-busy={isSubmitting || create.isPending}>
       <div className="grid gap-4 sm:grid-cols-2">
         <div>
-          <label htmlFor="keyword" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="keyword" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             검색 키워드
           </label>
           <input
             id="keyword"
-            value={keyword}
-            onChange={(e) => setKeyword(e.target.value)}
+            {...register('keyword')}
             placeholder="예: 강아지 패딩"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className={inputCls}
           />
+          {errors.keyword && <p className={errCls} role="alert">{errors.keyword.message}</p>}
         </div>
         <div>
-          <label htmlFor="category" className="mb-1 block text-sm font-medium text-slate-700">
-            카테고리 경로 (쉼표 구분)
+          <label htmlFor="category" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+            카테고리 경로 <span className="text-xs font-normal text-slate-500 dark:text-slate-400">(선택 · 쉼표 구분 · 비워두면 키워드만 검색)</span>
           </label>
           <input
             id="category"
-            value={categoryPath}
-            onChange={(e) => setCategoryPath(e.target.value)}
-            placeholder="DOG,APPAREL,WINTER"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            {...register('categoryPath')}
+            placeholder="DOG,APPAREL,WINTER (선택)"
+            className={inputCls}
+            aria-describedby="category-helper"
           />
+          <p id="category-helper" className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            플랫폼별 카테고리 dropdown 은 별 PR 의제. 현재는 자유 입력 — 빈 값 권장.
+          </p>
+          {errors.categoryPath && <p className={errCls} role="alert">{errors.categoryPath.message}</p>}
         </div>
-        <div>
-          <label htmlFor="margin" className="mb-1 block text-sm font-medium text-slate-700">
-            목표 마진율 (%)
-          </label>
-          <input
-            id="margin"
-            type="number"
-            min={0}
-            max={100}
-            value={marginPct}
-            onChange={(e) => setMarginPct(Number(e.target.value))}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
-          />
-        </div>
+        {/* Z-10 fix (2026-05-26) — 마진율 input 제거. 판매 시점 결정 (판매가-공급가-수수료) → /candidates 검토. */}
         <div className="grid grid-cols-2 gap-3">
           <div>
-            <label htmlFor="minPrice" className="mb-1 block text-sm font-medium text-slate-700">
-              최소 공급가
+            {/* Z-27 fix (2026-05-26) — D-Z-CIG-018 가격 단위 "(원)" 명시. */}
+            <label htmlFor="minPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+              최소 공급가 (원)
             </label>
             <input
               id="minPrice"
               type="number"
               min={0}
-              value={minPrice}
-              onChange={(e) => setMinPrice(e.target.value)}
-              className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              {...register('minPrice')}
+              className={inputCls}
+              placeholder="예: 5000"
             />
           </div>
           <div>
-            <label htmlFor="maxPrice" className="mb-1 block text-sm font-medium text-slate-700">
-              최대 공급가
+            <label htmlFor="maxPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+              최대 공급가 (원)
             </label>
             <input
               id="maxPrice"
               type="number"
               min={0}
-              value={maxPrice}
-              onChange={(e) => setMaxPrice(e.target.value)}
-              className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              {...register('maxPrice')}
+              className={inputCls}
+              placeholder="예: 50000"
             />
           </div>
+        </div>
+        {/* Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) dropdown. */}
+        <div>
+          <label htmlFor="limit" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+            결과 개수
+          </label>
+          <select
+            id="limit"
+            {...register('limit', { valueAsNumber: true })}
+            className={inputCls}
+          >
+            <option value={10}>10건</option>
+            <option value={25}>25건</option>
+            <option value={50}>50건 (권장)</option>
+            <option value={100}>100건</option>
+            <option value={200}>200건 (대량)</option>
+          </select>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            정렬/품절 제외/이미지 의무 필터는 결과 회수 후 후보 페이지에서 적용 가능.
+          </p>
         </div>
       </div>
 
       <fieldset>
-        <legend className="mb-1 text-sm font-medium text-slate-700">도매 플랫폼</legend>
+        <legend className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-200">도매 플랫폼</legend>
         <div className="flex gap-4">
           {(['DOMEGGOOK', 'OWNERCLAN'] as Platform[]).map((p) => (
-            <label key={p} className="flex items-center gap-2 text-sm text-slate-600">
+            <label key={p} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"
                 checked={platforms.includes(p)}
@@ -141,6 +221,7 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
             </label>
           ))}
         </div>
+        {errors.platforms && <p className={errCls} role="alert">{errors.platforms.message}</p>}
       </fieldset>
 
       {create.isError && (
@@ -153,16 +234,16 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
         <button
           type="button"
           onClick={onDone}
-          className="rounded-md border px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
         <button
           type="submit"
-          disabled={create.isPending}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          disabled={isSubmitting || create.isPending}
+          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary-700 disabled:opacity-60"
         >
-          {create.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          {(isSubmitting || create.isPending) && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           소싱 실행
         </button>
       </div>

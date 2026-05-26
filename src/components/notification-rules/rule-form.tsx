@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * RuleForm — R12 P1-12 알림 규칙 폼 (김하은).
@@ -167,14 +167,14 @@ export function RuleForm({ initial, onClose }: Props) {
       <div className="grid gap-3 sm:grid-cols-2">
         {/* 이벤트 select */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="nr-event" className="text-xs font-medium text-slate-600">
+          <label htmlFor="nr-event" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             이벤트
           </label>
           <select
             id="nr-event"
             value={event}
             onChange={(e) => setEvent(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {EVENT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -182,21 +182,21 @@ export function RuleForm({ initial, onClose }: Props) {
               </option>
             ))}
           </select>
-          <p className="text-[11px] leading-tight text-slate-500">
+          <p className="text-[11px] leading-tight text-slate-500 dark:text-slate-400">
             {EVENT_OPTIONS.find((e) => e.value === event)?.description}
           </p>
         </div>
 
         {/* 채널 select */}
         <div className="flex flex-col gap-1">
-          <label htmlFor="nr-channel" className="text-xs font-medium text-slate-600">
+          <label htmlFor="nr-channel" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             채널
           </label>
           <select
             id="nr-channel"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {CHANNEL_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -209,7 +209,7 @@ export function RuleForm({ initial, onClose }: Props) {
 
       {/* 설정 JSON */}
       <div className="flex flex-col gap-1">
-        <label htmlFor="nr-config" className="text-xs font-medium text-slate-600">
+        <label htmlFor="nr-config" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           채널 설정 (JSON 객체)
         </label>
         <textarea
@@ -217,11 +217,11 @@ export function RuleForm({ initial, onClose }: Props) {
           value={configText}
           onChange={(e) => setConfigText(e.target.value)}
           rows={5}
-          className="rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
           placeholder={currentChannelOption.placeholder}
           spellCheck={false}
         />
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
           예시: <span className="font-mono">{currentChannelOption.placeholder}</span>
         </p>
       </div>
@@ -233,9 +233,9 @@ export function RuleForm({ initial, onClose }: Props) {
           type="checkbox"
           checked={isActive}
           onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300"
+          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600"
         />
-        <label htmlFor="nr-active" className="text-sm text-slate-700">
+        <label htmlFor="nr-active" className="text-sm text-slate-700 dark:text-slate-200">
           활성 (체크 해제 시 알림 전송 중단)
         </label>
       </div>
@@ -276,7 +276,7 @@ export function RuleForm({ initial, onClose }: Props) {
           type="button"
           onClick={onTestFire}
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-white px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed"
+          className="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed"
           title="현재 비활성 — 백엔드 발화는 별 PR 의제. UI 시뮬레이션 토스트만 표시."
         >
           <Send className="h-3.5 w-3.5" aria-hidden />
@@ -285,15 +285,15 @@ export function RuleForm({ initial, onClose }: Props) {
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
       </div>
 
       {/* 백엔드 미구현 명시 — 자기합리화 0 */}
-      <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 px-2.5 py-1.5 text-[11px] text-slate-500">
-        <span className="font-medium text-slate-600">백엔드 발화는 별 PR 의제</span> — 현재는 룰 CRUD
+      <p className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 px-2.5 py-1.5 text-[11px] text-slate-500 dark:text-slate-400">
+        <span className="font-medium text-slate-600 dark:text-slate-300">백엔드 발화는 별 PR 의제</span> — 현재는 룰 CRUD
         만 활성. 실제 SLACK/EMAIL/WEBHOOK 전송은 BE notifier 서비스 도입 후 활성화됩니다.
       </p>
     </form>

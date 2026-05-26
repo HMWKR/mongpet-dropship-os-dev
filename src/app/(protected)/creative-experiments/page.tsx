@@ -58,9 +58,9 @@ export default function CreativeExperimentsPage() {
         }
       />
 
-      <fieldset className="flex flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
+      <fieldset className="flex flex-wrap items-center gap-2 rounded-lg border bg-white dark:bg-slate-900 p-3">
         <legend className="sr-only">진행 상태 필터</legend>
-        <span className="text-xs font-medium text-slate-500" aria-hidden>진행 상태:</span>
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400" aria-hidden>진행 상태:</span>
         {(['all', 'inProgress', 'finished'] as WinnerFilter[]).map((f) => {
           const label = f === 'all' ? '전체' : f === 'inProgress' ? '진행 중' : '종료';
           const selected = filter === f;
@@ -76,7 +76,7 @@ export default function CreativeExperimentsPage() {
               className={`rounded-md border px-3 py-1 text-xs transition-colors ${
                 selected
                   ? 'border-primary bg-indigo-50 font-medium text-primary'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {label}
@@ -102,9 +102,9 @@ export default function CreativeExperimentsPage() {
         <>
           <ul className="grid gap-3 sm:grid-cols-2">
             {exps.data.items.map((e) => (
-              <li key={e.id} className="rounded-lg border bg-white p-4">
+              <li key={e.id} className="rounded-lg border bg-white dark:bg-slate-900 p-4">
                 <div className="flex items-start justify-between gap-2">
-                  <p className="font-medium text-slate-800">{e.name}</p>
+                  <p className="font-medium text-slate-800 dark:text-slate-100">{e.name}</p>
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${
                       e.winnerAssetId
@@ -115,11 +115,11 @@ export default function CreativeExperimentsPage() {
                     {e.winnerAssetId ? '종료' : '진행 중'}
                   </span>
                 </div>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   변형 {Array.isArray(e.variants) ? e.variants.length : 0}건
                 </p>
                 {e.winnerAssetId && (
-                  <p className="mt-1 font-mono text-[11px] text-slate-500">
+                  <p className="mt-1 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                     우승: {e.winnerAssetId.slice(0, 8)}…
                   </p>
                 )}
@@ -132,15 +132,15 @@ export default function CreativeExperimentsPage() {
                       <button
                         type="button"
                         onClick={() => setMode({ kind: 'edit', exp: e })}
-                        aria-label="수정"
-                        className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                        aria-label={`실험 ${e.name ?? e.id.slice(0, 8)} 수정`}
+                        className="rounded p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
                       >
                         <Pencil className="h-4 w-4" aria-hidden />
                       </button>
                       <button
                         type="button"
                         onClick={() => setConfirmDeleteId(e.id)}
-                        aria-label="삭제"
+                        aria-label={`실험 ${e.name ?? e.id.slice(0, 8)} 삭제`}
                         className="rounded p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                       >
                         <Trash2 className="h-4 w-4" aria-hidden />
@@ -241,7 +241,7 @@ function ExperimentForm({
       className="space-y-3 rounded-lg border border-primary/40 bg-indigo-50/30 p-4"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor="ex-name" className="text-xs font-medium text-slate-600">
+        <label htmlFor="ex-name" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           실험 이름
         </label>
         <input
@@ -251,11 +251,11 @@ function ExperimentForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="예: 가을 시즌 캐러셀 vs 피팅카드"
           maxLength={200}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="ex-variants" className="text-xs font-medium text-slate-600">
+        <label htmlFor="ex-variants" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           변형 (JSON 배열) — 컨벤션: [{'{'} &quot;assetId&quot;, &quot;label&quot; {'}'}, …]
         </label>
         <textarea
@@ -263,12 +263,12 @@ function ExperimentForm({
           value={variantsText}
           onChange={(e) => setVariantsText(e.target.value)}
           rows={6}
-          className="rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
           placeholder='[{"assetId": "...", "label": "A"}, {"assetId": "...", "label": "B"}]'
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="ex-winner" className="text-xs font-medium text-slate-600">
+        <label htmlFor="ex-winner" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           우승자 자산 ID (UUID, 선택)
         </label>
         <input
@@ -277,7 +277,7 @@ function ExperimentForm({
           value={winnerAssetId}
           onChange={(e) => setWinnerAssetId(e.target.value)}
           placeholder="예: 6a4f...e2c (실험 종료 시 입력)"
-          className="rounded-md border border-slate-200 px-3 py-1.5 font-mono text-xs focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-mono text-xs focus:border-primary focus:outline-none"
         />
         {isEdit && initial?.winnerAssetId && (
           <p className="text-[11px] text-amber-700">비워두면 우승자 해제(진행 중 상태로 복원)됩니다.</p>
@@ -304,7 +304,7 @@ function ExperimentForm({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
@@ -321,11 +321,11 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
       aria-labelledby="ex-del-heading"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 id="ex-del-heading" className="text-base font-semibold text-slate-800">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl">
+        <h3 id="ex-del-heading" className="text-base font-semibold text-slate-800 dark:text-slate-100">
           실험 삭제
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           실험 자료가 영구 삭제됩니다. 의사결정 근거 자료가 필요한 경우 별도 백업을 권장합니다.
         </p>
         {del.error && (
@@ -338,7 +338,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>

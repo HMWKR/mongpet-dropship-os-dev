@@ -116,13 +116,13 @@ export default function NotificationRulesPage() {
       {/* 발화 히스토리 placeholder — 별 PR 의제 (자기합리화 0, 명시 placeholder) */}
       <section
         aria-label="발화 히스토리"
-        className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4"
+        className="rounded-lg border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-4"
       >
         <div className="flex items-start gap-3">
           <History className="mt-0.5 h-5 w-5 flex-shrink-0 text-slate-400" aria-hidden />
-          <div className="text-sm text-slate-600">
-            <p className="font-semibold text-slate-700">발화 히스토리 (별 PR 의제)</p>
-            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+          <div className="text-sm text-slate-600 dark:text-slate-300">
+            <p className="font-semibold text-slate-700 dark:text-slate-200">발화 히스토리 (별 PR 의제)</p>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500 dark:text-slate-400">
               알림 룰이 실제로 발화한 이벤트의 시간순 히스토리는 BE notifier 서비스가 도입된 후
               활성화됩니다. 현재 라운드(R12)에서는 룰 CRUD + 테스트 발화 시뮬레이션만 제공합니다.
               발화 이벤트가 누적되면 본 영역에 카드 리스트로 표시될 예정입니다.
@@ -154,9 +154,9 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
 
   // 비활성 룰은 회색 톤 — 사용자 명시 "비활성 룰은 회색"
   const containerTone = rule.isActive
-    ? 'border-slate-200 bg-white hover:border-primary/40'
-    : 'border-slate-200 bg-slate-50 opacity-75';
-  const headingTone = rule.isActive ? 'text-slate-800' : 'text-slate-500';
+    ? 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 hover:border-primary/40'
+    : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 opacity-75';
+  const headingTone = rule.isActive ? 'text-slate-800 dark:text-slate-100' : 'text-slate-500 dark:text-slate-400';
 
   return (
     <article
@@ -170,7 +170,7 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
         </div>
         <span
           className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${
-            rule.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-500'
+            rule.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-200 text-slate-500 dark:text-slate-400'
           }`}
         >
           {rule.isActive ? '활성' : '비활성'}
@@ -179,17 +179,17 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
 
       <dl className="space-y-1 text-xs">
         <div className="flex justify-between">
-          <dt className="text-slate-500">채널</dt>
-          <dd className="font-medium text-slate-700">{channelLabel}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">채널</dt>
+          <dd className="font-medium text-slate-700 dark:text-slate-200">{channelLabel}</dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-slate-500">설정 키</dt>
-          <dd className="font-mono text-slate-600">
+          <dt className="text-slate-500 dark:text-slate-400">설정 키</dt>
+          <dd className="font-mono text-slate-600 dark:text-slate-300">
             {configKeyCount === 0 ? '—' : `${configKeyCount}개`}
           </dd>
         </div>
         <div className="flex justify-between border-t pt-1">
-          <dt className="text-slate-500">생성</dt>
+          <dt className="text-slate-500 dark:text-slate-400">생성</dt>
           <dd className="text-[10px] text-slate-400">
             {new Date(rule.createdAt).toLocaleDateString('ko-KR')}
           </dd>
@@ -202,7 +202,7 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
             type="button"
             onClick={onEdit}
             aria-label={`${eventLabel} 규칙 수정`}
-            className="inline-flex items-center gap-1 rounded p-1.5 text-xs text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+            className="inline-flex items-center gap-1 rounded p-1.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden />
             수정
@@ -232,11 +232,11 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
       aria-labelledby="nr-del-heading"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 id="nr-del-heading" className="text-base font-semibold text-slate-800">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl">
+        <h3 id="nr-del-heading" className="text-base font-semibold text-slate-800 dark:text-slate-100">
           알림 규칙 삭제
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           이 규칙을 삭제하면 해당 이벤트의 알림이 더 이상 전송되지 않습니다. 되돌릴 수 없습니다.
         </p>
         {del.error && (
@@ -249,7 +249,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>

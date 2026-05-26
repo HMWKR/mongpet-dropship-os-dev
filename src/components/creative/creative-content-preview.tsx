@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Creative 자산 콘텐츠 미리보기 — type별로 content JSON 을 운영자에게 시각화.
@@ -15,8 +15,10 @@
  * MVP 보류 — 안전한 <img loading="lazy" /> + onError 시 fallback placeholder 로 렌더.
  * AI 표시 배지는 brief 상세 상위에서 이미 노출되므로 본 컴포넌트는 콘텐츠 본문만 책임.
  */
+import Image from 'next/image';
 import { useState } from 'react';
 import { ImageOff } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import type { CreativeAsset, CreativeAssetType } from '@/types';
 
 // ─── 안전 추출 헬퍼 ─────────────────────────────────────────────────────────
@@ -38,10 +40,11 @@ function asObject(v: unknown): Record<string, unknown> {
 
 function PreviewImage({ src, alt, className }: { src?: string; alt: string; className?: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
-        className={`flex items-center justify-center bg-slate-100 text-slate-400 ${className ?? ''}`}
+        className={`flex items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400 ${className ?? ''}`}
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -49,16 +52,20 @@ function PreviewImage({ src, alt, className }: { src?: string; alt: string; clas
       </div>
     );
   }
+  // CR-fix W4-6 (정하린) — next/image + unoptimized + fill (className 임의 크기 대응).
+  //   부모 컨테이너에 position relative + 명시 크기 필요 (호출자 className 책임).
   return (
-    // 외부 호스트 다양 + MVP unoptimized 정책 — 일반 img 로 lazy 로드.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className={className}
-    />
+    <div className={`relative ${className ?? ''}`}>
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 100vw, 50vw"
+        className="object-contain"
+      />
+    </div>
   );
 }
 
@@ -74,11 +81,11 @@ function CarouselPreview({ content }: { content: Record<string, unknown> }) {
         const body = asString(s.body);
         const imageUrl = asString(s.imageUrl);
         return (
-          <li key={i} className="overflow-hidden rounded-md border bg-white">
+          <li key={i} className="overflow-hidden rounded-md border bg-white dark:bg-slate-900">
             <PreviewImage src={imageUrl} alt={title} className="aspect-video w-full object-cover" />
             <div className="p-3">
-              <p className="text-sm font-medium text-slate-800">{title}</p>
-              {body && <p className="mt-1 text-xs text-slate-500">{body}</p>}
+              <p className="text-sm font-medium text-slate-800 dark:text-slate-100">{title}</p>
+              {body && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{body}</p>}
             </div>
           </li>
         );
@@ -93,11 +100,11 @@ function FeedAdPreview({ content }: { content: Record<string, unknown> }) {
   const imageUrl = asString(content.imageUrl);
   if (!headline && !body && !imageUrl) return <EmptyContentPreview />;
   return (
-    <div className="overflow-hidden rounded-md border bg-white sm:max-w-md">
+    <div className="overflow-hidden rounded-md border bg-white dark:bg-slate-900 sm:max-w-md">
       <PreviewImage src={imageUrl} alt={headline ?? '피드 광고 이미지'} className="aspect-square w-full object-cover" />
       <div className="p-4">
-        {headline && <p className="text-base font-semibold text-slate-800">{headline}</p>}
-        {body && <p className="mt-1 text-sm text-slate-600">{body}</p>}
+        {headline && <p className="text-base font-semibold text-slate-800 dark:text-slate-100">{headline}</p>}
+        {body && <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{body}</p>}
       </div>
     </div>
   );
@@ -111,16 +118,16 @@ function FittingCardPreview({ content }: { content: Record<string, unknown> }) {
   return (
     <div className="space-y-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <figure className="overflow-hidden rounded-md border bg-white">
+        <figure className="overflow-hidden rounded-md border bg-white dark:bg-slate-900">
           <PreviewImage src={before} alt="피팅 전" className="aspect-square w-full object-cover" />
-          <figcaption className="p-2 text-center text-xs text-slate-500">Before</figcaption>
+          <figcaption className="p-2 text-center text-xs text-slate-500 dark:text-slate-400">Before</figcaption>
         </figure>
-        <figure className="overflow-hidden rounded-md border bg-white">
+        <figure className="overflow-hidden rounded-md border bg-white dark:bg-slate-900">
           <PreviewImage src={after} alt="피팅 후" className="aspect-square w-full object-cover" />
-          <figcaption className="p-2 text-center text-xs text-slate-500">After (AI 피팅)</figcaption>
+          <figcaption className="p-2 text-center text-xs text-slate-500 dark:text-slate-400">After (AI 피팅)</figcaption>
         </figure>
       </div>
-      {caption && <p className="text-sm text-slate-700">{caption}</p>}
+      {caption && <p className="text-sm text-slate-700 dark:text-slate-200">{caption}</p>}
     </div>
   );
 }
@@ -135,7 +142,7 @@ function ThreadsPreview({ content }: { content: Record<string, unknown> }) {
       {posts.map((p, i) => (
         <li
           key={i}
-          className="rounded-md border bg-white p-3 text-sm text-slate-700"
+          className="rounded-md border bg-white dark:bg-slate-900 p-3 text-sm text-slate-700 dark:text-slate-200"
         >
           <span className="mr-2 text-xs font-medium text-slate-400">#{i + 1}</span>
           {p}
@@ -150,11 +157,11 @@ function BlogPreview({ content }: { content: Record<string, unknown> }) {
   const markdown = asString(content.markdown);
   if (!title && !markdown) return <EmptyContentPreview />;
   return (
-    <article className="rounded-md border bg-white p-5">
-      {title && <h4 className="text-lg font-semibold text-slate-800">{title}</h4>}
+    <article className="rounded-md border bg-white dark:bg-slate-900 p-5">
+      {title && <h4 className="text-lg font-semibold text-slate-800 dark:text-slate-100">{title}</h4>}
       {markdown && (
         // markdown 파서 미도입(MVP) — 줄바꿈/들여쓰기 보존을 위해 pre + 한국어 본문 그대로.
-        <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-slate-700">
+        <pre className="mt-3 whitespace-pre-wrap break-words font-sans text-sm leading-6 text-slate-700 dark:text-slate-200">
           {markdown}
         </pre>
       )}
@@ -169,8 +176,8 @@ function MotionReelPreview({ content }: { content: Record<string, unknown> }) {
   return (
     <div className="space-y-3">
       {durationSec !== undefined && (
-        <p className="text-xs text-slate-500">
-          총 길이 <span className="font-medium tabular-nums text-slate-700">{durationSec}초</span>
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          총 길이 <span className="font-medium tabular-nums text-slate-700 dark:text-slate-200">{durationSec}초</span>
         </p>
       )}
       <ol className="space-y-2" aria-label="모션 릴 씬 목록">
@@ -178,9 +185,9 @@ function MotionReelPreview({ content }: { content: Record<string, unknown> }) {
           const order = asNumber(s.order) ?? i + 1;
           const script = asString(s.script);
           return (
-            <li key={i} className="rounded-md border bg-white p-3">
+            <li key={i} className="rounded-md border bg-white dark:bg-slate-900 p-3">
               <p className="text-xs font-medium text-slate-400">씬 {order}</p>
-              {script && <p className="mt-1 text-sm text-slate-700">{script}</p>}
+              {script && <p className="mt-1 text-sm text-slate-700 dark:text-slate-200">{script}</p>}
             </li>
           );
         })}
@@ -193,7 +200,7 @@ function MotionReelPreview({ content }: { content: Record<string, unknown> }) {
 
 function EmptyContentPreview() {
   return (
-    <div className="rounded-md border border-dashed bg-slate-50 py-10 text-center text-sm text-slate-500">
+    <div className="rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 py-10 text-center text-sm text-slate-500 dark:text-slate-400">
       미리보기 불가 — 콘텐츠 데이터가 비어 있습니다.
     </div>
   );

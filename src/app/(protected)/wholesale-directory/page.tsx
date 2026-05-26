@@ -14,7 +14,7 @@
  * Tailwind 표준 클래스만 사용.
  */
 import Link from 'next/link';
-import { useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import {
   Building2,
   Check,
@@ -35,6 +35,7 @@ import {
 } from '@/hooks/use-wholesale-directory';
 import { canOperate, hasRole } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
+import { safeExternalHref } from '@/lib/url';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/status-views';
@@ -142,15 +143,15 @@ export default function WholesaleDirectoryPage() {
       <div
         role="note"
         aria-label="도매 디렉토리 안내"
-        className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+        className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4"
       >
         <Building2 className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden />
-        <div className="text-sm text-slate-700">
-          <p className="font-semibold">셀러나우 벤치마크 archive (gap-analysis R12)</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
-            전역(workspaceId null) 시드 800+ 도매 사이트 + 워크스페이스 사설 항목 양립. 카테고리
-            부분 매칭 (JSONB hierarchy 임의 위치). OWNER 만 신규 항목 추가 가능 (시드 무결성 보호).
-            검색 → 도매처 확인 → 외부 사이트 진입 → Custom Sourcing Request (별 라우트) 발송.
+        <div className="text-sm text-slate-700 dark:text-slate-200">
+          {/* Z-21 fix (2026-05-26) — dev 메타(R12 + workspaceId null + JSONB) 제거, 운영자 친화. */}
+          <p className="font-semibold">도매 디렉토리 — 800+ 도매처 archive</p>
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
+            시드 800+ 도매 사이트 + 워크스페이스 사설 항목 양립. 카테고리 부분 매칭 지원.
+            OWNER 만 신규 항목 추가 가능. 검색 → 도매처 확인 → 외부 사이트 진입 → 소싱 요청 발송.
           </p>
         </div>
       </div>
@@ -167,9 +168,9 @@ export default function WholesaleDirectoryPage() {
       )}
 
       {/* 필터 영역 */}
-      <div className="grid gap-3 rounded-lg border bg-white p-3 sm:grid-cols-3">
+      <div className="grid gap-3 rounded-lg border bg-white dark:bg-slate-900 p-3 sm:grid-cols-3">
         <div>
-          <label htmlFor="dir-category" className="mb-1 block text-xs font-medium text-slate-600">
+          <label htmlFor="dir-category" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
             카테고리
           </label>
           <div className="relative">
@@ -187,13 +188,13 @@ export default function WholesaleDirectoryPage() {
               }}
               placeholder="예: 펫의류 / 강아지옷"
               maxLength={100}
-              className="w-full rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
 
         <div>
-          <label htmlFor="dir-country" className="mb-1 block text-xs font-medium text-slate-600">
+          <label htmlFor="dir-country" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
             국가
           </label>
           <select
@@ -203,7 +204,7 @@ export default function WholesaleDirectoryPage() {
               setCountry(e.target.value);
               setPage(1);
             }}
-            className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           >
             {COUNTRY_OPTIONS.map((c) => (
               <option key={c.value} value={c.value}>
@@ -214,7 +215,7 @@ export default function WholesaleDirectoryPage() {
         </div>
 
         <div className="flex items-end">
-          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+          <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
             <input
               type="checkbox"
               checked={verifiedOnly}
@@ -222,7 +223,7 @@ export default function WholesaleDirectoryPage() {
                 setVerifiedOnly(e.target.checked);
                 setPage(1);
               }}
-              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
             />
             검증 완료만
           </label>
@@ -244,7 +245,7 @@ export default function WholesaleDirectoryPage() {
         />
       ) : (
         <>
-          <p className="text-xs text-slate-500" aria-live="polite">
+          <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
             전체 {listQuery.data.total.toLocaleString('ko-KR')}건 표시
           </p>
           <div
@@ -293,10 +294,10 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
   return (
     <article
       role="listitem"
-      className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm transition-colors hover:border-primary/40"
+      className="flex flex-col gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm transition-colors hover:border-primary/40"
     >
       <div className="flex items-start justify-between gap-2">
-        <h3 className="break-words text-sm font-semibold text-slate-800">{entry.name}</h3>
+        <h3 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">{entry.name}</h3>
         {isVerified ? (
           <span
             className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
@@ -306,14 +307,14 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
             검증
           </span>
         ) : (
-          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
             미검증
           </span>
         )}
       </div>
 
-      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600">
-        <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 px-2 py-0.5">
+      <div className="flex flex-wrap items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
+        <span className="inline-flex items-center gap-1 rounded-md bg-slate-50 dark:bg-slate-800 px-2 py-0.5">
           <Globe className="h-3 w-3" aria-hidden />
           {countryLabel}
         </span>
@@ -333,14 +334,14 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
           {categoryFlat.slice(0, 3).map((c, i) => (
             <span
               key={`${entry.id}-cat-${i}`}
-              className="rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] text-slate-600"
+              className="rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 px-2 py-0.5 text-[10px] text-slate-600 dark:text-slate-300"
             >
               {c}
             </span>
           ))}
           {categoryFlat.length > 3 && (
             <span
-              className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
+              className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400"
               title={categoryFlat.slice(3).join(' · ')}
             >
               +{categoryFlat.length - 3}
@@ -350,27 +351,37 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
       )}
 
       {entry.phone && (
-        <p className="inline-flex items-center gap-1 text-[11px] text-slate-500">
+        <p className="inline-flex items-center gap-1 text-[11px] text-slate-500 dark:text-slate-400">
           <Phone className="h-3 w-3" aria-hidden />
           {entry.phone}
         </p>
       )}
 
+      {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드 (wholesale entry website 는 운영자 수동 입력 영역 = 가장 위험). */}
       <div className="mt-auto flex items-center justify-between border-t pt-3">
-        <p className="break-all text-[10px] text-slate-400" title={entry.website}>
+        <p className="break-all text-[10px] text-slate-500 dark:text-slate-400" title={entry.website}>
           {entry.website.replace(/^https?:\/\//, '').slice(0, 30)}
           {entry.website.length > 38 ? '…' : ''}
         </p>
-        <a
-          href={entry.website}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-          aria-label={`${entry.name} 사이트 새 탭으로 열기`}
-        >
-          방문
-          <ExternalLink className="h-3 w-3" aria-hidden />
-        </a>
+        {(() => {
+          const safe = safeExternalHref(entry.website);
+          return safe ? (
+            <a
+              href={safe}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              aria-label={`${entry.name} 사이트 새 탭으로 열기`}
+            >
+              방문
+              <ExternalLink className="h-3 w-3" aria-hidden />
+            </a>
+          ) : (
+            <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-400" title="유효하지 않은 URL">
+              URL 무효
+            </span>
+          );
+        })()}
       </div>
     </article>
   );
@@ -394,6 +405,22 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
   const [formError, setFormError] = useState<string | null>(null);
 
   const create = useCreateWholesaleDirectory();
+
+  // Z-18 fix (2026-05-26) — D-Z-CIG-038 ESC 키 닫기 (다른 modal 패턴 정합).
+  //   wholesale-directory CreateModal 만 ESC 핸들러 부재 → WCAG 2.1 AA 미달.
+  //   fix: keydown listener + body scroll lock + cleanup.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !create.isPending) onClose();
+    };
+    document.addEventListener('keydown', onKey);
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [onClose, create.isPending]);
 
   const onAddCategory = () => {
     const trimmed = categoryInput.trim();
@@ -463,10 +490,10 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
       aria-labelledby="dir-create-title"
       className="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-slate-900/50 p-4"
     >
-      <div className="my-8 w-full max-w-xl rounded-lg bg-white shadow-xl">
+      <div className="my-8 w-full max-w-xl rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         <form onSubmit={onSubmit}>
           <header className="flex items-center justify-between border-b px-5 py-3">
-            <h2 id="dir-create-title" className="text-base font-semibold text-slate-800">
+            <h2 id="dir-create-title" className="text-base font-semibold text-slate-800 dark:text-slate-100">
               신규 도매처 추가
             </h2>
             <button
@@ -474,7 +501,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
               onClick={onClose}
               disabled={create.isPending}
               aria-label="닫기"
-              className="rounded-md p-1 text-slate-500 hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               <X className="h-4 w-4" aria-hidden />
             </button>
@@ -483,7 +510,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
           <div className="space-y-4 px-5 py-4">
             {/* name */}
             <div>
-              <label htmlFor="dir-name" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="dir-name" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                 도매처 이름 <span className="text-red-600">*</span>
               </label>
               <input
@@ -494,7 +521,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                 placeholder="예: 도매매 / 1688.com"
                 maxLength={200}
                 required
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -503,7 +530,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
               <div>
                 <label
                   htmlFor="dir-country-code"
-                  className="mb-1 block text-xs font-medium text-slate-600"
+                  className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
                 >
                   국가 코드 <span className="text-red-600">*</span>
                 </label>
@@ -511,7 +538,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                   id="dir-country-code"
                   value={countryCode}
                   onChange={(e) => setCountryCode(e.target.value)}
-                  className="w-full rounded-md border border-slate-200 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 >
                   {COUNTRY_OPTIONS.filter((c) => c.value !== '').map((c) => (
                     <option key={c.value} value={c.value}>
@@ -522,7 +549,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
               </div>
 
               <div>
-                <label htmlFor="dir-phone" className="mb-1 block text-xs font-medium text-slate-600">
+                <label htmlFor="dir-phone" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                   전화번호 <span className="text-[10px] text-slate-400">(선택)</span>
                 </label>
                 <input
@@ -532,14 +559,14 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                   onChange={(e) => setPhone(e.target.value)}
                   placeholder="예: 02-1234-5678"
                   maxLength={200}
-                  className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
               </div>
             </div>
 
             {/* website */}
             <div>
-              <label htmlFor="dir-website" className="mb-1 block text-xs font-medium text-slate-600">
+              <label htmlFor="dir-website" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
                 웹사이트 URL <span className="text-red-600">*</span>
               </label>
               <input
@@ -550,7 +577,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                 placeholder="https://domeggook.com"
                 maxLength={500}
                 required
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
 
@@ -558,7 +585,7 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
             <div>
               <label
                 htmlFor="dir-category-input"
-                className="mb-1 block text-xs font-medium text-slate-600"
+                className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 카테고리 hierarchy
                 <span className="ml-1 text-[10px] text-slate-400">
@@ -579,13 +606,13 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
                   }}
                   placeholder="펫의류 > 강아지옷"
                   maxLength={500}
-                  className="min-w-0 flex-1 rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                  className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
                 />
                 <button
                   type="button"
                   onClick={onAddCategory}
                   disabled={categoryInput.trim().length === 0 || categoryPath.length >= 10}
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   <Plus className="h-3 w-3" aria-hidden />
                   추가
@@ -614,12 +641,12 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
             </div>
 
             {/* verified */}
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-3 py-2 text-sm text-slate-700 hover:bg-slate-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
               <input
                 type="checkbox"
                 checked={verified}
                 onChange={(e) => setVerified(e.target.checked)}
-                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
               />
               즉시 검증 완료 표기 (OWNER 책임)
             </label>
@@ -637,12 +664,12 @@ function CreateModal({ onClose, onSuccess }: CreateModalProps) {
             )}
           </div>
 
-          <footer className="flex items-center justify-end gap-2 border-t bg-slate-50 px-5 py-3">
+          <footer className="flex items-center justify-end gap-2 border-t bg-slate-50 dark:bg-slate-800 px-5 py-3">
             <button
               type="button"
               onClick={onClose}
               disabled={create.isPending}
-              className="rounded-md border border-slate-200 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-100 disabled:opacity-50"
+              className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-50"
             >
               취소
             </button>

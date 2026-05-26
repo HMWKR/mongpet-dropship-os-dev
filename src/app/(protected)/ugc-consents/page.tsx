@@ -72,9 +72,9 @@ export default function UgcConsentsPage() {
         </p>
       </div>
 
-      <fieldset className="flex flex-wrap items-center gap-2 rounded-lg border bg-white p-3">
+      <fieldset className="flex flex-wrap items-center gap-2 rounded-lg border bg-white dark:bg-slate-900 p-3">
         <legend className="sr-only">유효 상태 필터</legend>
-        <span className="text-xs font-medium text-slate-500" aria-hidden>유효 상태:</span>
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400" aria-hidden>유효 상태:</span>
         {(['all', 'valid', 'expired'] as ValidFilter[]).map((f) => {
           const label = f === 'all' ? '전체' : f === 'valid' ? '유효' : '만료';
           const selected = filter === f;
@@ -90,7 +90,7 @@ export default function UgcConsentsPage() {
               className={`rounded-md border px-3 py-1 text-xs transition-colors ${
                 selected
                   ? 'border-primary bg-indigo-50 font-medium text-primary'
-                  : 'border-slate-200 text-slate-600 hover:bg-slate-50'
+                  : 'border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {label}
@@ -114,10 +114,10 @@ export default function UgcConsentsPage() {
         <EmptyView label="등록된 동의 기록이 없습니다." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-white">
+          <div className="overflow-x-auto rounded-lg border bg-white dark:bg-slate-900">
             <table className="w-full text-sm">
               <caption className="sr-only">UGC 동의 목록</caption>
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-3 py-2 text-left">자산 식별자</th>
                   <th scope="col" className="px-3 py-2 text-left">유효 상태</th>
@@ -133,8 +133,8 @@ export default function UgcConsentsPage() {
                 {consents.data.items.map((c) => {
                   const valid = isConsentValid(c);
                   return (
-                    <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50">
-                      <td className="px-3 py-2 font-mono text-xs text-slate-700">
+                    <tr key={c.id} className="border-t border-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800">
+                      <td className="px-3 py-2 font-mono text-xs text-slate-700 dark:text-slate-200">
                         {c.assetRef ?? '—'}
                       </td>
                       <td className="px-3 py-2">
@@ -148,13 +148,13 @@ export default function UgcConsentsPage() {
                           {valid ? '유효' : '만료'}
                         </span>
                       </td>
-                      <td className="px-3 py-2 text-[11px] text-slate-500">
+                      <td className="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
                         {new Date(c.grantedAt).toLocaleString('ko-KR')}
                       </td>
-                      <td className="px-3 py-2 text-[11px] text-slate-500">
+                      <td className="px-3 py-2 text-[11px] text-slate-500 dark:text-slate-400">
                         {c.expiresAt ? new Date(c.expiresAt).toLocaleString('ko-KR') : '무기한'}
                       </td>
-                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                      <td className="px-3 py-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                         {Object.keys(c.consent ?? {}).length === 0
                           ? '—'
                           : `${Object.keys(c.consent).length}개 키`}
@@ -177,8 +177,8 @@ export default function UgcConsentsPage() {
                               <button
                                 type="button"
                                 onClick={() => setMode({ kind: 'edit', consent: c })}
-                                aria-label="수정"
-                                className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                                aria-label={`UGC 동의 ${c.id.slice(0, 8)} 수정`}
+                                className="rounded p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
                               >
                                 <Pencil className="h-4 w-4" aria-hidden />
                               </button>
@@ -187,7 +187,7 @@ export default function UgcConsentsPage() {
                               <button
                                 type="button"
                                 onClick={() => setConfirmDeleteId(c.id)}
-                                aria-label="삭제"
+                                aria-label={`UGC 동의 ${c.id.slice(0, 8)} 삭제`}
                                 title="삭제 (OWNER/ADMIN)"
                                 className="rounded p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                               >
@@ -295,7 +295,7 @@ function ConsentForm({
       className="space-y-3 rounded-lg border border-primary/40 bg-indigo-50/30 p-4"
     >
       <div className="flex flex-col gap-1">
-        <label htmlFor="uc-asset-ref" className="text-xs font-medium text-slate-600">
+        <label htmlFor="uc-asset-ref" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           자산 식별자 (선택)
         </label>
         <input
@@ -305,11 +305,11 @@ function ConsentForm({
           onChange={(e) => setAssetRef(e.target.value)}
           placeholder="광고 자산 ID 또는 외부 URL"
           maxLength={200}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
         />
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="uc-consent" className="text-xs font-medium text-slate-600">
+        <label htmlFor="uc-consent" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           동의 메타 (JSON 객체) — 컨벤션: {'{'} source, scope, contact, signature, ... {'}'}
         </label>
         <textarea
@@ -317,13 +317,13 @@ function ConsentForm({
           value={consentText}
           onChange={(e) => setConsentText(e.target.value)}
           rows={6}
-          className="rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
           placeholder='{"source": "고객 직접 제공", "scope": ["광고", "콘텐츠"], "contact": "...", "signature": "..."}'
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor="uc-expires" className="text-xs font-medium text-slate-600">
+          <label htmlFor="uc-expires" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             만료일시 (선택)
           </label>
           <input
@@ -332,11 +332,11 @@ function ConsentForm({
             value={expiresLocal}
             disabled={noExpiry}
             onChange={(e) => setExpiresLocal(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-slate-100"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none disabled:bg-slate-100 dark:bg-slate-700"
           />
         </div>
         <div className="flex items-end">
-          <label className="flex items-center gap-2 text-sm text-slate-700">
+          <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
             <input
               type="checkbox"
               checked={noExpiry}
@@ -344,7 +344,7 @@ function ConsentForm({
                 setNoExpiry(e.target.checked);
                 if (e.target.checked) setExpiresLocal('');
               }}
-              className="h-4 w-4 rounded border-slate-300"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600"
             />
             무기한 (만료 없음)
           </label>
@@ -371,7 +371,7 @@ function ConsentForm({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
@@ -389,11 +389,11 @@ function RevokeConfirm({ id, onClose }: { id: string; onClose: () => void }) {
       aria-labelledby="uc-revoke-heading"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 id="uc-revoke-heading" className="text-base font-semibold text-slate-800">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl">
+        <h3 id="uc-revoke-heading" className="text-base font-semibold text-slate-800 dark:text-slate-100">
           동의 만료 (취소)
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           만료일을 현재 시각으로 설정하여 즉시 무효 처리합니다. 기록은 법적 증빙을 위해 그대로
           보존되며, 다음 광고 게시 검증 시 자동으로 차단됩니다.
         </p>
@@ -407,7 +407,7 @@ function RevokeConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={update.isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>
@@ -438,11 +438,11 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
       aria-labelledby="uc-del-heading"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 id="uc-del-heading" className="text-base font-semibold text-slate-800">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl">
+        <h3 id="uc-del-heading" className="text-base font-semibold text-slate-800 dark:text-slate-100">
           동의 기록 삭제
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           <strong className="text-red-700">주의:</strong> 동의 기록은 권리 보유의 법적 증빙입니다.
           삭제 시 추후 권리 분쟁이 발생해도 이 동의를 근거로 방어할 수 없습니다. 일반적으로는
           &quot;만료(취소)&quot; 처리를 권장합니다.
@@ -457,7 +457,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>

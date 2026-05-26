@@ -88,9 +88,9 @@ export default function SourcingPage() {
         <EmptyView label="아직 소싱 실행이 없습니다." />
       ) : (
         <>
-          <div className="overflow-hidden rounded-lg border bg-white">
+          <div className="overflow-hidden rounded-lg border bg-white dark:bg-slate-900">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-left text-xs text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-4 py-2 font-medium">키워드</th>
                   <th scope="col" className="px-4 py-2 font-medium">상태</th>
@@ -106,7 +106,7 @@ export default function SourcingPage() {
                   const isConfirming = confirmingId === run.id;
                   const isPendingThisRow = del.isPending && confirmingId === run.id;
                   return (
-                    <tr key={run.id} className="hover:bg-slate-50 align-top">
+                    <tr key={run.id} className="hover:bg-slate-50 dark:hover:bg-slate-800 align-top">
                       <td className="px-4 py-3">
                         {run.searchIntent?.keyword ?? '(키워드 없음)'}
                       </td>
@@ -114,7 +114,7 @@ export default function SourcingPage() {
                         <StatusBadge status={run.status} />
                       </td>
                       <td className="px-4 py-3 tabular-nums">{run.totalCandidates}</td>
-                      <td className="px-4 py-3 text-slate-500">
+                      <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
                         {new Date(run.createdAt).toLocaleString('ko-KR')}
                       </td>
                       <td className="px-4 py-3 text-right">
@@ -170,7 +170,7 @@ export default function SourcingPage() {
                                   del.reset();
                                 }}
                                 disabled={isPendingThisRow}
-                                className="rounded-md border px-2.5 py-1 text-xs text-slate-600 hover:bg-white disabled:opacity-60"
+                                className="rounded-md border px-2.5 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-white dark:hover:bg-slate-900 disabled:opacity-60"
                               >
                                 취소
                               </button>

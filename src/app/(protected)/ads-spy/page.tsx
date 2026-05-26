@@ -48,6 +48,8 @@ import {
 } from '@/hooks/use-ads-spy';
 import { canApproveCreative, canOperate } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
+import { safeExternalHref, safeImageSrc } from '@/lib/url';
+import Image from 'next/image';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/status-views';
@@ -116,7 +118,7 @@ const VELOCITY_META: Record<
   },
   stable: {
     label: '보합',
-    tone: 'bg-slate-50 text-slate-700 border border-slate-200',
+    tone: 'bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
     Icon: ArrowRight,
   },
   falling: {
@@ -304,7 +306,7 @@ export default function AdsSpyPage() {
       <div
         role="tablist"
         aria-label="Ads Spy 모드"
-        className="inline-flex items-center gap-1 rounded-lg border bg-white p-1"
+        className="inline-flex items-center gap-1 rounded-lg border bg-white dark:bg-slate-900 p-1"
       >
         <button
           type="button"
@@ -314,7 +316,7 @@ export default function AdsSpyPage() {
           className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             !handPickedMode
               ? 'bg-primary text-white'
-              : 'text-slate-600 hover:bg-slate-50'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <Radar className="h-4 w-4" aria-hidden />
@@ -328,7 +330,7 @@ export default function AdsSpyPage() {
           className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-sm font-medium transition-colors ${
             handPickedMode
               ? 'bg-amber-500 text-white'
-              : 'text-slate-600 hover:bg-slate-50'
+              : 'text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
           }`}
         >
           <Star className={`h-4 w-4 ${handPickedMode ? 'fill-current' : ''}`} aria-hidden />
@@ -367,12 +369,12 @@ export default function AdsSpyPage() {
       <div
         role="note"
         aria-label="Ads Spy 안내"
-        className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+        className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4"
       >
         <TrendingUp className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden />
-        <div className="text-sm text-slate-700">
+        <div className="text-sm text-slate-700 dark:text-slate-200">
           <p className="font-semibold">광고 spy + AI Success Score</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             외부 광고를 자체 큐에 영속하여 영감을 매핑합니다. AI 점수는 velocity 30 + engagement
             25 + activeDays 20 + categoryFit 15 + newEntry 10 (총 100) 으로 산정됩니다. 현 단계는
             mock 어댑터 — 실 Dropispy/Minea/Ecomhunt 어댑터는 별 PR 의제.
@@ -446,10 +448,10 @@ export default function AdsSpyPage() {
       )}
 
       {/* 필터 영역 */}
-      <div className="space-y-3 rounded-lg border bg-white p-3">
+      <div className="space-y-3 rounded-lg border bg-white dark:bg-slate-900 p-3">
         {/* 채널 칩 */}
         <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="채널 필터">
-          <span className="text-xs font-medium text-slate-500">채널</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">채널</span>
           <button
             type="button"
             onClick={() => {
@@ -460,7 +462,7 @@ export default function AdsSpyPage() {
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               source === ''
                 ? 'bg-primary text-white'
-                : 'border bg-white text-slate-600 hover:bg-slate-50'
+                : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             전체
@@ -477,7 +479,7 @@ export default function AdsSpyPage() {
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 source === ch.value
                   ? 'bg-primary text-white'
-                  : 'border bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {ch.label}
@@ -490,7 +492,7 @@ export default function AdsSpyPage() {
           <div>
             <label
               htmlFor="ads-spy-keyword"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               키워드
             </label>
@@ -508,14 +510,14 @@ export default function AdsSpyPage() {
                   setPage(1);
                 }}
                 placeholder="광고주 / 카피"
-                className="w-full rounded-md border border-slate-200 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-1.5 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
           </div>
 
           {/* newOnly 체크박스 */}
           <div className="flex items-end">
-            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50">
+            <label className="inline-flex cursor-pointer items-center gap-2 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800">
               <input
                 type="checkbox"
                 checked={newOnly}
@@ -523,7 +525,7 @@ export default function AdsSpyPage() {
                   setNewOnly(e.target.checked);
                   setPage(1);
                 }}
-                className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
               />
               최근 7일 신규만
             </label>
@@ -533,10 +535,10 @@ export default function AdsSpyPage() {
           <div>
             <label
               htmlFor="ads-spy-min-days"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               최소 활성 기간:{' '}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
                 {MIN_ACTIVE_OPTIONS.find((o) => o.value === minDaysActive)?.label ?? '전체'}
               </span>
             </label>
@@ -547,7 +549,7 @@ export default function AdsSpyPage() {
                 setMinDaysActive(Number(e.target.value));
                 setPage(1);
               }}
-              className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {MIN_ACTIVE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -561,10 +563,10 @@ export default function AdsSpyPage() {
           <div>
             <label
               htmlFor="ads-spy-min-score"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               최소 AI Score:{' '}
-              <span className="font-semibold text-slate-800">
+              <span className="font-semibold text-slate-800 dark:text-slate-100">
                 {MIN_AI_SCORE_OPTIONS.find((o) => o.value === minAiScore)?.label ?? '전체'}
               </span>
             </label>
@@ -575,7 +577,7 @@ export default function AdsSpyPage() {
                 setMinAiScore(Number(e.target.value));
                 // BE 미지원 — 페이지 유지 (현 페이지 내 클라이언트 필터)
               }}
-              className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {MIN_AI_SCORE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -594,7 +596,7 @@ export default function AdsSpyPage() {
           <div>
             <label
               htmlFor="ads-spy-sort"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               정렬
             </label>
@@ -602,7 +604,7 @@ export default function AdsSpyPage() {
               id="ads-spy-sort"
               value={sortBy}
               onChange={(e) => setSortBy(e.target.value as SortBy)}
-              className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {SORT_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -636,7 +638,7 @@ export default function AdsSpyPage() {
         <EmptyView label="현재 필터에 매칭되는 광고가 없습니다." />
       ) : (
         <>
-          <p className="text-xs text-slate-500" aria-live="polite">
+          <p className="text-xs text-slate-500 dark:text-slate-400" aria-live="polite">
             전체 {listQuery.data.total.toLocaleString('ko-KR')}건 · 표시{' '}
             {filteredItems.length.toLocaleString('ko-KR')}건
           </p>
@@ -682,7 +684,7 @@ interface AdCardProps {
 const CHANNEL_BADGE_TONE: Record<AdChannel, string> = {
   FACEBOOK: 'bg-blue-50 text-blue-700 border border-blue-200',
   INSTAGRAM: 'bg-pink-50 text-pink-700 border border-pink-200',
-  THREADS: 'bg-slate-100 text-slate-700 border border-slate-300',
+  THREADS: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600',
   TIKTOK: 'bg-slate-900 text-white border border-slate-900',
   PINTEREST: 'bg-red-50 text-red-700 border border-red-200',
 };
@@ -693,7 +695,7 @@ function AdCard({ ad, onInspire }: AdCardProps) {
   return (
     <article
       role="listitem"
-      className="flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm transition-colors hover:border-primary/40"
+      className="flex flex-col overflow-hidden rounded-lg border bg-white dark:bg-slate-900 shadow-sm transition-colors hover:border-primary/40"
     >
       {/* 이미지 + 채널 배지 */}
       <div className="relative">
@@ -719,8 +721,8 @@ function AdCard({ ad, onInspire }: AdCardProps) {
       {/* 본문 */}
       <div className="flex flex-1 flex-col gap-3 p-4">
         <div>
-          <p className="text-sm font-semibold text-slate-800">{advertiserName}</p>
-          <p className="mt-1 line-clamp-3 break-words text-xs leading-relaxed text-slate-600">
+          <p className="text-sm font-semibold text-slate-800 dark:text-slate-100">{advertiserName}</p>
+          <p className="mt-1 line-clamp-3 break-words text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             {payload.copy}
           </p>
         </div>
@@ -751,19 +753,32 @@ function AdCard({ ad, onInspire }: AdCardProps) {
 
         {/* 액션 */}
         <div className="mt-auto flex flex-wrap items-center gap-2 border-t pt-3">
-          <a
-            href={payload.landingUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-          >
-            랜딩 보기
-            <ExternalLink className="h-3 w-3" aria-hidden />
-          </a>
+          {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드 (javascript:/data: 차단). */}
+          {(() => {
+            const safe = safeExternalHref(payload.landingUrl);
+            return safe ? (
+              <a
+                href={safe}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+              >
+                랜딩 보기
+                <ExternalLink className="h-3 w-3" aria-hidden />
+              </a>
+            ) : (
+              <span
+                className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-400 cursor-not-allowed"
+                title="유효하지 않은 URL"
+              >
+                랜딩 (URL 무효)
+              </span>
+            );
+          })()}
           {/* R24-1 NEW-11 — 광고 상세 (Engagement Velocity 시계열 + 영감 매핑) */}
           <Link
             href={`/ads-spy/${ad.id}`}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             aria-label={`${advertiserName} 광고 상세 페이지 (Engagement Velocity 시계열)`}
           >
             상세
@@ -793,11 +808,11 @@ function Metric({
   tone?: 'positive';
 }) {
   return (
-    <div className="rounded-md bg-slate-50 px-2 py-1.5">
-      <dt className="text-[10px] uppercase text-slate-500">{label}</dt>
+    <div className="rounded-md bg-slate-50 dark:bg-slate-800 px-2 py-1.5">
+      <dt className="text-[10px] uppercase text-slate-500 dark:text-slate-400">{label}</dt>
       <dd
         className={`tabular-nums text-xs font-semibold ${
-          tone === 'positive' ? 'text-emerald-700' : 'text-slate-800'
+          tone === 'positive' ? 'text-emerald-700' : 'text-slate-800 dark:text-slate-100'
         }`}
       >
         {value}
@@ -825,7 +840,7 @@ function VelocityChip({ score }: { score: number }) {
     >
       <Icon className="h-3 w-3" aria-hidden />
       Velocity {meta.label}
-      <span className="tabular-nums text-slate-500">· {score.toFixed(2)}</span>
+      <span className="tabular-nums text-slate-500 dark:text-slate-400">· {score.toFixed(2)}</span>
     </span>
   );
 }
@@ -836,10 +851,11 @@ function VelocityChip({ score }: { score: number }) {
  */
 function AdThumbnail({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex aspect-video w-full items-center justify-center bg-slate-100 text-slate-400"
+        className="flex aspect-video w-full items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (불러오기 실패)`}
       >
@@ -848,13 +864,16 @@ function AdThumbnail({ src, alt }: { src: string; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-video w-full bg-slate-50 object-cover"
-    />
+    <div className="relative aspect-video w-full bg-slate-50 dark:bg-slate-800">
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 100vw, 33vw"
+        className="object-cover"
+      />
+    </div>
   );
 }

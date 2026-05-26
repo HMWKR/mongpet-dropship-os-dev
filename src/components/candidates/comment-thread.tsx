@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * CommentThread — 후보 상세 페이지 댓글 스레드 UI (R18-2 P2-16, 김하은).
@@ -70,11 +70,11 @@ export function CommentThread({ candidateId }: Props) {
   const items = commentsQuery.data?.items ?? [];
 
   return (
-    <section className="rounded-lg border bg-white p-5" aria-label="후보 댓글 스레드">
+    <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="후보 댓글 스레드">
       <div className="mb-4 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-700 flex items-center gap-1.5">
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200 flex items-center gap-1.5">
           <MessageSquare className="h-4 w-4 text-indigo-600" aria-hidden />
-          댓글 {items.length > 0 && <span className="text-xs text-slate-500">({items.length})</span>}
+          댓글 {items.length > 0 && <span className="text-xs text-slate-500 dark:text-slate-400">({items.length})</span>}
         </h3>
         {commentsQuery.isLoading && (
           <Loader2 className="h-3 w-3 animate-spin text-slate-400" aria-hidden />
@@ -95,11 +95,11 @@ export function CommentThread({ candidateId }: Props) {
             rows={3}
             maxLength={MAX_COMMENT_BODY}
             disabled={createMutation.isPending}
-            className="w-full rounded-md border border-slate-300 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-600 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             aria-describedby="comment-input-help"
           />
           <div className="flex items-center justify-between gap-2">
-            <p id="comment-input-help" className="text-[11px] text-slate-500">
+            <p id="comment-input-help" className="text-[11px] text-slate-500 dark:text-slate-400">
               <span
                 className={
                   draft.length > MAX_COMMENT_BODY * 0.9 ? 'text-amber-600' : ''
@@ -139,7 +139,7 @@ export function CommentThread({ candidateId }: Props) {
 
       {/* 댓글 목록 */}
       {commentsQuery.isLoading ? (
-        <p className="text-sm text-slate-500" role="status" aria-live="polite">
+        <p className="text-sm text-slate-500 dark:text-slate-400" role="status" aria-live="polite">
           댓글 불러오는 중…
         </p>
       ) : commentsQuery.isError ? (
@@ -150,7 +150,7 @@ export function CommentThread({ candidateId }: Props) {
           {toErrorMessage(commentsQuery.error)}
         </p>
       ) : items.length === 0 ? (
-        <p className="text-sm text-slate-500">
+        <p className="text-sm text-slate-500 dark:text-slate-400">
           아직 댓글이 없습니다. {canWrite && '첫 댓글을 작성해보세요.'}
         </p>
       ) : (
@@ -226,12 +226,12 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
   return (
     <li
       className={`rounded-md border p-3 ${
-        isDeleted ? 'border-slate-200 bg-slate-50' : 'border-slate-200 bg-white'
+        isDeleted ? 'border-slate-200 dark:border-slate-700 bg-slate-50' : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900'
       }`}
     >
-      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500">
+      <div className="mb-1.5 flex items-center justify-between gap-2 text-[11px] text-slate-500 dark:text-slate-400">
         <span>
-          <span className="font-medium text-slate-700">
+          <span className="font-medium text-slate-700 dark:text-slate-200">
             {/* userId 그대로 표시 — 향후 user.name include 도래 시 갱신 의제 */}
             User {comment.userId.slice(0, 8)}
           </span>
@@ -254,7 +254,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setEditing(true)}
               aria-label="댓글 수정"
-              className="rounded p-1 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+              className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
             >
               <Pencil className="h-3 w-3" aria-hidden />
             </button>
@@ -262,7 +262,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setConfirmingDelete(true)}
               aria-label="댓글 삭제"
-              className="rounded p-1 text-slate-500 hover:bg-red-50 hover:text-red-600"
+              className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-red-50 hover:text-red-600"
             >
               <Trash2 className="h-3 w-3" aria-hidden />
             </button>
@@ -279,7 +279,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
             rows={3}
             maxLength={MAX_COMMENT_BODY}
             disabled={updateMutation.isPending}
-            className="w-full rounded-md border border-slate-300 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             aria-label="댓글 수정 본문"
           />
           <div className="flex items-center gap-2">
@@ -299,7 +299,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={handleEditCancel}
               disabled={updateMutation.isPending}
-              className="rounded-md border bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               취소
             </button>
@@ -319,7 +319,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
       ) : (
         <p
           className={`whitespace-pre-wrap text-sm ${
-            isDeleted ? 'italic text-slate-400' : 'text-slate-700'
+            isDeleted ? 'italic text-slate-400' : 'text-slate-700 dark:text-slate-200'
           }`}
         >
           {comment.body}
@@ -352,7 +352,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
               type="button"
               onClick={() => setConfirmingDelete(false)}
               disabled={deleteMutation.isPending}
-              className="rounded-md border bg-white px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+              className="rounded-md border bg-white dark:bg-slate-900 px-2.5 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
             >
               <X className="inline h-2.5 w-2.5" aria-hidden /> 취소
             </button>

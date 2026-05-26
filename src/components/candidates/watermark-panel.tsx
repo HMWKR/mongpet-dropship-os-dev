@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Watermark Panel — R19-4 (김하은, 이준혁 R18-4 BE 후속).
@@ -39,8 +39,8 @@ export function WatermarkPanel({ candidateId, activeImageUrl, canApprove }: Prop
 
   if (listQuery.isLoading) {
     return (
-      <section className="rounded-lg border bg-white p-4">
-        <div className="flex items-center gap-2 text-xs text-slate-500">
+      <section className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+        <div className="flex items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
           <Loader2 className="h-3 w-3 animate-spin" aria-hidden />
           워터마크 감지 결과 조회 중…
         </div>
@@ -50,8 +50,8 @@ export function WatermarkPanel({ candidateId, activeImageUrl, canApprove }: Prop
 
   if (listQuery.isError) {
     return (
-      <section className="rounded-lg border border-slate-200 bg-slate-50 p-4">
-        <p className="text-xs text-slate-500">
+      <section className="rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4">
+        <p className="text-xs text-slate-500 dark:text-slate-400">
           워터마크 감지 결과를 불러오지 못했습니다 — BE 라우트 미도래 가능. (R18-4 이준혁 후속)
         </p>
       </section>
@@ -85,17 +85,17 @@ export function WatermarkPanel({ candidateId, activeImageUrl, canApprove }: Prop
 
   return (
     <section
-      className="rounded-lg border bg-white p-4"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-4"
       aria-label="워터마크 감지 결과"
     >
       <header className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-700">워터마크 감지</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">워터마크 감지</h3>
         {canApprove && activeImageUrl && (
           <button
             type="button"
             onClick={onRecheck}
             disabled={detect.isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="현재 이미지 워터마크 재검사"
           >
             {detect.isPending ? (
@@ -154,7 +154,7 @@ export function WatermarkPanel({ candidateId, activeImageUrl, canApprove }: Prop
         <p
           role="status"
           aria-live="polite"
-          className="mt-2 rounded-md bg-slate-100 px-2 py-1 text-[11px] text-slate-700"
+          className="mt-2 rounded-md bg-slate-100 dark:bg-slate-700 px-2 py-1 text-[11px] text-slate-700 dark:text-slate-200"
         >
           {toast}
         </p>
@@ -217,7 +217,7 @@ function Metric({
   const toneClass =
     tone === 'danger'
       ? 'border-red-200 bg-red-50 text-red-700'
-      : 'border-slate-200 bg-slate-50 text-slate-700';
+      : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-700 dark:text-slate-200';
   return (
     <div className={`rounded-md border px-2 py-1.5 ${toneClass}`}>
       <dt className="text-[10px] uppercase tracking-wide">{label}</dt>
@@ -234,12 +234,12 @@ function ActiveImageResult({ result }: { result: WatermarkDetectionResult }) {
       ? 'text-emerald-700'
       : confidencePercent >= 30
         ? 'text-amber-700'
-        : 'text-slate-500';
+        : 'text-slate-500 dark:text-slate-400';
 
   return (
-    <div className="mt-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+    <div className="mt-3 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-medium text-slate-700">현재 이미지 결과</p>
+        <p className="text-xs font-medium text-slate-700 dark:text-slate-200">현재 이미지 결과</p>
         <span
           className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-semibold ${
             result.hasWatermark
@@ -262,13 +262,13 @@ function ActiveImageResult({ result }: { result: WatermarkDetectionResult }) {
       </div>
 
       <dl className="mt-2 grid grid-cols-2 gap-2 text-[11px]">
-        <div className="rounded bg-white px-2 py-1">
-          <dt className="text-slate-500">신뢰도</dt>
+        <div className="rounded bg-white dark:bg-slate-900 px-2 py-1">
+          <dt className="text-slate-500 dark:text-slate-400">신뢰도</dt>
           <dd className={`font-semibold ${confidenceTone}`}>{confidencePercent}%</dd>
         </div>
-        <div className="rounded bg-white px-2 py-1">
-          <dt className="text-slate-500">모델</dt>
-          <dd className="break-words font-mono text-slate-700">{result.model}</dd>
+        <div className="rounded bg-white dark:bg-slate-900 px-2 py-1">
+          <dt className="text-slate-500 dark:text-slate-400">모델</dt>
+          <dd className="break-words font-mono text-slate-700 dark:text-slate-200">{result.model}</dd>
         </div>
       </dl>
 
@@ -287,7 +287,7 @@ function RegionList({ regions }: { regions: WatermarkDetectionRegion[] }) {
 
   return (
     <div className="mt-2 border-t pt-2">
-      <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500">
+      <p className="mb-1 text-[10px] uppercase tracking-wide text-slate-500 dark:text-slate-400">
         감지 영역 {regions.length}건
       </p>
       <ul className="space-y-1">
@@ -306,10 +306,10 @@ function RegionList({ regions }: { regions: WatermarkDetectionRegion[] }) {
                 }`}
                 aria-hidden
               />
-              <span className="text-slate-700">{labelForType(region.type)}</span>
+              <span className="text-slate-700 dark:text-slate-200">{labelForType(region.type)}</span>
             </span>
             {region.text && (
-              <span className="ml-2 max-w-[140px] truncate text-slate-500" title={region.text}>
+              <span className="ml-2 max-w-[140px] truncate text-slate-500 dark:text-slate-400" title={region.text}>
                 {region.text}
               </span>
             )}

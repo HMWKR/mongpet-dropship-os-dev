@@ -69,7 +69,7 @@ export default function SourcingRequestsPage() {
               신규 요청
             </Link>
           ) : (
-            <span className="text-xs text-slate-500">
+            <span className="text-xs text-slate-500 dark:text-slate-400">
               요청 작성 권한이 없습니다 (뷰어).
             </span>
           )
@@ -78,10 +78,10 @@ export default function SourcingRequestsPage() {
 
       {/* status 필터 칩 */}
       <div
-        className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-3"
+        className="flex flex-wrap items-center gap-2 rounded-lg border bg-white dark:bg-slate-900 px-3 py-3"
         aria-label="상태 필터"
       >
-        <span className="text-xs font-medium text-slate-500">상태</span>
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">상태</span>
         {STATUS_OPTIONS.map((opt) => {
           const active = statusFilter === opt.value;
           return (
@@ -96,7 +96,7 @@ export default function SourcingRequestsPage() {
               className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors ${
                 active
                   ? 'border-primary bg-primary text-white'
-                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {opt.label}
@@ -145,40 +145,40 @@ function RequestCard({ req }: { req: SourcingRequest }) {
   return (
     <Link
       href={`/sourcing-requests/${req.id}`}
-      className="block rounded-lg border bg-white p-4 shadow-sm transition-colors hover:border-primary hover:bg-slate-50"
+      className="block rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm transition-colors hover:border-primary hover:bg-slate-50 dark:hover:bg-slate-800"
       aria-label={`소싱 요청: ${req.title}`}
     >
       <div className="mb-2 flex items-start justify-between gap-2">
-        <h3 className="line-clamp-2 flex-1 text-sm font-semibold text-slate-800">{req.title}</h3>
+        <h3 className="line-clamp-2 flex-1 text-sm font-semibold text-slate-800 dark:text-slate-100">{req.title}</h3>
         <StatusBadge status={req.status} />
       </div>
-      <p className="line-clamp-2 text-xs text-slate-600">{req.description}</p>
+      <p className="line-clamp-2 text-xs text-slate-600 dark:text-slate-300">{req.description}</p>
       <dl className="mt-3 space-y-1 border-t pt-2 text-xs">
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-500">카테고리</dt>
-          <dd className="text-right text-slate-700">{categoryLabel}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">카테고리</dt>
+          <dd className="text-right text-slate-700 dark:text-slate-200">{categoryLabel}</dd>
         </div>
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-500">목표 가격</dt>
-          <dd className="tabular-nums text-slate-700">{priceLabel}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">목표 가격</dt>
+          <dd className="tabular-nums text-slate-700 dark:text-slate-200">{priceLabel}</dd>
         </div>
         {req.targetMoq && (
           <div className="flex justify-between gap-2">
-            <dt className="text-slate-500">MOQ</dt>
-            <dd className="tabular-nums text-slate-700">{req.targetMoq.toLocaleString('ko-KR')}개</dd>
+            <dt className="text-slate-500 dark:text-slate-400">MOQ</dt>
+            <dd className="tabular-nums text-slate-700 dark:text-slate-200">{req.targetMoq.toLocaleString('ko-KR')}개</dd>
           </div>
         )}
         <div className="flex justify-between gap-2">
-          <dt className="text-slate-500">기한</dt>
-          <dd className="text-slate-700">{deadlineLabel}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">기한</dt>
+          <dd className="text-slate-700 dark:text-slate-200">{deadlineLabel}</dd>
         </div>
         <div className="flex justify-between gap-2">
-          <dt className="inline-flex items-center gap-1 text-slate-500">
+          <dt className="inline-flex items-center gap-1 text-slate-500 dark:text-slate-400">
             <FileQuestion className="h-3 w-3" aria-hidden /> 견적
           </dt>
           <dd
             className={`tabular-nums ${
-              quoteCount > 0 ? 'font-semibold text-primary' : 'text-slate-700'
+              quoteCount > 0 ? 'font-semibold text-primary' : 'text-slate-700 dark:text-slate-200'
             }`}
           >
             {quoteCount}건

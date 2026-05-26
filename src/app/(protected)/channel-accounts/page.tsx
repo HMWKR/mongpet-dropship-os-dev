@@ -63,7 +63,7 @@ export default function ChannelAccountsPage() {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
           >
             대시보드로 돌아가기
           </Link>
@@ -92,7 +92,7 @@ export default function ChannelAccountsPage() {
       <div className="flex items-start gap-2 rounded-md border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
         <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" aria-hidden />
         <p>
-          서버 응답의 자격증명 값은 <code className="rounded bg-white px-1 py-0.5">[REDACTED]</code> 로
+          서버 응답의 자격증명 값은 <code className="rounded bg-white dark:bg-slate-900 px-1 py-0.5">[REDACTED]</code> 로
           마스킹됩니다. 평문은 저장 직후 외부로 표시되지 않으며 DB·서버 환경에서만 사용됩니다.
         </p>
       </div>
@@ -114,22 +114,22 @@ export default function ChannelAccountsPage() {
         <>
           <ul className="grid gap-3 sm:grid-cols-2">
             {accounts.data.items.map((a) => (
-              <li key={a.id} className="rounded-lg border bg-white p-4">
+              <li key={a.id} className="rounded-lg border bg-white dark:bg-slate-900 p-4">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <p className="font-medium text-slate-800">{a.name}</p>
-                    <p className="mt-0.5 font-mono text-xs text-slate-500">{a.type}</p>
+                    <p className="font-medium text-slate-800 dark:text-slate-100">{a.name}</p>
+                    <p className="mt-0.5 font-mono text-xs text-slate-500 dark:text-slate-400">{a.type}</p>
                   </div>
                   <span
                     className={`shrink-0 rounded px-1.5 py-0.5 text-[11px] ${
-                      a.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 text-slate-500'
+                      a.isActive ? 'bg-emerald-50 text-emerald-700' : 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400'
                     }`}
                   >
                     {a.isActive ? '활성' : '비활성'}
                   </span>
                 </div>
                 <div className="mt-3">
-                  <p className="text-xs font-medium text-slate-500">자격증명 키 (값 마스킹)</p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">자격증명 키 (값 마스킹)</p>
                   {Object.keys(a.credentials ?? {}).length === 0 ? (
                     <p className="mt-1 text-xs text-slate-400">등록된 키 없음</p>
                   ) : (
@@ -137,7 +137,7 @@ export default function ChannelAccountsPage() {
                       {Object.keys(a.credentials).map((k) => (
                         <li
                           key={k}
-                          className="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600"
+                          className="rounded bg-slate-100 dark:bg-slate-700 px-2 py-0.5 font-mono text-[11px] text-slate-600 dark:text-slate-300"
                         >
                           {k}: [REDACTED]
                         </li>
@@ -153,15 +153,15 @@ export default function ChannelAccountsPage() {
                     <button
                       type="button"
                       onClick={() => setMode({ kind: 'edit', account: a })}
-                      aria-label="수정"
-                      className="rounded p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700"
+                      aria-label={`채널 계정 ${a.name ?? a.id.slice(0, 8)} 수정`}
+                      className="rounded p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
                     >
                       <Pencil className="h-4 w-4" aria-hidden />
                     </button>
                     <button
                       type="button"
                       onClick={() => setConfirmDeleteId(a.id)}
-                      aria-label="삭제"
+                      aria-label={`채널 계정 ${a.name ?? a.id.slice(0, 8)} 삭제`}
                       className="rounded p-1.5 text-red-500 hover:bg-red-50 hover:text-red-700"
                     >
                       <Trash2 className="h-4 w-4" aria-hidden />
@@ -253,14 +253,14 @@ function AccountForm({
     >
       <div className="grid gap-3 sm:grid-cols-2">
         <div className="flex flex-col gap-1">
-          <label htmlFor="ca-type" className="text-xs font-medium text-slate-600">
+          <label htmlFor="ca-type" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             채널 종류
           </label>
           <select
             id="ca-type"
             value={type}
             onChange={(e) => setType(e.target.value as ChannelType)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {CHANNEL_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -270,7 +270,7 @@ function AccountForm({
           </select>
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="ca-name" className="text-xs font-medium text-slate-600">
+          <label htmlFor="ca-name" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             채널 이름
           </label>
           <input
@@ -280,12 +280,12 @@ function AccountForm({
             onChange={(e) => setName(e.target.value)}
             placeholder="예: MongPet 공식 인스타"
             maxLength={200}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
       </div>
       <div className="flex flex-col gap-1">
-        <label htmlFor="ca-credentials" className="text-xs font-medium text-slate-600">
+        <label htmlFor="ca-credentials" className="text-xs font-medium text-slate-600 dark:text-slate-300">
           자격증명 (JSON 객체){isEdit ? ' — 비워두면 기존 값 유지' : ''}
         </label>
         <textarea
@@ -295,7 +295,7 @@ function AccountForm({
           rows={5}
           autoComplete="off"
           spellCheck={false}
-          className="rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none"
           placeholder='{"accessToken": "...", "businessAccountId": "..."}'
         />
         <p className="text-[11px] text-amber-700">
@@ -308,9 +308,9 @@ function AccountForm({
           type="checkbox"
           checked={isActive}
           onChange={(e) => setIsActive(e.target.checked)}
-          className="h-4 w-4 rounded border-slate-300"
+          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600"
         />
-        <label htmlFor="ca-active" className="text-sm text-slate-700">
+        <label htmlFor="ca-active" className="text-sm text-slate-700 dark:text-slate-200">
           활성 (18 lock #6 정합: MVP는 기본 비활성, API 자동 발행 도입 후 활성화)
         </label>
       </div>
@@ -335,7 +335,7 @@ function AccountForm({
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
@@ -352,11 +352,11 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
       aria-labelledby="ca-del-heading"
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/30 p-4"
     >
-      <div className="w-full max-w-md rounded-lg bg-white p-5 shadow-xl">
-        <h3 id="ca-del-heading" className="text-base font-semibold text-slate-800">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 p-5 shadow-xl">
+        <h3 id="ca-del-heading" className="text-base font-semibold text-slate-800 dark:text-slate-100">
           채널 계정 삭제
         </h3>
-        <p className="mt-2 text-sm text-slate-600">
+        <p className="mt-2 text-sm text-slate-600 dark:text-slate-300">
           채널을 삭제해도 이미 발행된 포스트 기록은 보존됩니다(채널 link 만 끊김). 자격증명은 즉시 제거됩니다.
           되돌릴 수 없습니다.
         </p>
@@ -370,7 +370,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>

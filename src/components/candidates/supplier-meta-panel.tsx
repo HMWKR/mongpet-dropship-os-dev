@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * SupplierMetaPanel — R12 P1-14 공급자 검증 메타 (김하은).
@@ -35,7 +35,7 @@ function classifyMoq(moq: number): { label: string; tone: string } {
   if (moq >= 10) {
     return { label: `사입 (MOQ ${moq}+)`, tone: 'text-amber-700' };
   }
-  return { label: `MOQ ${moq}`, tone: 'text-slate-600' };
+  return { label: `MOQ ${moq}`, tone: 'text-slate-600 dark:text-slate-300' };
 }
 
 /** 배송일 → 한국어 라벨. */
@@ -54,11 +54,11 @@ export function SupplierMetaPanel({ supplier }: Props) {
   if (!supplier) {
     return (
       <section
-        className="rounded-lg border bg-white p-5"
+        className="rounded-lg border bg-white dark:bg-slate-900 p-5"
         aria-label="공급자 메타 — 데이터 미수집"
       >
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">공급자 검증</h3>
-        <p className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3 text-xs text-slate-500">
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">공급자 검증</h3>
+        <p className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-3 text-xs text-slate-500 dark:text-slate-400">
           공급자 메타데이터가 제공되지 않았습니다. BE 가 wholesale-adapter 에서 supplier 정보를
           emit 하면 위치·배송일·MOQ·평점이 표시됩니다.
         </p>
@@ -74,24 +74,24 @@ export function SupplierMetaPanel({ supplier }: Props) {
       : null;
 
   return (
-    <section className="rounded-lg border bg-white p-5" aria-label="공급자 검증 메타">
+    <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="공급자 검증 메타">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-700">공급자 검증</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">공급자 검증</h3>
         <VerifiedBadge verified={supplier.verified} />
       </div>
 
       <dl className="space-y-2 text-sm">
         {/* 공급자명 + 위치 */}
         <div className="flex items-start justify-between gap-2">
-          <dt className="text-xs font-medium text-slate-500">공급자</dt>
-          <dd className="text-right text-slate-700">
+          <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">공급자</dt>
+          <dd className="text-right text-slate-700 dark:text-slate-200">
             {supplier.name ? (
               <span className="font-medium">{supplier.name}</span>
             ) : (
               <span className="text-slate-400">—</span>
             )}
             {locationInfo && (
-              <span className="ml-1.5 inline-flex items-center gap-1 text-xs text-slate-500">
+              <span className="ml-1.5 inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400">
                 <span aria-hidden>{locationInfo.flag}</span>
                 <span>{locationInfo.label}</span>
               </span>
@@ -101,10 +101,10 @@ export function SupplierMetaPanel({ supplier }: Props) {
 
         {/* 배송일 */}
         <div className="flex items-start justify-between gap-2 border-t pt-2">
-          <dt className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+          <dt className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Truck className="h-3 w-3" aria-hidden /> 배송일
           </dt>
-          <dd className="text-right text-slate-700">
+          <dd className="text-right text-slate-700 dark:text-slate-200">
             {typeof supplier.shippingDays === 'number' ? (
               <span className="tabular-nums">{formatShippingDays(supplier.shippingDays)}</span>
             ) : (
@@ -115,7 +115,7 @@ export function SupplierMetaPanel({ supplier }: Props) {
 
         {/* MOQ */}
         <div className="flex items-start justify-between gap-2 border-t pt-2">
-          <dt className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
+          <dt className="inline-flex items-center gap-1 text-xs font-medium text-slate-500 dark:text-slate-400">
             <Package className="h-3 w-3" aria-hidden /> MOQ
           </dt>
           <dd className="text-right">
@@ -129,7 +129,7 @@ export function SupplierMetaPanel({ supplier }: Props) {
 
         {/* 평점 */}
         <div className="flex items-start justify-between gap-2 border-t pt-2">
-          <dt className="text-xs font-medium text-slate-500">평점</dt>
+          <dt className="text-xs font-medium text-slate-500 dark:text-slate-400">평점</dt>
           <dd className="text-right">
             {ratingNum !== null ? (
               <RatingStars rating={ratingNum} />
@@ -147,7 +147,7 @@ export function SupplierMetaPanel({ supplier }: Props) {
 function VerifiedBadge({ verified }: { verified?: boolean }) {
   if (verified === undefined) {
     return (
-      <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500">
+      <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] text-slate-500 dark:text-slate-400">
         미확인
       </span>
     );
@@ -165,7 +165,7 @@ function VerifiedBadge({ verified }: { verified?: boolean }) {
   }
   return (
     <span
-      className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[11px] text-slate-500"
+      className="inline-flex items-center gap-1 rounded-full border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] text-slate-500 dark:text-slate-400"
       title="미검증 공급자"
     >
       <ShieldX className="h-3 w-3" aria-hidden />
@@ -205,7 +205,7 @@ function RatingStars({ rating }: { rating: number }) {
           aria-hidden
         />
       ))}
-      <span className="ml-1 text-xs font-medium tabular-nums text-slate-700">
+      <span className="ml-1 text-xs font-medium tabular-nums text-slate-700 dark:text-slate-200">
         {rating.toFixed(1)}
       </span>
     </span>

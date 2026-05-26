@@ -1,4 +1,4 @@
-/**
+﻿/**
  * 권리 배지 — 18 lock #4 ("권리 불명확 SKU 광고 금지") 시각화.
  *
  * 본 컴포넌트는 후보 상세 페이지의 인라인 정의(2026-05-24 R9 신설)를 별도 컴포넌트로 추출 — R10 Phase 2 FE
@@ -13,6 +13,7 @@
  * 색맹 사용자에게 색상 단독 의존 회피.
  */
 import { ShieldAlert, ShieldCheck } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { ImageRightsStatus } from '@/types';
 
 type BadgeKind = 'image' | 'description';
@@ -27,7 +28,7 @@ const RIGHTS_TONE: Record<ImageRightsStatus, { tone: string; Icon: typeof Shield
     Icon: ShieldAlert,
   },
   UNKNOWN: {
-    tone: 'bg-slate-100 text-slate-700 border-slate-200',
+    tone: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border-slate-200 dark:border-slate-700',
     Icon: ShieldAlert,
   },
 };
@@ -60,27 +61,32 @@ export function ImageRightsBadge({ status, kind = 'image', variant = 'short' }: 
   // 풀텍스트 title — 모든 variant 에서 hover 시 풀텍스트 노출 (a11y 보조)
   const titleText = `${kindLabel.full}: ${statusLabel}`;
 
+  // R32-C (신예진 + 강유나 + 김하은) — title → Tooltip 마이그.
   if (variant === 'icon') {
     return (
-      <span
-        className={`inline-flex h-5 w-5 items-center justify-center rounded-full border ${tone}`}
-        title={titleText}
-        aria-label={titleText}
-      >
-        <Icon className="h-3 w-3" aria-hidden />
-      </span>
+      <Tooltip content={titleText}>
+        <span
+          tabIndex={0}
+          className={`inline-flex h-5 w-5 items-center justify-center rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
+          aria-label={titleText}
+        >
+          <Icon className="h-3 w-3" aria-hidden />
+        </span>
+      </Tooltip>
     );
   }
 
   const visibleText = variant === 'full' ? `${kindLabel.full} ${statusLabel}` : `${kindLabel.short} ${statusLabel}`;
 
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium ${tone}`}
-      title={titleText}
-    >
-      <Icon className="h-3 w-3" aria-hidden />
-      {visibleText}
-    </span>
+    <Tooltip content={titleText}>
+      <span
+        tabIndex={0}
+        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
+      >
+        <Icon className="h-3 w-3" aria-hidden />
+        {visibleText}
+      </span>
+    </Tooltip>
   );
 }

@@ -134,7 +134,7 @@ export default function AnalyticsPage() {
             type="button"
             onClick={refetchAll}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-md border bg-white px-3 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:opacity-50"
             aria-label="모든 KPI 갱신"
           >
             <RefreshCcw
@@ -167,14 +167,14 @@ export default function AnalyticsPage() {
       </div>
 
       {/* 기간 토글 + 직접 입력 (R18-2 신규 — 김하은) */}
-      <div className="rounded-lg border bg-white p-4">
+      <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
         {/* 기간 칩 7/30/90/직접 입력 — 운영자 빠른 진입 */}
         <div
           className="flex flex-wrap items-center gap-2"
           role="group"
           aria-label="기간 선택"
         >
-          <span className="text-xs font-medium text-slate-600">기간:</span>
+          <span className="text-xs font-medium text-slate-600 dark:text-slate-300">기간:</span>
           {PERIOD_DAYS_OPTIONS.map((opt) => {
             const active = periodDays === opt;
             return (
@@ -186,7 +186,7 @@ export default function AnalyticsPage() {
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   active
                     ? 'bg-primary text-white'
-                    : 'border bg-white text-slate-700 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 최근 {opt}일
@@ -200,7 +200,7 @@ export default function AnalyticsPage() {
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               periodDays === 'custom'
                 ? 'bg-primary text-white'
-                : 'border bg-white text-slate-700 hover:bg-slate-50'
+                : 'border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             직접 입력
@@ -213,7 +213,7 @@ export default function AnalyticsPage() {
             <div className="flex-1">
               <label
                 htmlFor="analytics-from"
-                className="mb-1 block text-xs font-medium text-slate-600"
+                className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 시작일 (Asia/Seoul 기준)
               </label>
@@ -223,13 +223,13 @@ export default function AnalyticsPage() {
                 value={fromDate}
                 onChange={(e) => setFromDate(e.target.value)}
                 max={toDate || undefined}
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <div className="flex-1">
               <label
                 htmlFor="analytics-to"
-                className="mb-1 block text-xs font-medium text-slate-600"
+                className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
               >
                 종료일
               </label>
@@ -239,7 +239,7 @@ export default function AnalyticsPage() {
                 value={toDate}
                 onChange={(e) => setToDate(e.target.value)}
                 min={fromDate || undefined}
-                className="w-full rounded-md border border-slate-200 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <p className="text-[11px] text-slate-400 sm:max-w-xs">
@@ -264,7 +264,7 @@ export default function AnalyticsPage() {
       <section aria-labelledby="kpi-section-heading" className="space-y-3">
         <h3
           id="kpi-section-heading"
-          className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+          className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
           5 KPI 카드
         </h3>
@@ -281,7 +281,7 @@ export default function AnalyticsPage() {
             ))}
           </div>
         ) : (
-          <p className="rounded-md border border-dashed bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+          <p className="rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
             KPI 데이터를 불러올 수 없습니다.
           </p>
         )}
@@ -291,7 +291,7 @@ export default function AnalyticsPage() {
       <section aria-labelledby="ts-section-heading" className="space-y-3">
         <h3
           id="ts-section-heading"
-          className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+          className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
           시계열 (일 / 주 / 월)
         </h3>
@@ -302,13 +302,13 @@ export default function AnalyticsPage() {
       <section aria-labelledby="funnel-section-heading" className="space-y-3">
         <h3
           id="funnel-section-heading"
-          className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+          className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
           전환 깔때기 + 의사결정 분포
         </h3>
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-lg border bg-white p-4">
-            <h4 className="mb-3 text-sm font-medium text-slate-700">
+          <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+            <h4 className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               4단계 깔때기 (후보 → 승인 → Export → 게시)
             </h4>
             {funnel.isPending ? (
@@ -318,11 +318,11 @@ export default function AnalyticsPage() {
             ) : funnel.data ? (
               <FunnelChart stages={funnel.data.stages} />
             ) : (
-              <p className="text-sm text-slate-500">데이터 없음.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">데이터 없음.</p>
             )}
           </div>
-          <div className="rounded-lg border bg-white p-4">
-            <h4 className="mb-3 text-sm font-medium text-slate-700">
+          <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+            <h4 className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">
               의사결정 분포 (APPROVE 비율)
             </h4>
             {funnel.isPending ? (
@@ -338,7 +338,7 @@ export default function AnalyticsPage() {
                 </p>
               </>
             ) : (
-              <p className="text-sm text-slate-500">데이터 없음.</p>
+              <p className="text-sm text-slate-500 dark:text-slate-400">데이터 없음.</p>
             )}
           </div>
         </div>
@@ -348,11 +348,11 @@ export default function AnalyticsPage() {
       <section aria-labelledby="category-section-heading" className="space-y-3">
         <h3
           id="category-section-heading"
-          className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+          className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
           카테고리별 비교 (APPAREL / HARNESS / LEASH / ACCESSORY)
         </h3>
-        <div className="rounded-lg border bg-white p-4">
+        <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
           {category.isPending ? (
             <p className="text-sm text-slate-400" role="status" aria-live="polite">
               불러오는 중…
@@ -360,7 +360,7 @@ export default function AnalyticsPage() {
           ) : category.data ? (
             <CategoryComparison categories={category.data.categories} />
           ) : (
-            <p className="text-sm text-slate-500">데이터 없음.</p>
+            <p className="text-sm text-slate-500 dark:text-slate-400">데이터 없음.</p>
           )}
         </div>
       </section>
@@ -372,21 +372,21 @@ export default function AnalyticsPage() {
       >
         <h3
           id="hypothesis-section-heading"
-          className="text-sm font-semibold uppercase tracking-wider text-slate-500"
+          className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
-          가설 진행 (R12 매출 가설 8건 측정 상태)
+          {/* Z-21 fix (2026-05-26) — dev 메타(R12 + docs path) 제거, 운영자 친화 한국어. */}
+          가설 진행 (매출 가설 8건 측정 상태)
         </h3>
-        <p className="text-xs leading-relaxed text-slate-500">
-          docs/operations/hypothesis-validation-procedure.md 1-2 결과 분류 기준 정합.
+        <p className="text-xs leading-relaxed text-slate-500 dark:text-slate-400">
           상태 3색 — <span className="font-medium text-blue-700">즉시 측정 가능</span>{' '}
           / <span className="font-medium text-amber-700">표본 부족</span> /{' '}
-          <span className="font-medium text-slate-600">인프라/시간 대기</span>.
+          <span className="font-medium text-slate-600 dark:text-slate-300">인프라/시간 대기</span>.
         </p>
 
         {hypothesis.isPending ? (
           <HypothesisSkeletonGrid />
         ) : hypothesis.hasError && hypothesis.successCount === 0 ? (
-          <p className="rounded-md border border-dashed bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+          <p className="rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 px-4 py-6 text-center text-sm text-slate-500 dark:text-slate-400">
             가설 진행 데이터를 불러올 수 없습니다.
           </p>
         ) : (
@@ -417,7 +417,7 @@ export default function AnalyticsPage() {
                 return (
                   <div
                     key={id}
-                    className="h-48 animate-pulse rounded-lg border bg-white p-4 shadow-sm"
+                    className="h-48 animate-pulse rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm"
                   />
                 );
               })}
@@ -491,14 +491,14 @@ function KpiSkeletonGrid() {
       {Array.from({ length: 5 }).map((_, i) => (
         <div
           key={i}
-          className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm"
+          className="flex flex-col gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm"
         >
           <div className="flex items-center justify-between">
             <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
             <div className="h-4 w-16 animate-pulse rounded-full bg-slate-200" />
           </div>
           <div className="h-8 w-32 animate-pulse rounded bg-slate-200" />
-          <div className="h-2 w-full animate-pulse rounded-full bg-slate-100" />
+          <div className="h-2 w-full animate-pulse rounded-full bg-slate-100 dark:bg-slate-700" />
         </div>
       ))}
     </div>
@@ -521,14 +521,14 @@ function HypothesisSkeletonGrid() {
       {Array.from({ length: 8 }).map((_, i) => (
         <div
           key={i}
-          className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm"
+          className="flex flex-col gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm"
         >
           <div className="flex items-center justify-between">
             <div className="h-3 w-16 animate-pulse rounded bg-slate-200" />
             <div className="h-4 w-20 animate-pulse rounded-full bg-slate-200" />
           </div>
-          <div className="h-12 w-full animate-pulse rounded bg-slate-100" />
-          <div className="h-2 w-full animate-pulse rounded-full bg-slate-100" />
+          <div className="h-12 w-full animate-pulse rounded bg-slate-100 dark:bg-slate-700" />
+          <div className="h-2 w-full animate-pulse rounded-full bg-slate-100 dark:bg-slate-700" />
           <div className="h-3 w-3/4 animate-pulse rounded bg-slate-200" />
         </div>
       ))}

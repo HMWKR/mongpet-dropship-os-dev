@@ -19,9 +19,11 @@
  * 종결 상태(CONVERTED/REJECTED_ALL/EXPIRED/CANCELLED)는 액션 차단.
  */
 import Link from 'next/link';
+import Image from 'next/image';
 import { useParams, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { ArrowLeft, Calendar, ExternalLink, Package, Tag, Truck } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import { useMe } from '@/hooks/use-auth';
 import {
   useAcceptQuote,
@@ -96,7 +98,7 @@ export default function SourcingRequestDetailPage() {
       <div>
         <Link
           href="/sourcing-requests"
-          className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-primary"
         >
           <ArrowLeft className="h-3 w-3" aria-hidden /> 소싱 요청 목록
         </Link>
@@ -114,9 +116,9 @@ export default function SourcingRequestDetailPage() {
         {/* 좌측: 요청 본문 + 견적 카드 */}
         <div className="space-y-6 lg:col-span-2">
           {/* 요청 본문 */}
-          <section className="rounded-lg border bg-white p-5" aria-label="요청 본문">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">상세 설명</h3>
-            <p className="whitespace-pre-wrap break-words text-sm text-slate-700">
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5" aria-label="요청 본문">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">상세 설명</h3>
+            <p className="whitespace-pre-wrap break-words text-sm text-slate-700 dark:text-slate-200">
               {req.description}
             </p>
           </section>
@@ -124,17 +126,17 @@ export default function SourcingRequestDetailPage() {
           {/* 견적 카드 그리드 */}
           <section aria-label="견적 비교">
             <div className="mb-3 flex items-center justify-between">
-              <h3 className="text-sm font-semibold text-slate-700">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 도매 파트너 견적 ({quotes.length}건)
               </h3>
             </div>
             {quotes.length === 0 ? (
               <div
                 role="status"
-                className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-6 text-center"
+                className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-6 text-center"
               >
-                <p className="text-sm font-medium text-slate-600">아직 견적이 도착하지 않았습니다</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="text-sm font-medium text-slate-600 dark:text-slate-300">아직 견적이 도착하지 않았습니다</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   도매 파트너가 견적을 회신하면 본 영역에 카드가 등장합니다.
                 </p>
               </div>
@@ -159,8 +161,8 @@ export default function SourcingRequestDetailPage() {
 
         {/* 우측: 메타 + 액션 */}
         <div className="space-y-4">
-          <section className="rounded-lg border bg-white p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">요청 정보</h3>
+          <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">요청 정보</h3>
             <dl className="space-y-2 text-sm">
               <Row
                 icon={<Tag className="h-3.5 w-3.5" aria-hidden />}
@@ -206,15 +208,15 @@ export default function SourcingRequestDetailPage() {
 
           {/* 거절 액션 */}
           {canTakeAction && quotes.length > 0 && (
-            <section className="rounded-lg border bg-white p-4">
-              <h4 className="mb-2 text-sm font-semibold text-slate-700">전체 거절</h4>
-              <p className="mb-3 text-xs text-slate-500">
+            <section className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+              <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">전체 거절</h4>
+              <p className="mb-3 text-xs text-slate-500 dark:text-slate-400">
                 모든 견적이 부적합 시 요청 자체를 종결합니다. 사유는 AuditLog 에 보존됩니다.
               </p>
               <button
                 type="button"
                 onClick={() => setShowRejectModal(true)}
-                className="w-full rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
+                className="w-full rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50"
               >
                 전체 거절
               </button>
@@ -279,38 +281,38 @@ function QuoteCard({ quote, index, canAccept, onAccept }: QuoteCardProps) {
   const imageUrls = quote.imageUrls ?? [];
   return (
     <article
-      className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm"
       aria-label={`견적 ${index + 1}: ${quote.supplier}`}
     >
       <div className="flex items-start justify-between gap-2">
-        <h4 className="text-sm font-semibold text-slate-800">{quote.supplier}</h4>
+        <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{quote.supplier}</h4>
         <span className="text-[10px] text-slate-400">#{index + 1}</span>
       </div>
       <dl className="grid grid-cols-2 gap-2 text-xs">
         <div>
-          <dt className="text-slate-500">공급가</dt>
-          <dd className="tabular-nums font-semibold text-slate-800">
+          <dt className="text-slate-500 dark:text-slate-400">공급가</dt>
+          <dd className="tabular-nums font-semibold text-slate-800 dark:text-slate-100">
             ₩{quote.supplyPrice.toLocaleString('ko-KR')}
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">MOQ</dt>
-          <dd className="tabular-nums text-slate-700">
+          <dt className="text-slate-500 dark:text-slate-400">MOQ</dt>
+          <dd className="tabular-nums text-slate-700 dark:text-slate-200">
             {quote.moq.toLocaleString('ko-KR')}개
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">배송</dt>
-          <dd className="text-slate-700">{quote.shippingDays}영업일</dd>
+          <dt className="text-slate-500 dark:text-slate-400">배송</dt>
+          <dd className="text-slate-700 dark:text-slate-200">{quote.shippingDays}영업일</dd>
         </div>
         <div>
-          <dt className="text-slate-500">회신</dt>
-          <dd className="text-slate-700">{formatDateTime(quote.quotedAt)}</dd>
+          <dt className="text-slate-500 dark:text-slate-400">회신</dt>
+          <dd className="text-slate-700 dark:text-slate-200">{formatDateTime(quote.quotedAt)}</dd>
         </div>
       </dl>
 
       {quote.notes && (
-        <p className="line-clamp-3 rounded-md bg-slate-50 px-2 py-1.5 text-xs text-slate-600">
+        <p className="line-clamp-3 rounded-md bg-slate-50 dark:bg-slate-800 px-2 py-1.5 text-xs text-slate-600 dark:text-slate-300">
           {quote.notes}
         </p>
       )}
@@ -342,10 +344,11 @@ function QuoteCard({ quote, index, canAccept, onAccept }: QuoteCardProps) {
 
 function QuoteImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex aspect-square items-center justify-center rounded-md border bg-slate-100 text-[10px] text-slate-400"
+        className="flex aspect-square items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-[10px] text-slate-400"
         role="img"
         aria-label={`${alt} (불러오기 실패)`}
       >
@@ -354,14 +357,17 @@ function QuoteImage({ src, alt }: { src: string; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-square w-full rounded-md border bg-slate-50 object-cover"
-    />
+    <div className="relative aspect-square w-full rounded-md border bg-slate-50 dark:bg-slate-800">
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 25vw, 12vw"
+        className="object-cover rounded-md"
+      />
+    </div>
   );
 }
 
@@ -397,12 +403,12 @@ function AcceptQuoteModal({
       aria-modal="true"
       aria-labelledby="accept-quote-title"
     >
-      <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         <div className="border-b px-5 py-3">
-          <h3 id="accept-quote-title" className="text-base font-semibold text-slate-800">
+          <h3 id="accept-quote-title" className="text-base font-semibold text-slate-800 dark:text-slate-100">
             견적 채택
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             #{quoteIndex + 1} · {quote.supplier} · ₩{quote.supplyPrice.toLocaleString('ko-KR')}
           </p>
         </div>
@@ -418,7 +424,7 @@ function AcceptQuoteModal({
             </p>
           </div>
 
-          <label htmlFor="source-product-url" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="source-product-url" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             원본 도매처 URL <span className="text-red-500" aria-hidden>*</span>
           </label>
           <input
@@ -430,7 +436,7 @@ function AcceptQuoteModal({
             required
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             도매 파트너가 알려준 원본 상품 페이지 URL. candidate.product.sourceUrl 에 영속됩니다.
           </p>
 
@@ -440,12 +446,12 @@ function AcceptQuoteModal({
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3">
+        <div className="flex justify-end gap-2 border-t bg-slate-50 dark:bg-slate-800 px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             취소
           </button>
@@ -483,17 +489,17 @@ function RejectModal({ reason, setReason, isPending, error, onSubmit, onClose }:
       aria-modal="true"
       aria-labelledby="reject-title"
     >
-      <div className="w-full max-w-md rounded-lg bg-white shadow-xl">
+      <div className="w-full max-w-md rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         <div className="border-b px-5 py-3">
-          <h3 id="reject-title" className="text-base font-semibold text-slate-800">
+          <h3 id="reject-title" className="text-base font-semibold text-slate-800 dark:text-slate-100">
             소싱 요청 전체 거절
           </h3>
-          <p className="mt-0.5 text-xs text-slate-500">
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
             모든 견적이 부적합 시 요청을 종결합니다. AuditLog 에 사유가 보존됩니다.
           </p>
         </div>
         <div className="px-5 py-4">
-          <label htmlFor="reject-reason" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="reject-reason" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             거절 사유 <span className="text-red-500" aria-hidden>*</span>
           </label>
           <textarea
@@ -506,7 +512,7 @@ function RejectModal({ reason, setReason, isPending, error, onSubmit, onClose }:
             required
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-red-400 focus:outline-none focus:ring-1 focus:ring-red-400"
           />
-          <p className="mt-1 text-right text-[11px] text-slate-500 tabular-nums" aria-live="polite">
+          <p className="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums" aria-live="polite">
             {reason.length}/1000
           </p>
           {error && (
@@ -515,12 +521,12 @@ function RejectModal({ reason, setReason, isPending, error, onSubmit, onClose }:
             </p>
           )}
         </div>
-        <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3">
+        <div className="flex justify-end gap-2 border-t bg-slate-50 dark:bg-slate-800 px-5 py-3">
           <button
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             취소
           </button>
@@ -551,7 +557,7 @@ function TerminalStatusBanner({ req }: { req: SourcingRequest }) {
     <div
       role="status"
       aria-live="polite"
-      className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs text-slate-600"
+      className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs text-slate-600 dark:text-slate-300"
     >
       {messages[req.status] ?? '종결 상태 — 액션 불가'}
     </div>
@@ -569,11 +575,11 @@ function Row({
 }) {
   return (
     <div className="flex items-start justify-between gap-2 border-b py-1.5 last:border-b-0">
-      <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500">
+      <dt className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 dark:text-slate-400">
         {icon}
         {label}
       </dt>
-      <dd className="text-right text-sm text-slate-700">{value}</dd>
+      <dd className="text-right text-sm text-slate-700 dark:text-slate-200">{value}</dd>
     </div>
   );
 }

@@ -14,9 +14,11 @@
  * URL 동기화 — FilterBar 가 router.replace 로 ?keyword=...&imageRightsStatus=... 형태로 쿼리 갱신.
  */
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { Download, GitCompare, ImageOff } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import { useCandidates } from '@/hooks/use-candidates';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -51,7 +53,10 @@ function pickMainImageUrl(product: CandidateProduct): string | undefined {
 
 function CandidatesInner() {
   const searchParams = useSearchParams();
-  const runId = searchParams.get('runId') ?? undefined;
+  // D-Z-CIG-028 fix (2026-05-26, Z-5 HIGH) — sourcingRunId alias.
+  //   이전: `?runId=` 만 처리 → 외부/내부 링크의 `?sourcingRunId=` 형식은 silent 무시 (전체 후보 redirect).
+  //   fix : 양쪽 query 이름 모두 인식 (`runId` 우선, 없으면 `sourcingRunId`).
+  const runId = searchParams.get('runId') ?? searchParams.get('sourcingRunId') ?? undefined;
 
   // 필터는 FilterBar 에서 URL ↔ 상태 동기화 — 부모는 onChange 로만 수신
   const [filter, setFilter] = useState<CandidateFilter>({ runId, page: 1, limit: 20 });
@@ -119,7 +124,7 @@ function CandidatesInner() {
               type="button"
               disabled={!canCompare}
               onClick={() => setShowComparison(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={`선택한 ${selectedIds.size}건 비교`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden />
@@ -185,7 +190,7 @@ function CandidatesInner() {
                     disabled={reachedMax}
                     onChange={() => toggleSelect(c.id)}
                     aria-label={`${c.product.title} 비교 선택`}
-                    className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+                    className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
                   />
                   <div className="flex-1">
                     <CandidateCard candidate={c} />
@@ -196,9 +201,9 @@ function CandidatesInner() {
           </div>
 
           {/* 데스크톱(md 이상) — 9열 테이블 + 체크박스 컬럼 */}
-          <div className="hidden overflow-x-auto rounded-lg border bg-white md:block">
+          <div className="hidden overflow-x-auto rounded-lg border bg-white dark:bg-slate-900 md:block">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-left text-xs text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-3 py-2">
                     <span className="sr-only">비교 선택</span>
@@ -227,7 +232,7 @@ function CandidatesInner() {
                   return (
                     <tr
                       key={c.id}
-                      className={`hover:bg-slate-50 ${isChecked ? 'bg-primary/5' : ''}`}
+                      className={`hover:bg-slate-50 dark:hover:bg-slate-800 ${isChecked ? 'bg-primary/5' : ''}`}
                     >
                       {/* 0. 체크박스 */}
                       <td className="px-3 py-2" data-col="compareCheckbox">
@@ -237,7 +242,7 @@ function CandidatesInner() {
                           disabled={reachedMax}
                           onChange={() => toggleSelect(c.id)}
                           aria-label={`${c.product.title} 비교 선택`}
-                          className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
+                          className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary disabled:cursor-not-allowed disabled:opacity-40"
                         />
                       </td>
                       {/* 1. 썸네일 */}
@@ -245,7 +250,7 @@ function CandidatesInner() {
                         <Thumbnail src={mainUrl} alt={c.product.title} />
                       </td>
                       {/* 2. 상품명 */}
-                      <td className="px-3 py-2 font-medium text-slate-700" data-col="title">
+                      <td className="px-3 py-2 font-medium text-slate-700 dark:text-slate-200" data-col="title">
                         <Link
                           href={`/candidates/${c.id}`}
                           className="hover:text-primary hover:underline"
@@ -261,12 +266,12 @@ function CandidatesInner() {
                         </div>
                       </td>
                       {/* 4. 카테고리 */}
-                      <td className="px-3 py-2 text-xs text-slate-600" data-col="category">
+                      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300" data-col="category">
                         {categoryLabel}
                       </td>
                       {/* 5. 공급가 */}
                       <td
-                        className="px-3 py-2 tabular-nums text-slate-600"
+                        className="px-3 py-2 tabular-nums text-slate-600 dark:text-slate-300"
                         data-col="supplyPrice"
                       >
                         {c.pricing.supplyPrice.toLocaleString('ko-KR')}원
@@ -315,15 +320,16 @@ function CandidatesInner() {
 }
 
 /**
- * 행 썸네일 — 외부 호스트 이미지는 next.config domains 화이트리스트 회피.
- * `<img onError fallback>` 패턴 (candidates/[id]/page.tsx GalleryImage 와 동일).
+ * 행 썸네일 — CR-fix W4-6 (정하린) — next/image + unoptimized (운영 도메인 미확정).
+ *   CR-fix B6-1 (조현우) 정합 — safeImageSrc 가드.
  */
 function Thumbnail({ src, alt }: { src: string | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
-        className="flex h-12 w-12 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
+        className="flex h-12 w-12 items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -332,13 +338,14 @@ function Thumbnail({ src, alt }: { src: string | undefined; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt={alt}
-      loading="lazy"
+      width={48}
+      height={48}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-12 w-12 rounded-md border bg-slate-50 object-cover"
+      className="h-12 w-12 rounded-md border bg-slate-50 dark:bg-slate-800 object-cover"
     />
   );
 }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * 마진 시뮬레이션 패널 (P1-3, R11-3, 이서현).
@@ -76,20 +76,20 @@ export function MarginSimulator({ pricing }: Props) {
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label="마진 시뮬레이션"
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-slate-700">마진 시뮬레이션</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">마진 시뮬레이션</h3>
         <div className="flex flex-wrap items-center gap-3">
           {/* 채널 셀렉터 */}
-          <label htmlFor="channel-select" className="flex items-center gap-2 text-xs text-slate-600">
+          <label htmlFor="channel-select" className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             채널
             <select
               id="channel-select"
               value={channel}
               onChange={(e) => setChannel(e.target.value as ChannelCode)}
-              className="rounded-md border bg-white px-2 py-1 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="rounded-md border bg-white dark:bg-slate-900 px-2 py-1 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {(Object.keys(CHANNEL_FEES) as ChannelCode[]).map((c) => (
                 <option key={c} value={c}>
@@ -99,12 +99,12 @@ export function MarginSimulator({ pricing }: Props) {
             </select>
           </label>
           {/* 부가세 토글 */}
-          <label className="flex items-center gap-2 text-xs text-slate-600">
+          <label className="flex items-center gap-2 text-xs text-slate-600 dark:text-slate-300">
             <input
               type="checkbox"
               checked={includeVat}
               onChange={(e) => setIncludeVat(e.target.checked)}
-              className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+              className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
               aria-label="부가세 10% 포함 토글"
             />
             부가세(VAT 10%) 포함
@@ -113,10 +113,10 @@ export function MarginSimulator({ pricing }: Props) {
       </div>
 
       {/* 채널 안내 한 줄 — 운영자가 수수료가 어디서 왔는지 즉시 확인 */}
-      <p className="mb-3 flex items-start gap-1.5 text-xs text-slate-500">
+      <p className="mb-3 flex items-start gap-1.5 text-xs text-slate-500 dark:text-slate-400">
         <Info className="mt-0.5 h-3 w-3 shrink-0" aria-hidden />
         <span>
-          <strong className="font-medium text-slate-700">{CHANNEL_LABELS[channel]}</strong> 의류 카테고리 수수료{' '}
+          <strong className="font-medium text-slate-700 dark:text-slate-200">{CHANNEL_LABELS[channel]}</strong> 의류 카테고리 수수료{' '}
           <span className="tabular-nums">{formatPercent(channelFeeRate)}</span> 적용. 권장 판매가 = (공급가+배송비)×(1+마진율) ÷
           (1-수수료율){includeVat ? ' × 1.10' : ''}.
         </span>
@@ -139,12 +139,12 @@ export function MarginSimulator({ pricing }: Props) {
 
       {/* P1-7 placeholder — 경쟁 가격대 미구현 명시 (자기합리화 금지 — 명시 placeholder) */}
       <div
-        className="mt-4 rounded-md border border-dashed border-slate-300 bg-slate-50 p-3"
+        className="mt-4 rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-3"
         role="note"
         aria-label="경쟁 가격대 영역 미구현 안내"
       >
-        <p className="text-xs text-slate-500">
-          <span className="font-medium text-slate-600">경쟁 가격대 (네이버쇼핑 최저~최고)</span> — P1-7 미구현(트렌드
+        <p className="text-xs text-slate-500 dark:text-slate-400">
+          <span className="font-medium text-slate-600 dark:text-slate-300">경쟁 가격대 (네이버쇼핑 최저~최고)</span> — P1-7 미구현(트렌드
           어댑터 연동 대기). 다음 라운드(R12)에서 실측 데이터로 채워집니다.
         </p>
       </div>
@@ -165,7 +165,7 @@ function ScenarioCard({ marginRate, result, isActive }: ScenarioCardProps) {
   // primary on slate-50 ≈ 충분한 대비 + 라벨은 항상 slate-700+ (AA 충족).
   const toneClass = isActive
     ? 'border-primary bg-primary/5'
-    : 'border-slate-200 bg-white';
+    : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900';
 
   return (
     <article
@@ -173,7 +173,7 @@ function ScenarioCard({ marginRate, result, isActive }: ScenarioCardProps) {
       aria-label={`마진 ${Math.round(marginRate * 100)}% 시나리오${isActive ? ' (현재 선택)' : ''}`}
     >
       <div className="mb-2 flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-600">마진 {Math.round(marginRate * 100)}%</span>
+        <span className="text-xs font-semibold text-slate-600 dark:text-slate-300">마진 {Math.round(marginRate * 100)}%</span>
         {isActive && (
           <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-medium text-white">
             현재 선택
@@ -182,28 +182,28 @@ function ScenarioCard({ marginRate, result, isActive }: ScenarioCardProps) {
       </div>
       <dl className="space-y-1.5 text-xs">
         <div className="flex justify-between">
-          <dt className="text-slate-500">권장 판매가</dt>
-          <dd className="font-semibold tabular-nums text-slate-800">
+          <dt className="text-slate-500 dark:text-slate-400">권장 판매가</dt>
+          <dd className="font-semibold tabular-nums text-slate-800 dark:text-slate-100">
             ₩{result.recommendedSalePrice.toLocaleString('ko-KR')}
           </dd>
         </div>
         <div className="flex justify-between">
-          <dt className="text-slate-500">실수령</dt>
-          <dd className="tabular-nums text-slate-700">
+          <dt className="text-slate-500 dark:text-slate-400">실수령</dt>
+          <dd className="tabular-nums text-slate-700 dark:text-slate-200">
             ₩{result.netProceeds.toLocaleString('ko-KR')}
           </dd>
         </div>
-        <div className="flex justify-between border-t border-slate-200 pt-1.5">
-          <dt className="text-slate-500">실질 마진</dt>
-          <dd className="tabular-nums font-medium text-slate-700">
+        <div className="flex justify-between border-t border-slate-200 dark:border-slate-700 pt-1.5">
+          <dt className="text-slate-500 dark:text-slate-400">실질 마진</dt>
+          <dd className="tabular-nums font-medium text-slate-700 dark:text-slate-200">
             ₩{result.netMargin.toLocaleString('ko-KR')}{' '}
-            <span className="text-[10px] text-slate-500">
+            <span className="text-[10px] text-slate-500 dark:text-slate-400">
               ({(result.effectiveMarginRate * 100).toFixed(1)}%)
             </span>
           </dd>
         </div>
         {result.vatApplied && (
-          <p className="pt-1 text-[10px] leading-tight text-slate-500">
+          <p className="pt-1 text-[10px] leading-tight text-slate-500 dark:text-slate-400">
             * 부가세 10% 별도 — 사업자 납부 후 실수령 표시
           </p>
         )}

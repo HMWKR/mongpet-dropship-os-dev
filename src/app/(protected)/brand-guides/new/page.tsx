@@ -21,7 +21,7 @@ export default function NewBrandGuidePage() {
     return (
       <div className="space-y-6">
         <PageHeader title="브랜드 가이드 작성" />
-        <p className="text-sm text-slate-500">권한 확인 중…</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">권한 확인 중…</p>
       </div>
     );
   }
@@ -37,7 +37,7 @@ export default function NewBrandGuidePage() {
           <p>브랜드 가이드 생성 권한이 없습니다 (뷰어). 운영자 권한 이상이 필요합니다.</p>
           <Link
             href="/brand-guides"
-            className="rounded-md border border-amber-300 bg-white px-3 py-1.5 text-amber-700 hover:bg-amber-100"
+            className="rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-amber-700 hover:bg-amber-100"
           >
             목록으로 돌아가기
           </Link>

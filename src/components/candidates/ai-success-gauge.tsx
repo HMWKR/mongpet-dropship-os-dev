@@ -51,14 +51,15 @@ function scoreToText(score: number): string {
 
 export function AiSuccessGauge({ score, label = 'AI 성공 점수' }: Props) {
   // null/미산정 — placeholder
+  // R32-A (강유나, 2026-05-26) — dark variant.
   if (typeof score !== 'number') {
     return (
       <div
-        className="flex h-16 w-16 flex-col items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-50"
+        className="flex h-16 w-16 flex-col items-center justify-center rounded-full border border-dashed border-slate-300 bg-slate-50 dark:border-slate-600 dark:bg-slate-800"
         role="img"
         aria-label={`${label} 미산정`}
       >
-        <span className="text-[10px] text-slate-500">미산정</span>
+        <span className="text-[10px] text-slate-500 dark:text-slate-400">미산정</span>
       </div>
     );
   }
@@ -87,14 +88,14 @@ export function AiSuccessGauge({ score, label = 'AI 성공 점수' }: Props) {
         className="h-full w-full -rotate-90"
         aria-hidden
       >
-        {/* 배경 트랙 */}
+        {/* 배경 트랙 — R32-A dark variant: dark:stroke-slate-700 */}
         <circle
           cx={CENTER}
           cy={CENTER}
           r={RADIUS}
           fill="none"
           strokeWidth={8}
-          className="stroke-slate-200"
+          className="stroke-slate-200 dark:stroke-slate-700"
         />
         {/* 게이지 호 */}
         <circle
@@ -114,7 +115,7 @@ export function AiSuccessGauge({ score, label = 'AI 성공 점수' }: Props) {
         <span className={`text-lg font-bold tabular-nums ${textClass}`}>
           {clamped}
         </span>
-        <span className="text-[9px] leading-none text-slate-600">점</span>
+        <span className="text-[9px] leading-none text-slate-600 dark:text-slate-400">점</span>
       </div>
     </div>
   );

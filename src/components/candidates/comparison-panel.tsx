@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * 후보 비교 패널 (P1-11, R11-3, 이서현).
@@ -25,7 +25,9 @@
  */
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { ImageOff, X, Check, Loader2 } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import { ImageRightsBadge } from '@/components/candidates/image-rights-badge';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { useCandidateDecision } from '@/hooks/use-candidates';
@@ -94,17 +96,17 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
       aria-labelledby="comparison-title"
       className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/40 p-4"
     >
-      <div className="flex h-full max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+      <div className="flex h-full max-h-[90vh] w-full max-w-6xl flex-col overflow-hidden rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         {/* 헤더 */}
         <div className="flex items-center justify-between border-b px-5 py-3">
-          <h2 id="comparison-title" className="text-base font-semibold text-slate-800">
+          <h2 id="comparison-title" className="text-base font-semibold text-slate-800 dark:text-slate-100">
             후보 비교 ({candidates.length}건)
           </h2>
           <button
             type="button"
             onClick={onClose}
             aria-label="비교 패널 닫기"
-            className="rounded-md p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="rounded-md p-1.5 text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -113,11 +115,11 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
         {/* 본문 — 좌측 라벨 sticky + 우측 후보 그리드 (가로 스크롤) */}
         <div className="flex-1 overflow-auto">
           <table className="w-full text-sm">
-            <thead className="bg-slate-50">
+            <thead className="bg-slate-50 dark:bg-slate-800">
               <tr>
                 <th
                   scope="col"
-                  className="sticky left-0 z-10 w-32 bg-slate-50 px-3 py-2 text-left text-xs font-medium text-slate-500"
+                  className="sticky left-0 z-10 w-32 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-left text-xs font-medium text-slate-500 dark:text-slate-400"
                 >
                   항목
                 </th>
@@ -130,7 +132,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
                     <div className="flex items-start justify-between gap-2">
                       <Link
                         href={`/candidates/${c.id}`}
-                        className="line-clamp-2 flex-1 break-words text-xs font-semibold text-slate-700 hover:text-primary hover:underline"
+                        className="line-clamp-2 flex-1 break-words text-xs font-semibold text-slate-700 dark:text-slate-200 hover:text-primary hover:underline"
                       >
                         {c.product.title}
                       </Link>
@@ -139,7 +141,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
                           type="button"
                           onClick={() => onRemove(c.id)}
                           aria-label={`${c.product.title} 비교에서 제거`}
-                          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-1 focus:ring-primary"
+                          className="rounded p-0.5 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 focus:outline-none focus:ring-1 focus:ring-primary"
                         >
                           <X className="h-3.5 w-3.5" aria-hidden />
                         </button>
@@ -162,7 +164,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
               {/* 2. 상품명 (헤더에 이미 있지만 행으로도 노출 — 사용자 명시 8행 정합) */}
               <CompareRow label="상품명">
                 {candidates.map((c) => (
-                  <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-700">
+                  <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-700 dark:text-slate-200">
                     {c.product.title}
                   </td>
                 ))}
@@ -171,7 +173,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
               {/* 3. 카테고리 */}
               <CompareRow label="카테고리">
                 {candidates.map((c) => (
-                  <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-600">
+                  <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-600 dark:text-slate-300">
                     {(c.product.categoryPath ?? []).join(' / ') || '—'}
                   </td>
                 ))}
@@ -180,7 +182,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
               {/* 4. 공급가 */}
               <CompareRow label="공급가">
                 {candidates.map((c) => (
-                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs text-slate-700">
+                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs text-slate-700 dark:text-slate-200">
                     {c.pricing.supplyPrice.toLocaleString('ko-KR')}원
                   </td>
                 ))}
@@ -189,7 +191,7 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
               {/* 5. 권장 판매가 */}
               <CompareRow label="권장 판매가">
                 {candidates.map((c) => (
-                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs font-medium text-slate-800">
+                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs font-medium text-slate-800 dark:text-slate-100">
                     {c.pricing.recommendedSalePrice.toLocaleString('ko-KR')}원
                   </td>
                 ))}
@@ -198,10 +200,10 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
               {/* 6. 점수 */}
               <CompareRow label="기회 점수">
                 {candidates.map((c) => (
-                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs text-slate-700">
+                  <td key={c.id} className="px-3 py-2 align-top tabular-nums text-xs text-slate-700 dark:text-slate-200">
                     {c.score ? c.score.score.toFixed(1) : '—'}
                     {c.score && (
-                      <span className="ml-1 text-[10px] text-slate-500">
+                      <span className="ml-1 text-[10px] text-slate-500 dark:text-slate-400">
                         ({String(c.score.confidence)})
                       </span>
                     )}
@@ -243,14 +245,14 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
                     );
                   }
                   return (
-                    <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-700">
+                    <td key={c.id} className="px-3 py-2 align-top text-xs text-slate-700 dark:text-slate-200">
                       <div className="space-y-0.5">
                         <div className="font-medium">{supplier?.name ?? '—'}</div>
                         {supplier?.location && (
-                          <div className="text-slate-500">{supplier.location}</div>
+                          <div className="text-slate-500 dark:text-slate-400">{supplier.location}</div>
                         )}
                         {supplier?.rating != null && (
-                          <div className="text-slate-500">평점 {supplier.rating.toFixed(1)}</div>
+                          <div className="text-slate-500 dark:text-slate-400">평점 {supplier.rating.toFixed(1)}</div>
                         )}
                       </div>
                     </td>
@@ -274,11 +276,11 @@ export function ComparisonPanel({ candidates, onClose, onRemove }: Props) {
         </div>
 
         {/* 푸터 — 닫기만 명시 */}
-        <div className="border-t bg-slate-50 px-5 py-3 text-right">
+        <div className="border-t bg-slate-50 dark:bg-slate-800 px-5 py-3 text-right">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary"
+            className="rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary"
           >
             닫기
           </button>
@@ -295,10 +297,10 @@ interface CompareRowProps {
 
 function CompareRow({ label, children }: CompareRowProps) {
   return (
-    <tr className="hover:bg-slate-50">
+    <tr className="hover:bg-slate-50 dark:hover:bg-slate-800">
       <th
         scope="row"
-        className="sticky left-0 z-10 w-32 bg-white px-3 py-2 text-left text-xs font-medium text-slate-500 hover:bg-slate-50"
+        className="sticky left-0 z-10 w-32 bg-white dark:bg-slate-900 px-3 py-2 text-left text-xs font-medium text-slate-500 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800"
       >
         {label}
       </th>
@@ -309,10 +311,11 @@ function CompareRow({ label, children }: CompareRowProps) {
 
 function Thumbnail({ src, alt }: { src: string | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
-        className="flex h-16 w-16 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
+        className="flex h-16 w-16 items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -321,13 +324,14 @@ function Thumbnail({ src, alt }: { src: string | undefined; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt={alt}
-      loading="lazy"
+      width={64}
+      height={64}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-16 w-16 rounded-md border bg-slate-50 object-cover"
+      className="h-16 w-16 rounded-md border bg-slate-50 dark:bg-slate-800 object-cover"
     />
   );
 }

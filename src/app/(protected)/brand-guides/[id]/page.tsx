@@ -57,7 +57,7 @@ export default function BrandGuideDetailPage() {
     <div className="space-y-6">
       <Link
         href="/brand-guides"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 hover:text-primary"
+        className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-primary"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden />
         목록으로
@@ -95,7 +95,7 @@ export default function BrandGuideDetailPage() {
               type="button"
               onClick={() => setConfirmingDelete(true)}
               disabled={del.isPending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               삭제
@@ -104,7 +104,7 @@ export default function BrandGuideDetailPage() {
             <div
               role="alertdialog"
               aria-labelledby="confirm-delete-heading"
-              className="rounded-md border border-red-300 bg-white p-3"
+              className="rounded-md border border-red-300 bg-white dark:bg-slate-900 p-3"
             >
               <p id="confirm-delete-heading" className="mb-3 text-sm font-medium text-red-800">
                 정말 &quot;{guide.name}&quot; 을(를) 삭제하시겠습니까? 이 작업은 되돌릴 수 없습니다.
@@ -123,7 +123,7 @@ export default function BrandGuideDetailPage() {
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
                   disabled={del.isPending}
-                  className="rounded-md border px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-60"
+                  className="rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
                 >
                   취소
                 </button>

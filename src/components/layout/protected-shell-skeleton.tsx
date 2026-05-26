@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * ProtectedShellSkeleton — 보호 라우트 그룹의 SSR/CSR 첫 렌더 스켈레톤.
@@ -36,16 +36,16 @@ export function ProtectedShellSkeleton() {
   return (
     <div className="flex min-h-screen">
       {/* 데스크톱 사이드바 스켈레톤 — 정적 라벨 + 항목 placeholder. mount 후 실제 Sidebar 로 교체. */}
-      <aside className="hidden w-56 shrink-0 border-r bg-white md:block">
+      <aside className="hidden w-56 shrink-0 border-r bg-white dark:bg-slate-900 md:block">
         <nav aria-label="주 메뉴" className="flex h-full flex-col gap-1 p-3">
           <div className="px-2 py-3">
             <p className="text-sm font-bold text-primary">MongPet CIG OS</p>
-            <p className="text-[11px] text-slate-500">운영자 콘솔</p>
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">운영자 콘솔</p>
           </div>
           {/* 항목 자리 placeholder — 데이터 0, 시각 구조만 유지 */}
           <div aria-hidden="true" className="flex flex-col gap-2 px-3 py-2">
             {Array.from({ length: 6 }).map((_, i) => (
-              <div key={i} className="h-7 rounded-md bg-slate-100" />
+              <div key={i} className="h-7 rounded-md bg-slate-100 dark:bg-slate-700" />
             ))}
           </div>
         </nav>
@@ -53,9 +53,9 @@ export function ProtectedShellSkeleton() {
 
       <div className="flex min-w-0 flex-1 flex-col">
         {/* 상단 바 스켈레톤 — 정적 라벨만, 사용자 정보 0. */}
-        <header className="flex items-center justify-between border-b bg-white px-4 py-3 md:px-6">
-          <h1 className="text-base font-semibold text-slate-800">운영자 콘솔</h1>
-          <div aria-hidden="true" className="h-8 w-24 rounded-md bg-slate-100" />
+        <header className="flex items-center justify-between border-b bg-white dark:bg-slate-900 px-4 py-3 md:px-6">
+          <h1 className="text-base font-semibold text-slate-800 dark:text-slate-100">운영자 콘솔</h1>
+          <div aria-hidden="true" className="h-8 w-24 rounded-md bg-slate-100 dark:bg-slate-700" />
         </header>
 
         {/* main 영역 — LCP candidate. 페이지 PageHeader(text-xl) 보다 큰 text-3xl 로 잡아 lighthouse
@@ -65,8 +65,8 @@ export function ProtectedShellSkeleton() {
         <main className="flex-1 px-6 py-6">
           <div className="mx-auto max-w-6xl space-y-6">
             <div role="status" aria-live="polite" className="space-y-2">
-              <h2 className="text-3xl font-bold text-slate-800">운영자 콘솔</h2>
-              <p className="flex items-center gap-2 text-sm text-slate-500">
+              <h2 className="text-3xl font-bold text-slate-800 dark:text-slate-100">운영자 콘솔</h2>
+              <p className="flex items-center gap-2 text-sm text-slate-500 dark:text-slate-400">
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
                 <span>세션 확인 중…</span>
               </p>
@@ -74,7 +74,7 @@ export function ProtectedShellSkeleton() {
             {/* 본문 placeholder 카드들 — 시각 구조만, 데이터 0. */}
             <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="h-28 rounded-lg border bg-white" />
+                <div key={i} className="h-28 rounded-lg border bg-white dark:bg-slate-900" />
               ))}
             </div>
           </div>

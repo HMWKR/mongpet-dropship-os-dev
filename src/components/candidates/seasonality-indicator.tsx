@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * SeasonalityIndicator — R12 P1-8 시즌성 표시 (김하은).
@@ -154,20 +154,20 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
   if (!primary) {
     return (
       <section
-        className="rounded-lg border bg-white p-5"
+        className="rounded-lg border bg-white dark:bg-slate-900 p-5"
         aria-label="시즌성 분석"
       >
         <div className="mb-3 flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-slate-600" aria-hidden />
-          <h3 className="text-sm font-semibold text-slate-700">시즌성 분석</h3>
+          <TrendingUp className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden />
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">시즌성 분석</h3>
         </div>
         <div
-          className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3"
+          className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-3"
           role="note"
           aria-label="트렌드 데이터 미수집"
         >
-          <p className="text-xs text-slate-500">
-            <span className="font-medium text-slate-600">트렌드 데이터 미수집</span> — BE TrendAdapter
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-slate-600 dark:text-slate-300">트렌드 데이터 미수집</span> — BE TrendAdapter
             (R11-4) 가 본 후보 카테고리의 12개월 검색량을 emit 하지 않았습니다. 시즌성 표시는 mock 또는
             실측 트렌드 신호가 도래한 후 활성화됩니다.
           </p>
@@ -178,15 +178,15 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label="시즌성 분석 — 12개월 검색량 추이"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" aria-hidden />
-          <h3 className="text-sm font-semibold text-slate-700">시즌성 분석</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">시즌성 분석</h3>
           {primary.seasonality && (
-            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-600">
+            <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
               {primary.seasonality}
             </span>
           )}
@@ -208,7 +208,7 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
             role="img"
             tabIndex={0}
             aria-label={`12개월 검색량 추이 — 현재 ${currentMonth}월, 피크 월 ${peakMonths.length > 0 ? peakMonths.join(', ') + '월' : '없음'}`}
-            className="rounded-md border bg-slate-50 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="rounded-md border bg-slate-50 dark:bg-slate-800 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <ul className="flex h-20 items-end justify-between gap-1" aria-hidden>
               {monthly.map((volume, i) => {
@@ -235,7 +235,7 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
                           ? 'font-bold text-primary'
                           : isPeak
                             ? 'font-medium text-amber-700'
-                            : 'text-slate-500'
+                            : 'text-slate-500 dark:text-slate-400'
                       }`}
                     >
                       {MONTH_LABELS[i]}
@@ -277,7 +277,7 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
           </table>
 
           {/* 범례 */}
-          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
             <span className="inline-flex items-center gap-1">
               <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden /> 현재 월
             </span>
@@ -304,7 +304,7 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
 
       {/* 카테고리 캡션 */}
       {categoryPath && categoryPath.length > 0 && (
-        <p className="mt-2 text-[11px] text-slate-500">
+        <p className="mt-2 text-[11px] text-slate-500 dark:text-slate-400">
           카테고리: {categoryPath.join(' / ')}
           {primary.keyword && <> · 키워드: {primary.keyword}</>}
         </p>

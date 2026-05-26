@@ -33,6 +33,8 @@ import {
 import { useMe } from '@/hooks/use-auth';
 import { useExternalAdById } from '@/hooks/use-ads-spy';
 import { canOperate } from '@/lib/auth';
+import { safeExternalHref, safeImageSrc } from '@/lib/url';
+import Image from 'next/image';
 import { PageHeader } from '@/components/ui/page-header';
 import { ErrorView, LoadingView } from '@/components/ui/status-views';
 import { AdScoreGauge } from '@/components/ads-spy/ad-score-gauge';
@@ -43,7 +45,7 @@ import type { AdChannel } from '@/types';
 const CHANNEL_BADGE_TONE: Record<AdChannel, string> = {
   FACEBOOK: 'bg-blue-50 text-blue-700 border border-blue-200',
   INSTAGRAM: 'bg-pink-50 text-pink-700 border border-pink-200',
-  THREADS: 'bg-slate-100 text-slate-700 border border-slate-300',
+  THREADS: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600',
   TIKTOK: 'bg-slate-900 text-white border border-slate-900',
   PINTEREST: 'bg-red-50 text-red-700 border border-red-200',
 };
@@ -127,7 +129,7 @@ export default function AdsSpyDetailPage() {
       <button
         type="button"
         onClick={() => router.back()}
-        className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700"
+        className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
         aria-label="이전 페이지로 돌아가기"
       >
         <ArrowLeft className="h-3 w-3" aria-hidden />
@@ -184,41 +186,54 @@ export default function AdsSpyDetailPage() {
         <div className="space-y-6 lg:col-span-2">
           {/* 광고 이미지 + 카피 */}
           <section
-            className="overflow-hidden rounded-lg border bg-white shadow-sm"
+            className="overflow-hidden rounded-lg border bg-white dark:bg-slate-900 shadow-sm"
             aria-label="광고 이미지 및 카피"
           >
             <AdHeroImage src={payload.imageUrl} alt={`${advertiserName} 광고 이미지`} />
             <div className="space-y-3 p-5">
-              <h3 className="text-sm font-semibold text-slate-700">광고 카피</h3>
-              <p className="whitespace-pre-line break-words rounded-md border border-slate-200 bg-slate-50 p-3 text-sm leading-relaxed text-slate-800">
+              <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">광고 카피</h3>
+              <p className="whitespace-pre-line break-words rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-sm leading-relaxed text-slate-800 dark:text-slate-100">
                 {payload.copy || '카피 정보 없음'}
               </p>
+              {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드 (javascript:/data: 차단). */}
               <div className="flex flex-wrap items-center gap-2 text-xs">
-                <a
-                  href={payload.landingUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
-                >
-                  랜딩 페이지 열기
-                  <ExternalLink className="h-3 w-3" aria-hidden />
-                </a>
+                {(() => {
+                  const safe = safeExternalHref(payload.landingUrl);
+                  return safe ? (
+                    <a
+                      href={safe}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      랜딩 페이지 열기
+                      <ExternalLink className="h-3 w-3" aria-hidden />
+                    </a>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-slate-400" title="유효하지 않은 URL">
+                      랜딩 (URL 무효)
+                    </span>
+                  );
+                })()}
                 {payload.ctaText && (
                   <span className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-primary">
                     CTA: {payload.ctaText}
                   </span>
                 )}
-                {payload.videoUrl && (
-                  <a
-                    href={payload.videoUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-slate-600 hover:bg-slate-50"
-                  >
-                    비디오 보기
-                    <ExternalLink className="h-3 w-3" aria-hidden />
-                  </a>
-                )}
+                {payload.videoUrl && (() => {
+                  const safeVideo = safeExternalHref(payload.videoUrl);
+                  return safeVideo ? (
+                    <a
+                      href={safeVideo}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                    >
+                      비디오 보기
+                      <ExternalLink className="h-3 w-3" aria-hidden />
+                    </a>
+                  ) : null;
+                })()}
               </div>
             </div>
           </section>
@@ -231,24 +246,24 @@ export default function AdsSpyDetailPage() {
         <div className="space-y-6">
           {/* AI Success Score */}
           <section
-            className="rounded-lg border bg-white p-5"
+            className="rounded-lg border bg-white dark:bg-slate-900 p-5"
             aria-label="AI Success Score"
           >
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">
               AI Success Score
             </h3>
             <AdScoreGauge score={aiScore} variant="detailed" />
-            <p className="mt-3 text-[11px] leading-relaxed text-slate-500">
+            <p className="mt-3 text-[11px] leading-relaxed text-slate-500 dark:text-slate-400">
               velocity 30 + engagement 25 + activeDays 20 + categoryFit 15 + newEntry 10 (총 100).
             </p>
           </section>
 
           {/* 메트릭 표 */}
           <section
-            className="rounded-lg border bg-white p-5"
+            className="rounded-lg border bg-white dark:bg-slate-900 p-5"
             aria-label="광고 메트릭"
           >
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">메트릭</h3>
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">메트릭</h3>
             <dl className="grid grid-cols-2 gap-2 text-xs">
               <Metric
                 label="참여율"
@@ -278,15 +293,15 @@ export default function AdsSpyDetailPage() {
           {/* 카테고리 */}
           {ad.categoryPath.length > 0 && (
             <section
-              className="rounded-lg border bg-white p-5"
+              className="rounded-lg border bg-white dark:bg-slate-900 p-5"
               aria-label="카테고리 경로"
             >
-              <h3 className="mb-3 text-sm font-semibold text-slate-700">카테고리</h3>
+              <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">카테고리</h3>
               <ul className="flex flex-wrap gap-1.5">
                 {ad.categoryPath.map((cat, i) => (
                   <li
                     key={`${cat}-${i}`}
-                    className="rounded-md bg-slate-100 px-2 py-1 text-xs text-slate-700"
+                    className="rounded-md bg-slate-100 dark:bg-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-200"
                   >
                     {cat}
                   </li>
@@ -297,26 +312,26 @@ export default function AdsSpyDetailPage() {
 
           {/* 추적 메타 */}
           <section
-            className="rounded-lg border bg-white p-5"
+            className="rounded-lg border bg-white dark:bg-slate-900 p-5"
             aria-label="추적 메타"
           >
-            <h3 className="mb-3 text-sm font-semibold text-slate-700">추적</h3>
+            <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">추적</h3>
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between border-b border-slate-100 py-1">
-                <dt className="text-slate-500">최초 발견</dt>
-                <dd className="font-medium text-slate-700">
+                <dt className="text-slate-500 dark:text-slate-400">최초 발견</dt>
+                <dd className="font-medium text-slate-700 dark:text-slate-200">
                   {formatDate(ad.firstSeenAt)}
                 </dd>
               </div>
               <div className="flex justify-between border-b border-slate-100 py-1">
-                <dt className="text-slate-500">최근 발견</dt>
-                <dd className="font-medium text-slate-700">
+                <dt className="text-slate-500 dark:text-slate-400">최근 발견</dt>
+                <dd className="font-medium text-slate-700 dark:text-slate-200">
                   {formatDate(ad.lastSeenAt)}
                 </dd>
               </div>
               <div className="flex justify-between py-1">
-                <dt className="text-slate-500">외부 광고 ID</dt>
-                <dd className="break-all font-mono text-[10px] text-slate-600">
+                <dt className="text-slate-500 dark:text-slate-400">외부 광고 ID</dt>
+                <dd className="break-all font-mono text-[10px] text-slate-600 dark:text-slate-300">
                   {ad.externalAdId}
                 </dd>
               </div>
@@ -352,11 +367,11 @@ function Metric({
   tone?: 'positive';
 }) {
   return (
-    <div className="rounded-md bg-slate-50 px-2 py-1.5">
-      <dt className="text-[10px] uppercase text-slate-500">{label}</dt>
+    <div className="rounded-md bg-slate-50 dark:bg-slate-800 px-2 py-1.5">
+      <dt className="text-[10px] uppercase text-slate-500 dark:text-slate-400">{label}</dt>
       <dd
         className={`tabular-nums text-xs font-semibold ${
-          tone === 'positive' ? 'text-emerald-700' : 'text-slate-800'
+          tone === 'positive' ? 'text-emerald-700' : 'text-slate-800 dark:text-slate-100'
         }`}
       >
         {value}
@@ -383,10 +398,11 @@ function formatDate(iso: string): string {
 /** Hero 이미지 — 큰 광고 이미지, onError fallback. */
 function AdHeroImage({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed || !src) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex aspect-video w-full items-center justify-center bg-slate-100 text-slate-400"
+        className="flex aspect-video w-full items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -395,13 +411,17 @@ function AdHeroImage({ src, alt }: { src: string; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-video w-full bg-slate-50 object-cover"
-    />
+    <div className="relative aspect-video w-full bg-slate-50 dark:bg-slate-800">
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 100vw, 60vw"
+        priority
+        className="object-cover"
+      />
+    </div>
   );
 }

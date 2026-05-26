@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * ChannelVariantsEditor — R29 Step 2-B-2 (김하은 fe-ui-developer).
@@ -116,10 +116,10 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
   const enabledChannels = CHANNELS.filter((c) => variants[c] !== undefined);
 
   return (
-    <div className="rounded-lg border border-slate-200 bg-white p-4">
+    <div className="rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-4">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-900">채널별 발행 메타 (3채널 × 5축)</h3>
-        <span className="text-xs text-slate-500">
+        <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-50">채널별 발행 메타 (3채널 × 5축)</h3>
+        <span className="text-xs text-slate-500 dark:text-slate-400">
           활성 채널 {enabledChannels.length} / 3
         </span>
       </div>
@@ -139,14 +139,14 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
       </div>
 
       {/* 활성 탭 */}
-      <div className="mb-3 flex border-b border-slate-200">
+      <div className="mb-3 flex border-b border-slate-200 dark:border-slate-700">
         {CHANNELS.map((ch) => (
           <button
             key={ch}
             type="button"
             onClick={() => setActiveTab(ch)}
             className={`px-3 py-1 text-sm ${
-              activeTab === ch ? 'border-b-2 border-blue-600 font-semibold' : 'text-slate-500'
+              activeTab === ch ? 'border-b-2 border-blue-600 font-semibold' : 'text-slate-500 dark:text-slate-400'
             }`}
             disabled={variants[ch] === undefined}
           >
@@ -162,7 +162,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
             <textarea
               value={current.copy}
               onChange={(e) => update('copy', e.target.value)}
-              className="w-full rounded border border-slate-300 px-2 py-1 text-sm"
+              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
               rows={2}
               placeholder={CHANNEL_LABELS[activeTab] + ' 카피'}
             />
@@ -177,7 +177,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
                   e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
                 )
               }
-              className="w-full rounded border border-slate-300 px-2 py-1 text-sm font-mono"
+              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
               rows={3}
               placeholder="https://cdn.example.com/a.jpg"
             />
@@ -188,7 +188,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
               type="text"
               value={current.utm}
               onChange={(e) => update('utm', e.target.value)}
-              className="w-full rounded border border-slate-300 px-2 py-1 text-sm font-mono"
+              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
             />
           </Field>
 
@@ -200,7 +200,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
               max={0.2}
               value={current.pricing.feeRate}
               onChange={(e) => update('pricing', { feeRate: Number(e.target.value) })}
-              className="w-32 rounded border border-slate-300 px-2 py-1 text-sm"
+              className="w-32 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
             />
           </Field>
 
@@ -216,7 +216,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
           </Field>
         </div>
       ) : (
-        <p className="text-sm text-slate-500">위 체크박스로 {CHANNEL_LABELS[activeTab]} 채널을 활성화하세요.</p>
+        <p className="text-sm text-slate-500 dark:text-slate-400">위 체크박스로 {CHANNEL_LABELS[activeTab]} 채널을 활성화하세요.</p>
       )}
 
       {/* 에러 표시 — 8 에러 코드 한국어 매핑 */}
@@ -254,7 +254,7 @@ function Field({ label, hint, children }: { label: string; hint?: string; childr
   return (
     <div>
       <div className="mb-1 flex items-baseline justify-between">
-        <label className="text-xs font-medium text-slate-700">{label}</label>
+        <label className="text-xs font-medium text-slate-700 dark:text-slate-200">{label}</label>
         {hint && <span className="text-xs text-slate-400">{hint}</span>}
       </div>
       {children}

@@ -56,10 +56,10 @@ export default function CreativePage() {
               <Link
                 key={b.id}
                 href={`/creative/${b.id}`}
-                className="block rounded-lg border bg-white p-4 transition-colors hover:border-primary"
+                className="block rounded-lg border bg-white dark:bg-slate-900 p-4 transition-colors hover:border-primary"
               >
-                <p className="font-medium text-slate-800">{b.title}</p>
-                <p className="mt-1 text-xs text-slate-500">
+                <p className="font-medium text-slate-800 dark:text-slate-100">{b.title}</p>
+                <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
                   {new Date(b.createdAt).toLocaleString('ko-KR')}
                   {b.mongpetProductId ? ` · 상품 ${b.mongpetProductId}` : ''}
                 </p>
@@ -91,9 +91,9 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border bg-white p-5">
+    <form onSubmit={handleSubmit} className="space-y-4 rounded-lg border bg-white dark:bg-slate-900 p-5">
       <div>
-        <label htmlFor="title" className="mb-1 block text-sm font-medium text-slate-700">
+        <label htmlFor="title" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
           brief 제목
         </label>
         <input
@@ -106,7 +106,7 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
         />
       </div>
       <div>
-        <label htmlFor="productId" className="mb-1 block text-sm font-medium text-slate-700">
+        <label htmlFor="productId" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
           MongPet 상품 ID (선택)
         </label>
         <input
@@ -122,7 +122,7 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onDone} className="rounded-md border px-4 py-2 text-sm text-slate-600 hover:bg-slate-50">
+        <button type="button" onClick={onDone} className="rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
           취소
         </button>
         <button

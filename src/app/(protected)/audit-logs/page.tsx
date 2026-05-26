@@ -80,7 +80,7 @@ export default function AuditLogsPage() {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
           >
             대시보드로 돌아가기
           </Link>
@@ -137,11 +137,11 @@ export default function AuditLogsPage() {
 
       <form
         onSubmit={onApply}
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-4"
+        className="flex flex-wrap items-end gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4"
         aria-label="감사 로그 필터"
       >
         <div className="flex flex-col gap-1">
-          <label htmlFor="audit-type" className="text-xs font-medium text-slate-600">
+          <label htmlFor="audit-type" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             액션 (type)
           </label>
           <input
@@ -150,12 +150,12 @@ export default function AuditLogsPage() {
             placeholder="예: PERFORMANCE_SYNC"
             value={typeInput}
             onChange={(e) => setTypeInput(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
             maxLength={100}
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="audit-since" className="text-xs font-medium text-slate-600">
+          <label htmlFor="audit-since" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             시작일
           </label>
           <input
@@ -163,11 +163,11 @@ export default function AuditLogsPage() {
             type="date"
             value={sinceInput}
             onChange={(e) => setSinceInput(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="audit-until" className="text-xs font-medium text-slate-600">
+          <label htmlFor="audit-until" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             종료일
           </label>
           <input
@@ -175,7 +175,7 @@ export default function AuditLogsPage() {
             type="date"
             value={untilInput}
             onChange={(e) => setUntilInput(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -188,7 +188,7 @@ export default function AuditLogsPage() {
           <button
             type="button"
             onClick={onReset}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             초기화
           </button>
@@ -208,10 +208,10 @@ export default function AuditLogsPage() {
         <EmptyView label="조건에 해당하는 감사 로그가 없습니다." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-white">
+          <div className="overflow-x-auto rounded-lg border bg-white dark:bg-slate-900">
             <table className="w-full text-sm">
               <caption className="sr-only">감사 로그 목록</caption>
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="w-8 px-2 py-2"></th>
                   <th scope="col" className="px-3 py-2 text-left">발생 시각</th>
@@ -227,7 +227,7 @@ export default function AuditLogsPage() {
                   return (
                     <Fragment key={row.id}>
                       <tr
-                        className={`border-t border-slate-100 ${expanded ? 'bg-indigo-50/40' : 'hover:bg-slate-50'}`}
+                        className={`border-t border-slate-100 ${expanded ? 'bg-indigo-50/40' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}`}
                       >
                         <td className="px-2 py-2">
                           <button
@@ -236,7 +236,7 @@ export default function AuditLogsPage() {
                             aria-controls={panelId}
                             aria-label={expanded ? '상세 닫기' : '상세 열기'}
                             onClick={() => setExpandedId(expanded ? null : row.id)}
-                            className="rounded p-1 text-slate-500 hover:bg-slate-200"
+                            className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200"
                           >
                             {expanded ? (
                               <ChevronDown className="h-4 w-4" aria-hidden />
@@ -245,11 +245,11 @@ export default function AuditLogsPage() {
                             )}
                           </button>
                         </td>
-                        <td className="px-3 py-2 text-slate-600">
+                        <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
                           {new Date(row.createdAt).toLocaleString('ko-KR')}
                         </td>
-                        <td className="px-3 py-2 font-mono text-xs text-slate-700">{row.action}</td>
-                        <td className="px-3 py-2 text-slate-600">
+                        <td className="px-3 py-2 font-mono text-xs text-slate-700 dark:text-slate-200">{row.action}</td>
+                        <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
                           <span className="font-mono text-xs">{row.targetType}</span>
                           {row.targetId && (
                             <span className="ml-2 font-mono text-[11px] text-slate-400">
@@ -257,7 +257,7 @@ export default function AuditLogsPage() {
                             </span>
                           )}
                         </td>
-                        <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                        <td className="px-3 py-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                           {row.actorUserId ? `${row.actorUserId.slice(0, 8)}…` : '—'}
                         </td>
                       </tr>
@@ -266,13 +266,13 @@ export default function AuditLogsPage() {
                           <td></td>
                           <td colSpan={4} className="px-3 py-3" id={panelId}>
                             {detail.isLoading ? (
-                              <p className="text-xs text-slate-500">상세를 불러오는 중…</p>
+                              <p className="text-xs text-slate-500 dark:text-slate-400">상세를 불러오는 중…</p>
                             ) : detail.isError ? (
                               <p role="alert" className="text-xs text-red-700">
                                 상세를 불러오지 못했습니다.
                               </p>
                             ) : (
-                              <pre className="whitespace-pre-wrap break-all rounded-md bg-white p-3 text-[11px] text-slate-700">
+                              <pre className="whitespace-pre-wrap break-all rounded-md bg-white dark:bg-slate-900 p-3 text-[11px] text-slate-700 dark:text-slate-200">
                                 {JSON.stringify(detail.data?.metadata ?? row.metadata, null, 2)}
                               </pre>
                             )}

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * RankingHistoryChart — 후보 일간 순위 시계열 차트 (R17-1, 김하은).
@@ -125,14 +125,14 @@ export function RankingHistoryChart({ candidateId }: Props) {
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label="후보 일간 순위 시계열"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="text-sm font-semibold text-slate-700">순위 추이</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">순위 추이</h3>
         {/* days 토글 */}
         <div
-          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 p-0.5"
+          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 dark:bg-slate-800 p-0.5"
           role="group"
           aria-label="기간 선택"
         >
@@ -146,8 +146,8 @@ export function RankingHistoryChart({ candidateId }: Props) {
                 aria-pressed={active}
                 className={`rounded px-2 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   active
-                    ? 'bg-white text-primary shadow-sm'
-                    : 'text-slate-600 hover:text-slate-800'
+                    ? 'bg-white dark:bg-slate-900 text-primary shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 {opt}일
@@ -159,7 +159,7 @@ export function RankingHistoryChart({ candidateId }: Props) {
 
       {isLoading ? (
         <div
-          className="flex h-40 items-center justify-center rounded-md border border-dashed bg-slate-50 text-sm text-slate-500"
+          className="flex h-40 items-center justify-center rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 text-sm text-slate-500 dark:text-slate-400"
           role="status"
           aria-live="polite"
         >
@@ -174,7 +174,7 @@ export function RankingHistoryChart({ candidateId }: Props) {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-md border border-red-300 bg-white px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
+            className="rounded-md border border-red-300 bg-white dark:bg-slate-900 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
           >
             재시도
           </button>
@@ -182,10 +182,10 @@ export function RankingHistoryChart({ candidateId }: Props) {
         </div>
       ) : points.length === 0 ? (
         <div
-          className="flex h-40 flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-slate-50 text-sm text-slate-500"
+          className="flex h-40 flex-col items-center justify-center gap-1 rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 text-sm text-slate-500 dark:text-slate-400"
           role="note"
         >
-          <span className="font-medium text-slate-600">순위 데이터 없음</span>
+          <span className="font-medium text-slate-600 dark:text-slate-300">순위 데이터 없음</span>
           <span className="text-xs">
             BE 가 일간 순위를 산정하면 본 영역에 시계열이 표시됩니다.
           </span>
@@ -268,21 +268,21 @@ export function RankingHistoryChart({ candidateId }: Props) {
 
           {/* 통계 요약 */}
           {stats && (
-            <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-slate-200 pt-2 text-xs">
+            <dl className="mt-2 grid grid-cols-3 gap-2 border-t border-slate-200 dark:border-slate-700 pt-2 text-xs">
               <div>
-                <dt className="text-slate-500">최고</dt>
+                <dt className="text-slate-500 dark:text-slate-400">최고</dt>
                 <dd className="font-semibold tabular-nums text-emerald-700">
                   {stats.best}위
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">평균</dt>
-                <dd className="font-semibold tabular-nums text-slate-700">
+                <dt className="text-slate-500 dark:text-slate-400">평균</dt>
+                <dd className="font-semibold tabular-nums text-slate-700 dark:text-slate-200">
                   {stats.avg}위
                 </dd>
               </div>
               <div>
-                <dt className="text-slate-500">최저</dt>
+                <dt className="text-slate-500 dark:text-slate-400">최저</dt>
                 <dd className="font-semibold tabular-nums text-amber-700">
                   {stats.worst}위
                 </dd>

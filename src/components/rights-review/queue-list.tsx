@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * QueueList — R12 P1-9 권리 검수 큐 리스트 (김하은).
@@ -19,8 +19,10 @@
  * Tailwind 표준 클래스만 사용.
  */
 import { useState } from 'react';
+import Image from 'next/image';
 import { ImageOff, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ImageRightsBadge } from '@/components/candidates/image-rights-badge';
+import { safeImageSrc } from '@/lib/url';
 import type { CandidateProduct, RightsReviewItem } from '@/types';
 
 /** 메인 이미지 선정 — candidate-card.tsx pickMainImageUrl 정합. */
@@ -68,7 +70,7 @@ function QueueCard({ item, isSelected, onToggle, onApprove }: CardProps) {
 
   return (
     <li
-      className={`rounded-lg border bg-white p-3 shadow-sm transition-colors ${
+      className={`rounded-lg border bg-white dark:bg-slate-900 p-3 shadow-sm transition-colors ${
         isSelected ? 'border-primary ring-2 ring-primary/40' : 'hover:border-primary/40'
       }`}
     >
@@ -79,7 +81,7 @@ function QueueCard({ item, isSelected, onToggle, onApprove }: CardProps) {
           checked={isSelected}
           onChange={onToggle}
           aria-label={`${product.title} 일괄 선택`}
-          className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 text-primary focus:ring-primary"
+          className="mt-3 h-4 w-4 shrink-0 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
         />
 
         {/* 썸네일 */}
@@ -89,10 +91,10 @@ function QueueCard({ item, isSelected, onToggle, onApprove }: CardProps) {
         <div className="flex min-w-0 flex-1 flex-col gap-2">
           <div className="flex flex-wrap items-start justify-between gap-2">
             <div className="min-w-0">
-              <p className="line-clamp-2 break-words text-sm font-medium text-slate-800">
+              <p className="line-clamp-2 break-words text-sm font-medium text-slate-800 dark:text-slate-100">
                 {product.title}
               </p>
-              <p className="text-xs text-slate-500">{categoryLabel}</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{categoryLabel}</p>
             </div>
             {/* 단건 "권리 클리어" 액션 */}
             <button
@@ -142,13 +144,14 @@ function UnclearTargetBadge({ target }: { target: 'image' | 'description' | 'bot
   );
 }
 
-/** 검수 큐 카드 썸네일 — candidate-card CardThumbnail 정합. */
+/** 검수 큐 카드 썸네일 — candidate-card CardThumbnail 정합 (next/image + safeImageSrc). */
 function QueueThumbnail({ src, alt }: { src: string | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -157,13 +160,14 @@ function QueueThumbnail({ src, alt }: { src: string | undefined; alt: string }) 
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt={alt}
-      loading="lazy"
+      width={64}
+      height={64}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-16 w-16 shrink-0 rounded-md border bg-slate-50 object-cover"
+      className="h-16 w-16 shrink-0 rounded-md border bg-slate-50 dark:bg-slate-800 object-cover"
     />
   );
 }

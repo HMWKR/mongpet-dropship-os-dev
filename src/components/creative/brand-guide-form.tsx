@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * 브랜드 가이드 폼 — 신규/수정 공용.
@@ -119,10 +119,10 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
   const fieldsetDisabled = readOnly || pending;
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border bg-white p-5">
+    <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border bg-white dark:bg-slate-900 p-5">
       <fieldset disabled={fieldsetDisabled} className="space-y-5 disabled:opacity-70">
         <div>
-          <label htmlFor="bg-name" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-name" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             이름 <span className="text-red-500" aria-hidden>*</span>
           </label>
           <input
@@ -137,7 +137,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
         </div>
 
         <div>
-          <label htmlFor="bg-tone" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-tone" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             톤 (tone)
           </label>
           <input
@@ -150,7 +150,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
         </div>
 
         <div>
-          <label htmlFor="bg-voice" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-voice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             보이스 가이드라인
           </label>
           <textarea
@@ -164,7 +164,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
         </div>
 
         <div>
-          <label htmlFor="bg-prohibited" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-prohibited" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             금칙어 (prohibited keywords)
           </label>
           <input
@@ -175,13 +175,13 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             placeholder="예: 최저가, 100%, 무조건"
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <p id={HELP_ID.prohibited} className="mt-1 text-xs text-slate-500">
+          <p id={HELP_ID.prohibited} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분하여 입력합니다. Claim Risk 가드가 참고합니다.
           </p>
         </div>
 
         <div>
-          <label htmlFor="bg-hashtags" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-hashtags" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             해시태그 풀 (hashtag pool)
           </label>
           <input
@@ -192,13 +192,13 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             placeholder="예: #몽펫, #반려동물의류, #AI피팅"
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <p id={HELP_ID.hashtag} className="mt-1 text-xs text-slate-500">
+          <p id={HELP_ID.hashtag} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분. 콘텐츠 생성 시 자동 후보로 사용됩니다.
           </p>
         </div>
 
         <div>
-          <label htmlFor="bg-brand-keywords" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="bg-brand-keywords" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             브랜드 키워드 (brand keywords)
           </label>
           <input
@@ -209,7 +209,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             placeholder="예: MongPet, 몽펫, AI 피팅"
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <p id={HELP_ID.brand} className="mt-1 text-xs text-slate-500">
+          <p id={HELP_ID.brand} className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             쉼표(,) 로 구분. 카피·해시태그 톤 일관성 검증에 사용됩니다.
           </p>
         </div>
@@ -220,9 +220,9 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
             type="checkbox"
             checked={isActive}
             onChange={(e) => setIsActive(e.target.checked)}
-            className="h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+            className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
           />
-          <label htmlFor="bg-active" className="text-sm text-slate-700">
+          <label htmlFor="bg-active" className="text-sm text-slate-700 dark:text-slate-200">
             활성 (brief 작성 시 후보로 노출)
           </label>
         </div>
@@ -244,7 +244,7 @@ export function BrandGuideForm({ mode, readOnly = false }: Props) {
           <button
             type="button"
             onClick={() => router.push('/brand-guides')}
-            className="rounded-md border px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>

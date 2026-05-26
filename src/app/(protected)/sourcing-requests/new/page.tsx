@@ -148,7 +148,7 @@ export default function NewSourcingRequestPage() {
       <div>
         <Link
           href="/sourcing-requests"
-          className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-primary"
+          className="inline-flex items-center gap-1 text-xs text-slate-500 dark:text-slate-400 hover:text-primary"
         >
           <ArrowLeft className="h-3 w-3" aria-hidden /> 소싱 요청 목록
         </Link>
@@ -158,10 +158,10 @@ export default function NewSourcingRequestPage() {
         />
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-5 rounded-lg border bg-white p-5">
+      <form onSubmit={onSubmit} className="space-y-5 rounded-lg border bg-white dark:bg-slate-900 p-5">
         {/* 제목 */}
         <div>
-          <label htmlFor="title" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="title" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             제목 <span className="text-red-500" aria-hidden>*</span>
           </label>
           <input
@@ -175,7 +175,7 @@ export default function NewSourcingRequestPage() {
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p
-            className="mt-1 text-right text-[11px] text-slate-500 tabular-nums"
+            className="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums"
             aria-live="polite"
           >
             {title.length}/{TITLE_MAX}
@@ -184,7 +184,7 @@ export default function NewSourcingRequestPage() {
 
         {/* 상세 설명 */}
         <div>
-          <label htmlFor="description" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="description" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             상세 설명 <span className="text-red-500" aria-hidden>*</span>
           </label>
           <textarea
@@ -198,7 +198,7 @@ export default function NewSourcingRequestPage() {
             className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p
-            className="mt-1 text-right text-[11px] text-slate-500 tabular-nums"
+            className="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums"
             aria-live="polite"
           >
             {description.length}/{DESCRIPTION_MAX}
@@ -207,21 +207,21 @@ export default function NewSourcingRequestPage() {
 
         {/* 카테고리 */}
         <div>
-          <label htmlFor="category-input" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="category-input" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             카테고리 (선택, 최대 {CATEGORY_MAX}개)
           </label>
           <div className="flex flex-wrap items-center gap-1.5">
             {categoryPath.map((cat) => (
               <span
                 key={cat}
-                className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-1 text-xs text-slate-700"
+                className="inline-flex items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-1 text-xs text-slate-700 dark:text-slate-200"
               >
                 {cat}
                 <button
                   type="button"
                   onClick={() => removeCategory(cat)}
                   aria-label={`카테고리 ${cat} 제거`}
-                  className="text-slate-500 hover:text-red-600"
+                  className="text-slate-500 dark:text-slate-400 hover:text-red-600"
                 >
                   <X className="h-3 w-3" aria-hidden />
                 </button>
@@ -241,7 +241,7 @@ export default function NewSourcingRequestPage() {
               placeholder="예: APPAREL (Enter 로 추가)"
               maxLength={100}
               disabled={categoryPath.length >= CATEGORY_MAX}
-              className="min-w-[200px] flex-1 rounded-md border px-2 py-1 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+              className="min-w-[200px] flex-1 rounded-md border px-2 py-1 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             />
           </div>
         </div>
@@ -249,7 +249,7 @@ export default function NewSourcingRequestPage() {
         {/* 가격 범위 + MOQ */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="min-price" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="min-price" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               목표 최소 가격 (₩)
             </label>
             <input
@@ -263,7 +263,7 @@ export default function NewSourcingRequestPage() {
             />
           </div>
           <div>
-            <label htmlFor="max-price" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="max-price" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               목표 최대 가격 (₩)
             </label>
             <input
@@ -277,7 +277,7 @@ export default function NewSourcingRequestPage() {
             />
           </div>
           <div>
-            <label htmlFor="moq" className="mb-1 block text-sm font-medium text-slate-700">
+            <label htmlFor="moq" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
               목표 MOQ (수량)
             </label>
             <input
@@ -294,7 +294,7 @@ export default function NewSourcingRequestPage() {
 
         {/* 마감 기한 */}
         <div>
-          <label htmlFor="deadline" className="mb-1 block text-sm font-medium text-slate-700">
+          <label htmlFor="deadline" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
             마감 기한 (선택)
           </label>
           <input
@@ -304,7 +304,7 @@ export default function NewSourcingRequestPage() {
             onChange={(e) => setDeadlineDate(e.target.value)}
             className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
-          <p className="mt-1 text-xs text-slate-500">
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
             미설정 시 무기한. 도래 시 자동 EXPIRED 처리.
           </p>
         </div>
@@ -331,7 +331,7 @@ export default function NewSourcingRequestPage() {
         <div className="flex justify-end gap-2 border-t pt-4">
           <Link
             href="/sourcing-requests"
-            className="rounded-md border bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </Link>

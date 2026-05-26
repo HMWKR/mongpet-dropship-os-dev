@@ -37,23 +37,24 @@ const TIER = (score: number): { color: string; label: string } => {
 };
 
 export function AdScoreGauge({ score, variant = 'detailed', label = 'AI Success Score' }: Props) {
+  // R32-A (강유나, 2026-05-26) — dark variant.
   if (score === null || score === undefined) {
     // R26-2 AGENDA-9 (L-03) — null 상태는 role=img + aria-label only.
     // role=meter aria-valuenow=0 은 진짜 0점과 SR 청취 시 구별 불가 (WCAG 4.1.2).
     return (
       <div
-        className="rounded-md border border-dashed bg-slate-50 px-3 py-2"
+        className="rounded-md border border-dashed bg-slate-50 px-3 py-2 dark:border-slate-600 dark:bg-slate-800"
         role="img"
         aria-label="AI Success Score 미산정 — sync 미호출"
       >
         <div className="flex items-end justify-between gap-2">
-          <span className="text-xs font-medium text-slate-500">{label}</span>
-          <span className="text-base font-semibold tabular-nums text-slate-600" aria-hidden>—</span>
+          <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
+          <span className="text-base font-semibold tabular-nums text-slate-600 dark:text-slate-300" aria-hidden>—</span>
         </div>
-        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100" aria-hidden>
-          <div className="h-full w-0 bg-slate-300" />
+        <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700" aria-hidden>
+          <div className="h-full w-0 bg-slate-300 dark:bg-slate-600" />
         </div>
-        <p className="mt-1 text-[10px] leading-tight text-slate-600">
+        <p className="mt-1 text-[10px] leading-tight text-slate-600 dark:text-slate-300">
           sync 미호출 — 점수 미산정
         </p>
       </div>
@@ -77,17 +78,17 @@ export function AdScoreGauge({ score, variant = 'detailed', label = 'AI Success 
         aria-valuetext={ariaValueText}
         aria-label="AI Success Score"
       >
-        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100">
+        <div className="h-1.5 w-16 overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
           <div className={`h-full ${tier.color}`} style={{ width: `${pct}%` }} />
         </div>
-        <span className="text-xs font-semibold tabular-nums text-slate-700">{rounded}</span>
+        <span className="text-xs font-semibold tabular-nums text-slate-700 dark:text-slate-200">{rounded}</span>
       </div>
     );
   }
 
   return (
     <div
-      className="rounded-md border bg-slate-50 px-3 py-2"
+      className="rounded-md border bg-slate-50 px-3 py-2 dark:border-slate-700 dark:bg-slate-800"
       role="meter"
       aria-valuenow={rounded}
       aria-valuemin={0}
@@ -96,15 +97,15 @@ export function AdScoreGauge({ score, variant = 'detailed', label = 'AI Success 
       aria-label="AI Success Score"
     >
       <div className="flex items-end justify-between gap-2">
-        <span className="text-xs font-medium text-slate-500">{label}</span>
-        <span className="text-base font-semibold tabular-nums text-slate-800">{rounded}</span>
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
+        <span className="text-base font-semibold tabular-nums text-slate-800 dark:text-slate-100">{rounded}</span>
       </div>
-      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100">
+      <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700">
         <div className={`h-full ${tier.color}`} style={{ width: `${pct}%` }} />
       </div>
-      <p className="mt-1 text-[10px] leading-tight text-slate-500">
+      <p className="mt-1 text-[10px] leading-tight text-slate-500 dark:text-slate-400">
         velocity 30 + engagement 25 + active 20 + category 15 + new 10 ·{' '}
-        <span className="font-medium text-slate-700">{tier.label}</span>
+        <span className="font-medium text-slate-700 dark:text-slate-200">{tier.label}</span>
       </p>
     </div>
   );

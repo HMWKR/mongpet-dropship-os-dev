@@ -27,6 +27,7 @@ import {
 } from '@/hooks/use-creative-posts';
 import { canOperate } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
+import { safeExternalHref } from '@/lib/url';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
@@ -75,9 +76,9 @@ export default function PostsPage() {
 
       <section>
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
-          <h3 className="text-sm font-semibold text-slate-700">Posts 목록</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Posts 목록</h3>
           <div>
-            <label htmlFor="status-filter" className="mr-2 text-xs text-slate-500">
+            <label htmlFor="status-filter" className="mr-2 text-xs text-slate-500 dark:text-slate-400">
               상태
             </label>
             <select
@@ -111,9 +112,9 @@ export default function PostsPage() {
             }
           />
         ) : (
-          <div className="overflow-x-auto rounded-lg border bg-white">
+          <div className="overflow-x-auto rounded-lg border bg-white dark:bg-slate-900">
             <table className="min-w-full divide-y text-sm">
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-3 py-2 text-left">상태</th>
                   <th scope="col" className="px-3 py-2 text-left">Asset ID</th>
@@ -159,7 +160,7 @@ function MetricsOverviewSection() {
   const overview = useMetricsOverview();
   return (
     <section>
-      <h3 className="mb-3 text-sm font-semibold text-slate-700">콘텐츠 성과 개요</h3>
+      <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">콘텐츠 성과 개요</h3>
       {overview.isLoading ? (
         <LoadingView />
       ) : overview.isError ? (
@@ -169,12 +170,12 @@ function MetricsOverviewSection() {
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {overview.data.metrics.map((m) => (
-            <div key={m.metricType} className="rounded-lg border bg-white p-4">
-              <p className="text-xs text-slate-500">{m.metricType}</p>
-              <p className="mt-1 text-xl font-semibold tabular-nums text-slate-800">
+            <div key={m.metricType} className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+              <p className="text-xs text-slate-500 dark:text-slate-400">{m.metricType}</p>
+              <p className="mt-1 text-xl font-semibold tabular-nums text-slate-800 dark:text-slate-100">
                 {m.totalValue.toLocaleString('ko-KR')}
               </p>
-              <p className="text-xs text-slate-500">{m.count}건 집계</p>
+              <p className="text-xs text-slate-500 dark:text-slate-400">{m.count}건 집계</p>
             </div>
           ))}
         </div>
@@ -211,14 +212,14 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
   };
 
   return (
-    <section className="rounded-lg border bg-white p-5">
-      <h3 className="mb-3 text-sm font-semibold text-slate-700">발행 예약</h3>
+    <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+      <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">발행 예약</h3>
       {!canAct && (
         <p className="mb-3 text-xs text-amber-700">발행 권한이 없습니다 (뷰어).</p>
       )}
       <form onSubmit={handleSubmit} className="grid gap-3 md:grid-cols-2">
         <div>
-          <label htmlFor="asset-id" className="mb-1 block text-xs text-slate-500">
+          <label htmlFor="asset-id" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
             Asset ID (APPROVED 만 가능)
           </label>
           <input
@@ -228,11 +229,11 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             onChange={(e) => setAssetId(e.target.value)}
             placeholder="brief 상세에서 '발행 예약' 클릭으로 자동 입력"
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div>
-          <label htmlFor="scheduled-at" className="mb-1 block text-xs text-slate-500">
+          <label htmlFor="scheduled-at" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
             예약 시각 (선택 — 비우면 DRAFT)
           </label>
           <input
@@ -241,11 +242,11 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div className="md:col-span-2">
-          <label htmlFor="caption" className="mb-1 block text-xs text-slate-500">
+          <label htmlFor="caption" className="mb-1 block text-xs text-slate-500 dark:text-slate-400">
             캡션 메모 (선택 — UTM 메타로 저장)
           </label>
           <textarea
@@ -254,7 +255,7 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             onChange={(e) => setCaption(e.target.value)}
             rows={2}
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div className="md:col-span-2 flex items-center justify-end gap-3">
@@ -298,7 +299,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
   const exportable = post.status === 'PUBLISHED' || post.status === 'SCHEDULED' || post.status === 'DRAFT';
 
   return (
-    <tr className={selected ? 'bg-indigo-50/60' : 'hover:bg-slate-50'}>
+    <tr className={selected ? 'bg-indigo-50/60' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}>
       <td className="px-3 py-2">
         <button
           type="button"
@@ -310,26 +311,30 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
           <StatusBadge status={post.status} />
         </button>
       </td>
-      <td className="px-3 py-2 font-mono text-xs text-slate-500">{post.assetId.slice(0, 8)}…</td>
-      <td className="px-3 py-2 text-xs text-slate-600">
+      <td className="px-3 py-2 font-mono text-xs text-slate-500 dark:text-slate-400">{post.assetId.slice(0, 8)}…</td>
+      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
         {post.scheduledAt ? new Date(post.scheduledAt).toLocaleString('ko-KR') : '—'}
       </td>
-      <td className="px-3 py-2 text-xs text-slate-600">
+      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
         {post.publishedAt ? new Date(post.publishedAt).toLocaleString('ko-KR') : '—'}
       </td>
-      <td className="px-3 py-2 text-xs text-slate-600">
-        {post.externalUrl ? (
-          <a
-            href={post.externalUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="text-primary hover:underline"
-          >
-            열기 ↗
-          </a>
-        ) : (
-          '—'
-        )}
+      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
+        {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드. */}
+        {(() => {
+          const safe = safeExternalHref(post.externalUrl);
+          return safe ? (
+            <a
+              href={safe}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-primary hover:underline"
+            >
+              열기 ↗
+            </a>
+          ) : (
+            <span className="text-slate-400" title={post.externalUrl ? '유효하지 않은 URL' : ''}>—</span>
+          );
+        })()}
       </td>
       <td className="px-3 py-2 text-right">
         <div className="inline-flex gap-1.5">
@@ -337,7 +342,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
             type="button"
             disabled={!canAct || !publishable || publish.isPending}
             onClick={() => publish.mutate({ id: post.id })}
-            className="rounded-md border px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            className="rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
           >
             {publish.isPending ? '…' : '발행'}
           </button>
@@ -345,7 +350,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
             type="button"
             disabled={!canAct || !exportable || exportMut.isPending}
             onClick={() => exportMut.mutate({ id: post.id })}
-            className="rounded-md border px-2 py-1 text-xs text-slate-700 hover:bg-slate-100 disabled:opacity-40"
+            className="rounded-md border px-2 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 disabled:opacity-40"
           >
             {exportMut.isPending ? '…' : 'Export'}
           </button>
@@ -366,13 +371,13 @@ function PostStatusPanel({ postId, canAct, onClose }: { postId: string; canAct: 
   const status = usePostStatus(postId);
 
   return (
-    <section className="rounded-lg border border-indigo-200 bg-white p-5">
+    <section className="rounded-lg border border-indigo-200 bg-white dark:bg-slate-900 p-5">
       <div className="mb-3 flex items-center justify-between">
-        <h3 className="text-sm font-semibold text-slate-700">Post 상세</h3>
+        <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">Post 상세</h3>
         <button
           type="button"
           onClick={onClose}
-          className="text-xs text-slate-500 hover:text-slate-700"
+          className="text-xs text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-200"
         >
           닫기
         </button>
@@ -385,18 +390,18 @@ function PostStatusPanel({ postId, canAct, onClose }: { postId: string; canAct: 
         <div className="space-y-4">
           <dl className="grid gap-3 sm:grid-cols-3 text-sm">
             <div>
-              <dt className="text-xs text-slate-500">ID</dt>
-              <dd className="font-mono text-xs text-slate-700">{status.data.id}</dd>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">ID</dt>
+              <dd className="font-mono text-xs text-slate-700 dark:text-slate-200">{status.data.id}</dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">상태</dt>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">상태</dt>
               <dd>
                 <StatusBadge status={status.data.status} />
               </dd>
             </div>
             <div>
-              <dt className="text-xs text-slate-500">집계 메트릭</dt>
-              <dd className="tabular-nums text-slate-700">{status.data.metricCount}건</dd>
+              <dt className="text-xs text-slate-500 dark:text-slate-400">집계 메트릭</dt>
+              <dd className="tabular-nums text-slate-700 dark:text-slate-200">{status.data.metricCount}건</dd>
             </div>
           </dl>
           <ImportMetricForm postId={postId} canAct={canAct} />
@@ -422,11 +427,11 @@ function ImportMetricForm({ postId, canAct }: { postId: string; canAct: boolean 
   };
 
   return (
-    <form onSubmit={handleSubmit} className="rounded-md border bg-slate-50 p-3">
-      <p className="mb-2 text-xs font-medium text-slate-600">성과 입력 (수동)</p>
+    <form onSubmit={handleSubmit} className="rounded-md border bg-slate-50 dark:bg-slate-800 p-3">
+      <p className="mb-2 text-xs font-medium text-slate-600 dark:text-slate-300">성과 입력 (수동)</p>
       <div className="flex flex-wrap items-end gap-2">
         <div>
-          <label htmlFor={`mt-${postId}`} className="mb-1 block text-[11px] text-slate-500">
+          <label htmlFor={`mt-${postId}`} className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">
             metricType
           </label>
           <input
@@ -434,11 +439,11 @@ function ImportMetricForm({ postId, canAct }: { postId: string; canAct: boolean 
             value={metricType}
             onChange={(e) => setMetricType(e.target.value)}
             disabled={!canAct || importMut.isPending}
-            className="w-40 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-100"
+            className="w-40 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-100 dark:bg-slate-700"
           />
         </div>
         <div>
-          <label htmlFor={`v-${postId}`} className="mb-1 block text-[11px] text-slate-500">
+          <label htmlFor={`v-${postId}`} className="mb-1 block text-[11px] text-slate-500 dark:text-slate-400">
             value
           </label>
           <input
@@ -449,7 +454,7 @@ function ImportMetricForm({ postId, canAct }: { postId: string; canAct: boolean 
             required
             onChange={(e) => setValue(e.target.value)}
             disabled={!canAct || importMut.isPending}
-            className="w-32 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-100"
+            className="w-32 rounded-md border px-2 py-1 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-100 dark:bg-slate-700"
           />
         </div>
         <button

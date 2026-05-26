@@ -46,8 +46,8 @@ export default function BriefDetailPage() {
     <div className="space-y-6">
       <PageHeader title={brief.title} description="콘텐츠 생성 후 QA → 승인 큐로 이동" />
 
-      <section className="rounded-lg border bg-white p-5">
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">콘텐츠 생성</h3>
+      <section className="rounded-lg border bg-white dark:bg-slate-900 p-5">
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">콘텐츠 생성</h3>
         {!canGenerate && (
           <p className="mb-3 text-xs text-amber-700">생성 권한이 없습니다 (뷰어).</p>
         )}
@@ -56,7 +56,7 @@ export default function BriefDetailPage() {
             value={type}
             onChange={(e) => setType(e.target.value as CreativeAssetTypeKey)}
             disabled={!canGenerate}
-            className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+            className="rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           >
             {ASSET_TYPES.map((t) => (
               <option key={t.key} value={t.key}>
@@ -82,9 +82,9 @@ export default function BriefDetailPage() {
       </section>
 
       <section>
-        <h3 className="mb-3 text-sm font-semibold text-slate-700">생성된 자산</h3>
+        <h3 className="mb-3 text-sm font-semibold text-slate-700 dark:text-slate-200">생성된 자산</h3>
         {brief.assets.length === 0 ? (
-          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-slate-500">
+          <p className="rounded-lg border border-dashed py-8 text-center text-sm text-slate-500 dark:text-slate-400">
             아직 생성된 자산이 없습니다.
           </p>
         ) : (
@@ -106,7 +106,7 @@ export default function BriefDetailPage() {
           </p>
         )}
         {runQa.isSuccess && runQa.data && (
-          <p role="status" aria-live="polite" className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-sm text-slate-600">
+          <p role="status" aria-live="polite" className="mt-3 rounded-md bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm text-slate-600 dark:text-slate-300">
             QA 결과: <StatusBadge status={runQa.data.overall} /> — 승인 큐에서 처리하세요.
           </p>
         )}
@@ -128,14 +128,14 @@ function AssetRow({ asset, canOperate: canOp, onRunQa, runQaPending }: AssetRowP
   const schedulable = isSchedulable(asset);
 
   return (
-    <li className="rounded-lg border bg-white">
+    <li className="rounded-lg border bg-white dark:bg-slate-900">
       <div className="flex flex-wrap items-center justify-between gap-3 p-4">
         <button
           type="button"
           onClick={() => setOpen((v) => !v)}
           aria-expanded={open}
           aria-controls={previewId}
-          className="flex items-center gap-2 text-left text-sm text-slate-700 hover:text-primary"
+          className="flex items-center gap-2 text-left text-sm text-slate-700 dark:text-slate-200 hover:text-primary"
         >
           {open ? (
             <ChevronDown className="h-4 w-4" aria-hidden />
@@ -164,7 +164,7 @@ function AssetRow({ asset, canOperate: canOp, onRunQa, runQaPending }: AssetRowP
             type="button"
             disabled={!canOp || runQaPending}
             onClick={onRunQa}
-            className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:opacity-50"
+            className="flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             {runQaPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
             QA 실행
@@ -172,7 +172,7 @@ function AssetRow({ asset, canOperate: canOp, onRunQa, runQaPending }: AssetRowP
         </div>
       </div>
       {open && (
-        <div id={previewId} className="border-t bg-slate-50 p-4">
+        <div id={previewId} className="border-t bg-slate-50 dark:bg-slate-800 p-4">
           <CreativeContentPreview asset={asset} />
         </div>
       )}

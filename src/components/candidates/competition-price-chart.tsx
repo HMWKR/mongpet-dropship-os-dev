@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * CompetitionPriceChart — R17-3 P2-3 경쟁 가격 분포 시각화 (이서현).
@@ -23,8 +23,10 @@
  * SaturationGauge / SeasonalityIndicator 패턴 정합.
  */
 import { useMemo, useState } from 'react';
+import Image from 'next/image';
 import { ExternalLink, TrendingUp, ImageOff } from 'lucide-react';
 import type { MarketProductMatch } from '@/types';
+import { safeExternalHref, safeImageSrc } from '@/lib/url';
 
 /** 히스토그램 막대 높이 Tailwind 표준 클래스 — arbitrary value 회피 (JIT 미생성 함정 차단). */
 const BAR_HEIGHT_CLASSES = [
@@ -144,20 +146,20 @@ export function CompetitionPriceChart({ matches, recommendedSalePrice }: Props) 
   if (validMatches.length === 0) {
     return (
       <section
-        className="rounded-lg border bg-white p-5"
+        className="rounded-lg border bg-white dark:bg-slate-900 p-5"
         aria-label="경쟁 가격 분포 분석"
       >
         <div className="mb-3 flex items-center gap-2">
-          <TrendingUp className="h-4 w-4 text-slate-600" aria-hidden />
-          <h3 className="text-sm font-semibold text-slate-700">경쟁 가격 분포</h3>
+          <TrendingUp className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden />
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">경쟁 가격 분포</h3>
         </div>
         <div
-          className="rounded-md border border-dashed border-slate-300 bg-slate-50 p-3"
+          className="rounded-md border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-slate-800 p-3"
           role="note"
           aria-label="경쟁 상품 데이터 미수집"
         >
-          <p className="text-xs text-slate-500">
-            <span className="font-medium text-slate-600">경쟁 상품 데이터 미수집</span> — BE
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            <span className="font-medium text-slate-600 dark:text-slate-300">경쟁 상품 데이터 미수집</span> — BE
             CompetitionAdapter (R11-4 P1-7) 가 본 후보의 시장 매칭을 emit 하지 않았습니다. 어댑터
             라이브 활성화 후 가격 분포가 표시됩니다.
           </p>
@@ -168,15 +170,15 @@ export function CompetitionPriceChart({ matches, recommendedSalePrice }: Props) 
 
   return (
     <section
-      className="rounded-lg border bg-white p-5"
+      className="rounded-lg border bg-white dark:bg-slate-900 p-5"
       aria-label={`경쟁 가격 분포 — 비슷한 경쟁 상품 ${validMatches.length}건`}
     >
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <TrendingUp className="h-4 w-4 text-primary" aria-hidden />
-          <h3 className="text-sm font-semibold text-slate-700">경쟁 가격 분포</h3>
+          <h3 className="text-sm font-semibold text-slate-700 dark:text-slate-200">경쟁 가격 분포</h3>
         </div>
-        <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-medium text-slate-600">
+        <span className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[11px] font-medium text-slate-600 dark:text-slate-300">
           비슷한 경쟁 상품 {validMatches.length}건
         </span>
       </div>
@@ -217,19 +219,19 @@ function StatCard({
       ? 'border-emerald-200 bg-emerald-50'
       : tone === 'amber'
         ? 'border-amber-200 bg-amber-50'
-        : 'border-slate-200 bg-slate-50';
+        : 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800';
   const labelClass =
     tone === 'emerald'
       ? 'text-emerald-700'
       : tone === 'amber'
         ? 'text-amber-700'
-        : 'text-slate-500';
+        : 'text-slate-500 dark:text-slate-400';
   const valueClass =
     tone === 'emerald'
       ? 'text-emerald-900'
       : tone === 'amber'
         ? 'text-amber-900'
-        : 'text-slate-800';
+        : 'text-slate-800 dark:text-slate-100';
   return (
     <div className={`rounded-md border px-3 py-2 ${toneClass}`}>
       <p className={`text-[10px] font-medium uppercase tracking-wide ${labelClass}`}>{label}</p>
@@ -255,10 +257,10 @@ function PriceHistogram({
   if (bins.length <= 1) {
     return (
       <div
-        className="mb-4 rounded-md border border-dashed border-slate-200 bg-slate-50 p-3"
+        className="mb-4 rounded-md border border-dashed border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3"
         role="note"
       >
-        <p className="text-[11px] text-slate-500">
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">
           경쟁 상품 가격이 단일 값입니다. 분포 히스토그램은 가격 다양성이 있을 때 활성화됩니다.
         </p>
       </div>
@@ -267,7 +269,7 @@ function PriceHistogram({
   return (
     <div className="mb-4">
       <div className="mb-1.5 flex items-center justify-between">
-        <h4 className="text-xs font-semibold text-slate-600">가격 분포 (5 구간)</h4>
+        <h4 className="text-xs font-semibold text-slate-600 dark:text-slate-300">가격 분포 (5 구간)</h4>
         {myBinIdx >= 0 && (
           <span
             className="inline-flex items-center gap-1 rounded-full bg-primary px-2 py-0.5 text-[11px] font-medium text-white"
@@ -281,7 +283,7 @@ function PriceHistogram({
         role="img"
         tabIndex={0}
         aria-label={`경쟁 가격 5 구간 히스토그램 — 권장판매가는 ${myBinIdx >= 0 ? `${myBinIdx + 1}번 구간` : '구간 밖'}`}
-        className="rounded-md border bg-slate-50 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        className="rounded-md border bg-slate-50 dark:bg-slate-800 p-3 focus:outline-none focus-visible:ring-2 focus-visible:ring-primary"
       >
         <ul className="flex h-24 items-end justify-between gap-1" aria-hidden>
           {bins.map((bin, i) => {
@@ -296,7 +298,7 @@ function PriceHistogram({
                   title={`구간 ${i + 1}: ₩${bin.start.toLocaleString('ko-KR')}~₩${bin.end.toLocaleString('ko-KR')} — ${bin.count}건`}
                 />
                 <span
-                  className={`text-[10px] tabular-nums ${isMyBin ? 'font-bold text-primary' : 'text-slate-500'}`}
+                  className={`text-[10px] tabular-nums ${isMyBin ? 'font-bold text-primary' : 'text-slate-500 dark:text-slate-400'}`}
                 >
                   {bin.count}
                 </span>
@@ -305,7 +307,7 @@ function PriceHistogram({
           })}
         </ul>
         {/* 가격 범위 라벨 (양 끝) */}
-        <div className="mt-2 flex justify-between text-[10px] tabular-nums text-slate-500">
+        <div className="mt-2 flex justify-between text-[10px] tabular-nums text-slate-500 dark:text-slate-400">
           <span>₩{bins[0]!.start.toLocaleString('ko-KR')}</span>
           <span>₩{bins[bins.length - 1]!.end.toLocaleString('ko-KR')}</span>
         </div>
@@ -338,7 +340,7 @@ function PriceHistogram({
         </tbody>
       </table>
       {/* 범례 */}
-      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500">
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-sm bg-primary" aria-hidden /> 내 권장가 구간
         </span>
@@ -371,7 +373,7 @@ function CompetitionList({
   );
   return (
     <div>
-      <h4 className="mb-2 text-xs font-semibold text-slate-600">경쟁 상품 목록</h4>
+      <h4 className="mb-2 text-xs font-semibold text-slate-600 dark:text-slate-300">경쟁 상품 목록</h4>
 
       {/* sr-only 경쟁 상품 표 — 스크린리더 접근 (WCAG 1.3.1 R26-2 AGENDA-3) */}
       <table className="sr-only">
@@ -417,16 +419,16 @@ function CompetitionList({
           return (
             <li
               key={m.id}
-              className="flex items-center gap-3 rounded-md border border-slate-200 p-2.5 hover:border-slate-300"
+              className="flex items-center gap-3 rounded-md border border-slate-200 dark:border-slate-700 p-2.5 hover:border-slate-300 dark:hover:border-slate-600"
             >
               {/* 썸네일 — imageUrl 있으면 표시, 없으면 placeholder */}
               <MatchThumbnail imageUrl={m.imageUrl} marketName={m.marketName} />
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="text-xs font-semibold text-slate-700">{m.marketName}</span>
+                  <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{m.marketName}</span>
                   {m.matchedTitle && (
                     <span
-                      className="line-clamp-1 text-[11px] text-slate-500"
+                      className="line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400"
                       title={m.matchedTitle}
                     >
                       {m.matchedTitle}
@@ -434,7 +436,7 @@ function CompetitionList({
                   )}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
-                  <span className="font-bold text-slate-800">
+                  <span className="font-bold text-slate-800 dark:text-slate-100">
                     ₩{m.price.toLocaleString('ko-KR')}
                   </span>
                   {myPrice > 0 && priceDelta !== 0 && (
@@ -450,7 +452,7 @@ function CompetitionList({
                       {deltaPct}%
                     </span>
                   )}
-                  <span className="text-slate-500">유사도 {similarityPct}%</span>
+                  <span className="text-slate-500 dark:text-slate-400">유사도 {similarityPct}%</span>
                 </div>
               </div>
               <MatchExternalLink matchUrl={m.matchUrl} marketName={m.marketName} />
@@ -464,29 +466,28 @@ function CompetitionList({
 
 /** 경쟁 상품 썸네일 — 외부 호스트 이미지 onError fallback (next/image 도메인 화이트리스트 회피). */
 function MatchThumbnail({ imageUrl, marketName }: { imageUrl?: string; marketName: string }) {
-  // useState로 fallback 분기 (gallery 패턴 정합)
   const [failed, setFailed] = useState(false);
-  if (!imageUrl || failed) {
+  const safe = safeImageSrc(imageUrl);
+  if (!safe || failed) {
     return (
       <div
-        className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-md border border-slate-200 bg-slate-100"
+        className="flex h-12 w-12 flex-shrink-0 items-center justify-center rounded-md border border-slate-200 dark:border-slate-700 bg-slate-100 dark:bg-slate-700"
         role="img"
         aria-label={`${marketName} 썸네일 없음`}
       >
-        <ImageOff className="h-4 w-4 text-slate-600" aria-hidden />
+        <ImageOff className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden />
       </div>
     );
   }
   return (
-    // 외부 호스트 다양 + next.config domains 미설정 — `<img>` lazy 로드.
-    // candidates/[id] page 의 GalleryImage 와 동일 패턴.
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={imageUrl}
+    <Image
+      src={safe}
       alt={`${marketName} 상품 썸네일`}
-      loading="lazy"
+      width={48}
+      height={48}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-12 w-12 flex-shrink-0 rounded-md border border-slate-200 bg-white object-cover"
+      className="h-12 w-12 flex-shrink-0 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 object-cover"
     />
   );
 }
@@ -499,11 +500,13 @@ function MatchExternalLink({
   matchUrl?: string | null;
   marketName: string;
 }) {
-  if (!matchUrl) {
+  // CR-fix B6-1 (조현우) — safeExternalHref scheme 가드.
+  const safe = safeExternalHref(matchUrl);
+  if (!safe) {
     return (
       <span
-        className="inline-flex flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] text-slate-600"
-        title="외부 링크 미제공"
+        className="inline-flex flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300"
+        title={matchUrl ? '유효하지 않은 URL' : '외부 링크 미제공'}
         aria-label="외부 링크 없음"
       >
         <ExternalLink className="h-3 w-3" aria-hidden />
@@ -513,10 +516,10 @@ function MatchExternalLink({
   }
   return (
     <a
-      href={matchUrl}
+      href={safe}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 px-2 py-1 text-[11px] font-medium text-slate-700 hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+      className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
       aria-label={`${marketName} 상품 외부 페이지 새 탭으로 열기`}
       title="새 탭으로 외부 페이지 열기"
     >

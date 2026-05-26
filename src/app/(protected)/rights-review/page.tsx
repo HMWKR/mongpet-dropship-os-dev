@@ -183,11 +183,11 @@ export default function RightsReviewPage() {
 
       {/* 상태 필터 칩 */}
       <div
-        className="flex flex-wrap items-center gap-2 rounded-lg border bg-white px-3 py-2"
+        className="flex flex-wrap items-center gap-2 rounded-lg border bg-white dark:bg-slate-900 px-3 py-2"
         role="group"
         aria-label="권리 상태 필터"
       >
-        <span className="text-xs font-medium text-slate-500">상태</span>
+        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">상태</span>
         {(
           [
             { value: 'UNCLEAR', label: '불명확 (UNCLEAR)' },
@@ -206,7 +206,7 @@ export default function RightsReviewPage() {
             className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
               statusFilter === opt.value
                 ? 'bg-primary text-white'
-                : 'border bg-white text-slate-600 hover:bg-slate-50'
+                : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             {opt.label}
@@ -224,12 +224,12 @@ export default function RightsReviewPage() {
       ) : (
         <>
           {/* 전체 선택 토글 */}
-          <div className="flex items-center justify-between border-b pb-2 text-xs text-slate-500">
+          <div className="flex items-center justify-between border-b pb-2 text-xs text-slate-500 dark:text-slate-400">
             <button
               type="button"
               onClick={toggleSelectAll}
               aria-pressed={allCurrentSelected}
-              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-slate-600 hover:bg-slate-50"
+              className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
             >
               {allCurrentSelected ? (
                 <CheckSquare className="h-3.5 w-3.5 text-primary" aria-hidden />

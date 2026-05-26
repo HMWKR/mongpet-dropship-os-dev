@@ -19,8 +19,10 @@
  * Tailwind 표준 클래스만 사용 — arbitrary value 0.
  */
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import { ImageOff, RefreshCcw, Sparkles, Star } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import { useWinningCandidates } from '@/hooks/use-winning-candidates';
 import { useCandidateTagsQuery } from '@/hooks/use-candidate-tags';
 import { PageHeader } from '@/components/ui/page-header';
@@ -82,7 +84,7 @@ export default function WinningCandidatesPage() {
             onClick={() => void refetch()}
             disabled={isFetching}
             aria-label="Winning 큐 갱신"
-            className="inline-flex items-center gap-1.5 rounded-md border bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCcw
               className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
@@ -112,7 +114,7 @@ export default function WinningCandidatesPage() {
       </div>
 
       {/* 카테고리 탭 + 기간 토글 */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white p-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-white dark:bg-slate-900 p-3">
         {/* 카테고리 탭 */}
         <div
           className="flex flex-wrap items-center gap-1"
@@ -131,7 +133,7 @@ export default function WinningCandidatesPage() {
                 className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   active
                     ? 'bg-primary text-white'
-                    : 'border bg-white text-slate-700 hover:bg-slate-50'
+                    : 'border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                 }`}
               >
                 {tab.label}
@@ -142,7 +144,7 @@ export default function WinningCandidatesPage() {
 
         {/* 기간 토글 */}
         <div
-          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 p-0.5"
+          className="inline-flex items-center gap-1 rounded-md border bg-slate-50 dark:bg-slate-800 p-0.5"
           role="group"
           aria-label="기간 선택"
         >
@@ -156,8 +158,8 @@ export default function WinningCandidatesPage() {
                 aria-pressed={active}
                 className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   active
-                    ? 'bg-white text-primary shadow-sm'
-                    : 'text-slate-600 hover:text-slate-800'
+                    ? 'bg-white dark:bg-slate-900 text-primary shadow-sm'
+                    : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100'
                 }`}
               >
                 {opt}일
@@ -182,8 +184,8 @@ export default function WinningCandidatesPage() {
       ) : (
         <>
           {/* 카운트 + 갱신 시점 안내 */}
-          <p className="text-xs text-slate-500" role="status" aria-live="polite">
-            총 <span className="font-semibold text-slate-700">{data.total}</span>건 ·
+          <p className="text-xs text-slate-500 dark:text-slate-400" role="status" aria-live="polite">
+            총 <span className="font-semibold text-slate-700 dark:text-slate-200">{data.total}</span>건 ·
             최근 {data.days}일 ·{' '}
             {data.category
               ? CATEGORY_TABS.find((t) => t.value === data.category)?.label
@@ -231,7 +233,7 @@ function WinningCard({ candidate }: { candidate: WinningCandidate }) {
 
   return (
     <article
-      className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm hover:border-primary"
+      className="flex flex-col gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4 shadow-sm hover:border-primary"
       aria-label={`Winning 후보 ${candidate.product.title}`}
     >
       {/* 헤더 — 게이지 + 분류 배지 */}
@@ -246,7 +248,7 @@ function WinningCard({ candidate }: { candidate: WinningCandidate }) {
           </div>
           <Link
             href={detailHref}
-            className="mt-2 block text-sm font-semibold leading-tight text-slate-800 hover:text-primary"
+            className="mt-2 block text-sm font-semibold leading-tight text-slate-800 dark:text-slate-100 hover:text-primary"
           >
             <span className="line-clamp-2">{candidate.product.title}</span>
           </Link>
@@ -263,37 +265,37 @@ function WinningCard({ candidate }: { candidate: WinningCandidate }) {
           </div>
           {/* 태그 — 후보 데이터에 태그가 들어오면 표시 (현재는 placeholder) */}
           <WinningTags candidateId={candidate.id} />
-          <p className="truncate text-xs text-slate-500">{categoryLabel}</p>
+          <p className="truncate text-xs text-slate-500 dark:text-slate-400">{categoryLabel}</p>
         </div>
       </div>
 
       {/* 메트릭 행 — 공급가 / 권장가 / 점수 */}
-      <dl className="grid grid-cols-3 gap-2 border-t border-slate-200 pt-2 text-xs">
+      <dl className="grid grid-cols-3 gap-2 border-t border-slate-200 dark:border-slate-700 pt-2 text-xs">
         <div>
-          <dt className="text-slate-500">공급가</dt>
-          <dd className="tabular-nums font-semibold text-slate-700">
+          <dt className="text-slate-500 dark:text-slate-400">공급가</dt>
+          <dd className="tabular-nums font-semibold text-slate-700 dark:text-slate-200">
             ₩{candidate.pricing.supplyPrice.toLocaleString('ko-KR')}
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500">권장가</dt>
-          <dd className="tabular-nums font-semibold text-slate-700">
+          <dt className="text-slate-500 dark:text-slate-400">권장가</dt>
+          <dd className="tabular-nums font-semibold text-slate-700 dark:text-slate-200">
             ₩{candidate.pricing.recommendedSalePrice.toLocaleString('ko-KR')}
           </dd>
         </div>
         <div>
-          <dt className="text-slate-500 flex items-center gap-0.5">
+          <dt className="text-slate-500 dark:text-slate-400 flex items-center gap-0.5">
             <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
             기회점수
           </dt>
-          <dd className="tabular-nums font-semibold text-slate-700">
+          <dd className="tabular-nums font-semibold text-slate-700 dark:text-slate-200">
             {candidate.score ? candidate.score.score.toFixed(1) : '—'}
           </dd>
         </div>
       </dl>
 
       {/* 상태 + 상세 진입 */}
-      <div className="flex items-center justify-between gap-2 border-t border-slate-200 pt-2">
+      <div className="flex items-center justify-between gap-2 border-t border-slate-200 dark:border-slate-700 pt-2">
         <StatusBadge status={candidate.status} />
         <Link
           href={detailHref}
@@ -306,13 +308,14 @@ function WinningCard({ candidate }: { candidate: WinningCandidate }) {
   );
 }
 
-/** Winning 카드용 썸네일 — 80×80, 외부 호스트 onError fallback. */
+/** Winning 카드용 썸네일 — 80×80, CR-fix W4-6 (정하린) next/image + safeImageSrc 가드. */
 function WinningThumbnail({ src, alt }: { src: string | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
-        className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
+        className="flex h-20 w-20 shrink-0 items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -321,13 +324,14 @@ function WinningThumbnail({ src, alt }: { src: string | undefined; alt: string }
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt={alt}
-      loading="lazy"
+      width={80}
+      height={80}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-20 w-20 shrink-0 rounded-md border bg-slate-50 object-cover"
+      className="h-20 w-20 shrink-0 rounded-md border bg-slate-50 dark:bg-slate-800 object-cover"
     />
   );
 }

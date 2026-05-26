@@ -71,13 +71,13 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
   };
 
   return (
-    <div className="rounded-lg border bg-white p-5" data-asset-id={asset.id} data-testid="approval-card">
+    <div className="rounded-lg border bg-white dark:bg-slate-900 p-5" data-asset-id={asset.id} data-testid="approval-card">
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-3">
-          <span className="text-sm font-medium text-slate-700">{asset.type}</span>
+          <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{asset.type}</span>
           <StatusBadge status={asset.status} />
         </div>
-        <span className="text-xs text-slate-500">{new Date(asset.createdAt).toLocaleString('ko-KR')}</span>
+        <span className="text-xs text-slate-500 dark:text-slate-400">{new Date(asset.createdAt).toLocaleString('ko-KR')}</span>
       </div>
 
       {asset.complianceChecks && asset.complianceChecks.length > 0 && (
@@ -85,7 +85,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
           {asset.complianceChecks.map((chk) => (
             <li key={chk.id} className="flex items-center gap-2 text-xs">
               <StatusBadge status={chk.status} />
-              <span className="text-slate-500">{chk.guardType}</span>
+              <span className="text-slate-500 dark:text-slate-400">{chk.guardType}</span>
             </li>
           ))}
         </ul>
@@ -97,7 +97,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
         </p>
       )}
 
-      <label htmlFor={`approval-note-${asset.id}`} className="mb-1 mt-3 block text-sm font-medium text-slate-700">
+      <label htmlFor={`approval-note-${asset.id}`} className="mb-1 mt-3 block text-sm font-medium text-slate-700 dark:text-slate-200">
         {isFailed ? 'override 사유 (필수)' : '승인 메모 (선택)'}
       </label>
       <textarea
@@ -110,7 +110,7 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
         aria-required={isFailed}
         aria-describedby={isFailed ? `override-hint-${asset.id}` : undefined}
         placeholder={isFailed ? 'override 사유를 입력하세요' : '메모를 입력하세요'}
-        className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50"
+        className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
       />
 
       {decide.isError && (
@@ -142,12 +142,12 @@ function ApprovalCard({ asset, canApprove }: { asset: CreativeAsset; canApprove:
           onClick={() =>
             decide.mutate({ assetId: asset.id, action: 'request-revision', body: { note: note || undefined } })
           }
-          className="rounded-md border px-3 py-1.5 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+          className="rounded-md border px-3 py-1.5 text-sm text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
         >
           수정 요청
         </button>
         {busy && (
-          <span role="status" aria-live="polite" className="flex items-center gap-1 self-center text-xs text-slate-500">
+          <span role="status" aria-live="polite" className="flex items-center gap-1 self-center text-xs text-slate-500 dark:text-slate-400">
             <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> 처리 중…
           </span>
         )}

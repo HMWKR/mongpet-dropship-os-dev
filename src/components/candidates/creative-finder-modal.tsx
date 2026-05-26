@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * CreativeFinderModal — AI 크리에이티브 추천 모달 (R24-1 NEW-9, 김하은).
@@ -26,6 +26,8 @@
  * Tailwind 표준 클래스만 사용.
  */
 import { useEffect, useState } from 'react';
+import Image from 'next/image';
+import { safeImageSrc } from '@/lib/url';
 import {
   AlertCircle,
   Check,
@@ -54,7 +56,7 @@ interface Props {
 const CHANNEL_BADGE_TONE: Record<AdChannel, string> = {
   FACEBOOK: 'bg-blue-50 text-blue-700 border border-blue-200',
   INSTAGRAM: 'bg-pink-50 text-pink-700 border border-pink-200',
-  THREADS: 'bg-slate-100 text-slate-700 border border-slate-300',
+  THREADS: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-300 dark:border-slate-600',
   TIKTOK: 'bg-slate-900 text-white border border-slate-900',
   PINTEREST: 'bg-red-50 text-red-700 border border-red-200',
 };
@@ -151,16 +153,16 @@ export function CreativeFinderModal({
       aria-labelledby={headingId}
       className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         {/* 헤더 */}
         <div className="flex items-start justify-between gap-3 border-b px-5 py-4">
           <div className="flex items-center gap-2">
             <Sparkles className="h-5 w-5 text-primary" aria-hidden />
             <div>
-              <h3 id={headingId} className="text-base font-semibold text-slate-800">
+              <h3 id={headingId} className="text-base font-semibold text-slate-800 dark:text-slate-100">
                 AI 크리에이티브 추천
               </h3>
-              <p className="mt-0.5 text-xs text-slate-500">
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                 매칭된 광고 + AI 추천 카피/해시태그 — Creative Brief 영감 단계.
               </p>
             </div>
@@ -170,7 +172,7 @@ export function CreativeFinderModal({
             onClick={onClose}
             disabled={recommend.isPending || inspire.isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:cursor-not-allowed"
+            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -182,7 +184,7 @@ export function CreativeFinderModal({
             <div
               role="status"
               aria-live="polite"
-              className="flex flex-col items-center justify-center gap-2 py-12 text-sm text-slate-500"
+              className="flex flex-col items-center justify-center gap-2 py-12 text-sm text-slate-500 dark:text-slate-400"
             >
               <Loader2 className="h-6 w-6 animate-spin text-primary" aria-hidden />
               <span>AI 매칭 및 추천 생성 중…</span>
@@ -198,7 +200,7 @@ export function CreativeFinderModal({
               <button
                 type="button"
                 onClick={() => recommend.mutate({ candidateId })}
-                className="rounded-md border border-red-300 bg-white px-3 py-1 text-xs text-red-700 hover:bg-red-100"
+                className="rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1 text-xs text-red-700 hover:bg-red-100"
               >
                 재시도
               </button>
@@ -208,11 +210,11 @@ export function CreativeFinderModal({
               {/* 매칭 광고 */}
               <section aria-label="매칭된 광고">
                 <div className="mb-2 flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-slate-700">
+                  <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                     매칭된 광고 {recommend.data.matchedAds.length}건
                   </h4>
                   {recommend.data.matchedAds.length === 0 && (
-                    <span className="text-xs text-slate-500">
+                    <span className="text-xs text-slate-500 dark:text-slate-400">
                       현재 워크스페이스에 매칭 가능한 광고가 없습니다.
                     </span>
                   )}
@@ -222,7 +224,7 @@ export function CreativeFinderModal({
                     {recommend.data.matchedAds.map((ad) => (
                       <li
                         key={ad.adSnapshotId}
-                        className="overflow-hidden rounded-lg border bg-white shadow-sm"
+                        className="overflow-hidden rounded-lg border bg-white dark:bg-slate-900 shadow-sm"
                       >
                         <div className="relative">
                           <ModalAdThumbnail
@@ -236,10 +238,10 @@ export function CreativeFinderModal({
                           </span>
                         </div>
                         <div className="space-y-2 p-3">
-                          <p className="text-xs font-semibold text-slate-800">
+                          <p className="text-xs font-semibold text-slate-800 dark:text-slate-100">
                             {ad.advertiserName ?? '광고주명 없음'}
                           </p>
-                          <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-600">
+                          <p className="line-clamp-2 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
                             {ad.copy || '카피 정보 없음'}
                           </p>
                           {/* similarity + aiScore 메트릭 */}
@@ -252,7 +254,7 @@ export function CreativeFinderModal({
                               유사도 {(ad.similarity * 100).toFixed(1)}%
                             </span>
                             <span
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 px-1.5 py-0.5 text-slate-700"
+                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-200"
                               title={`AI Success Score ${ad.aiScore}/100`}
                             >
                               AI {ad.aiScore}
@@ -263,7 +265,7 @@ export function CreativeFinderModal({
                             type="button"
                             onClick={() => handleInspire(ad)}
                             disabled={inspire.isPending}
-                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-primary bg-white px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
+                            className="inline-flex w-full items-center justify-center gap-1.5 rounded-md border border-primary bg-white dark:bg-slate-900 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/5 disabled:cursor-not-allowed disabled:opacity-50"
                             aria-label={`이 광고를 Creative Brief 영감으로 매핑`}
                           >
                             {inspiringAdId === ad.adSnapshotId &&
@@ -289,11 +291,11 @@ export function CreativeFinderModal({
               {/* AI 추천 카피 */}
               <section aria-label="AI 추천 카피">
                 <div className="mb-2 flex items-center justify-between">
-                  <h4 className="text-sm font-semibold text-slate-700">AI 추천 카피</h4>
+                  <h4 className="text-sm font-semibold text-slate-700 dark:text-slate-200">AI 추천 카피</h4>
                   <button
                     type="button"
                     onClick={handleCopyCopy}
-                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-600 hover:bg-slate-50"
+                    className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     aria-label="추천 카피를 클립보드에 복사"
                   >
                     {copyState === 'copied' ? (
@@ -309,14 +311,14 @@ export function CreativeFinderModal({
                     )}
                   </button>
                 </div>
-                <p className="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm leading-relaxed text-slate-800">
+                <p className="rounded-md border border-primary/20 bg-primary/5 p-3 text-sm leading-relaxed text-slate-800 dark:text-slate-100">
                   {recommend.data.suggestedCopy}
                 </p>
               </section>
 
               {/* 추천 해시태그 */}
               <section aria-label="추천 해시태그">
-                <h4 className="mb-2 text-sm font-semibold text-slate-700">
+                <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
                   추천 해시태그
                 </h4>
                 {recommend.data.suggestedHashtags.length > 0 ? (
@@ -331,7 +333,7 @@ export function CreativeFinderModal({
                             className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-medium transition-colors ${
                               isCopied
                                 ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
-                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                                : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
                             }`}
                             aria-label={`해시태그 ${tag} 복사`}
                             title="클릭하여 복사"
@@ -348,16 +350,16 @@ export function CreativeFinderModal({
                     })}
                   </ul>
                 ) : (
-                  <p className="text-xs text-slate-500">추천 해시태그가 없습니다.</p>
+                  <p className="text-xs text-slate-500 dark:text-slate-400">추천 해시태그가 없습니다.</p>
                 )}
               </section>
 
               {/* 추천 근거 */}
               <section aria-label="추천 근거">
-                <h4 className="mb-2 text-sm font-semibold text-slate-700">
+                <h4 className="mb-2 text-sm font-semibold text-slate-700 dark:text-slate-200">
                   추천 근거 (Rationale)
                 </h4>
-                <p className="rounded-md border border-slate-200 bg-slate-50 p-3 text-xs leading-relaxed text-slate-700">
+                <p className="rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3 text-xs leading-relaxed text-slate-700 dark:text-slate-200">
                   {recommend.data.rationale}
                 </p>
               </section>
@@ -378,14 +380,14 @@ export function CreativeFinderModal({
         {/* 푸터 */}
         <div className="border-t px-5 py-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">
               * 현 단계는 mock 어댑터 — 실 LLM(OpenAI/Claude) 어댑터는 별 PR 의제.
             </p>
             <button
               type="button"
               onClick={onClose}
               disabled={recommend.isPending || inspire.isPending}
-              className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed"
+              className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
             >
               닫기
             </button>
@@ -402,10 +404,11 @@ export function CreativeFinderModal({
  */
 function ModalAdThumbnail({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed || !src) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex aspect-video w-full items-center justify-center bg-slate-100 text-slate-400"
+        className="flex aspect-video w-full items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (이미지 없음)`}
       >
@@ -414,13 +417,16 @@ function ModalAdThumbnail({ src, alt }: { src: string; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-video w-full bg-slate-50 object-cover"
-    />
+    <div className="relative aspect-video w-full bg-slate-50 dark:bg-slate-800">
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 100vw, 50vw"
+        className="object-cover"
+      />
+    </div>
   );
 }

@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Watermark Overlay — R19-4 (김하은, 이준혁 R18-4 BE 후속).
@@ -116,7 +116,7 @@ export function WatermarkOverlay({ regions, showLabel = true, confidence }: Prop
           >
             {showLabel && (
               <span
-                className={`absolute -top-5 left-0 inline-block whitespace-nowrap rounded-sm border ${colors.border} bg-white px-1 text-[10px] font-semibold text-slate-800 shadow-sm`}
+                className={`absolute -top-5 left-0 inline-block whitespace-nowrap rounded-sm border ${colors.border} bg-white dark:bg-slate-900 px-1 text-[10px] font-semibold text-slate-800 dark:text-slate-100 shadow-sm`}
                 aria-hidden
               >
                 {colors.abbrev}

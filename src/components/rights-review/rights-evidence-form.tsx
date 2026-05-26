@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * Rights Evidence Form — R19-4 / R21-3 (김하은, 이준혁 R18-4 + 송민호 R20-4 BE 라이브).
@@ -185,20 +185,20 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
   };
 
   return (
-    <form onSubmit={onSubmit} className="space-y-3 rounded-md border border-slate-200 bg-slate-50 p-3">
+    <form onSubmit={onSubmit} className="space-y-3 rounded-md border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-3">
       <div className="flex items-center gap-2">
-        <FileUp className="h-4 w-4 text-slate-600" aria-hidden />
-        <h4 className="text-sm font-semibold text-slate-800">증빙 자료 첨부</h4>
+        <FileUp className="h-4 w-4 text-slate-600 dark:text-slate-300" aria-hidden />
+        <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">증빙 자료 첨부</h4>
       </div>
 
       {/* 타입 선택 — 라디오 4종 */}
       <fieldset className="space-y-1.5">
-        <legend className="text-xs font-medium text-slate-600">증빙 종류</legend>
+        <legend className="text-xs font-medium text-slate-600 dark:text-slate-300">증빙 종류</legend>
         {TYPE_OPTIONS.map((opt) => (
           <label
             key={opt.value}
-            className={`flex cursor-pointer items-start gap-2 rounded-md border bg-white p-2 ${
-              type === opt.value ? 'border-primary' : 'border-slate-200 hover:bg-slate-50'
+            className={`flex cursor-pointer items-start gap-2 rounded-md border bg-white dark:bg-slate-900 p-2 ${
+              type === opt.value ? 'border-primary' : 'border-slate-200 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-800'
             }`}
           >
             <input
@@ -210,8 +210,8 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
               className="mt-0.5 h-3.5 w-3.5 text-primary focus:ring-primary"
             />
             <div className="flex-1">
-              <p className="text-xs font-medium text-slate-800">{opt.label}</p>
-              <p className="text-[10px] text-slate-500">{opt.description}</p>
+              <p className="text-xs font-medium text-slate-800 dark:text-slate-100">{opt.label}</p>
+              <p className="text-[10px] text-slate-500 dark:text-slate-400">{opt.description}</p>
             </div>
           </label>
         ))}
@@ -219,7 +219,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
 
       {/* fileUrl + 파일 업로드 버튼 */}
       <div>
-        <label htmlFor="evidence-file-url" className="mb-1 block text-xs font-medium text-slate-600">
+        <label htmlFor="evidence-file-url" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
           증빙 파일 URL <span className="text-red-600">*</span>
         </label>
         <div className="flex gap-2">
@@ -231,13 +231,13 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
             placeholder="https://s3.amazonaws.com/... 또는 외부 URL"
             maxLength={MAX_URL_LENGTH}
             required
-            className="min-w-0 flex-1 rounded-md border border-slate-200 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-white px-2 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="파일 직접 업로드 (presigned URL)"
             title="파일 직접 업로드 (R20-4 활성)"
           >
@@ -260,7 +260,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
           <p
             role="status"
             aria-live="polite"
-            className="mt-1 text-[10px] text-slate-500"
+            className="mt-1 text-[10px] text-slate-500 dark:text-slate-400"
           >
             {uploadHint}
           </p>
@@ -269,7 +269,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
 
       {/* notes */}
       <div>
-        <label htmlFor="evidence-notes" className="mb-1 block text-xs font-medium text-slate-600">
+        <label htmlFor="evidence-notes" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
           메모 <span className="text-[10px] text-slate-400">(선택, 최대 {MAX_NOTES_LENGTH}자)</span>
         </label>
         <textarea
@@ -279,7 +279,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
           placeholder="예: 도매처 김 부장 2026-05-20 이메일 캡처"
           maxLength={MAX_NOTES_LENGTH}
           rows={2}
-          className="w-full rounded-md border border-slate-200 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <p className="mt-0.5 text-right text-[10px] text-slate-400">
           {notes.length} / {MAX_NOTES_LENGTH}

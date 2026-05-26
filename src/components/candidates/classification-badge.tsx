@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * ClassificationBadge — Winning 큐 카드용 4분류 배지 (R17-1, 김하은).
@@ -20,6 +20,7 @@
  * 색상 단독 의존 회피 — 라벨 텍스트 + 아이콘 항상 병기 (색맹 사용자 안전).
  */
 import { Sparkles, Target, TrendingDown, TrendingUp } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { AiSuccessClassification, EntryStrategy } from '@/types';
 
 /** 분류 종류 — Winning 분류 4종 + saturation strategy 4종 (의미 동일, 같은 시각 매핑). */
@@ -79,7 +80,7 @@ export function ClassificationBadge({ classification, size = 'sm' }: Props) {
   if (!classification) {
     return (
       <span
-        className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
+        className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400"
         title="분류 미산정"
       >
         미분류
@@ -88,15 +89,18 @@ export function ClassificationBadge({ classification, size = 'sm' }: Props) {
   }
 
   // 알려진 분류 코드만 매핑, 미상은 neutral
+  // R32-C (신예진 + 강유나 + 김하은) — title → Tooltip 마이그.
   const meta = CLASSIFICATION_META[classification as Classification];
   if (!meta) {
     return (
-      <span
-        className="inline-flex items-center rounded-full bg-slate-100 px-2 py-0.5 text-[10px] text-slate-500"
-        title={`분류: ${classification}`}
-      >
-        {classification}
-      </span>
+      <Tooltip content={`분류: ${classification}`}>
+        <span
+          tabIndex={0}
+          className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {classification}
+        </span>
+      </Tooltip>
     );
   }
 
@@ -107,13 +111,15 @@ export function ClassificationBadge({ classification, size = 'sm' }: Props) {
       : 'gap-1 px-2 py-0.5 text-[10px]';
 
   return (
-    <span
-      className={`inline-flex items-center rounded-full font-medium ${meta.tone} ${sizeClass}`}
-      title={meta.description}
-      aria-label={`분류 ${meta.label}: ${meta.description}`}
-    >
-      <Icon className={size === 'md' ? 'h-3.5 w-3.5' : 'h-3 w-3'} aria-hidden />
-      {meta.label}
-    </span>
+    <Tooltip content={meta.description}>
+      <span
+        tabIndex={0}
+        className={`inline-flex items-center rounded-full font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.tone} ${sizeClass}`}
+        aria-label={`분류 ${meta.label}: ${meta.description}`}
+      >
+        <Icon className={size === 'md' ? 'h-3.5 w-3.5' : 'h-3 w-3'} aria-hidden />
+        {meta.label}
+      </span>
+    </Tooltip>
   );
 }

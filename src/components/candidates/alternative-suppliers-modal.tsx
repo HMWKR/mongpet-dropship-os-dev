@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * AlternativeSuppliersModal — R14-4 NEW-2 다른 도매처 비교 모달 (R15-1, 김하은).
@@ -20,6 +20,7 @@
 import { useEffect } from 'react';
 import { ExternalLink, Star, Truck, X } from 'lucide-react';
 import type { AlternativeSupplier, PriceStats } from '@/types';
+import { safeExternalHref } from '@/lib/url';
 
 interface Props {
   /** primary 공급자 정보 — 그룹 내 최저가, 시각 강조. */
@@ -77,14 +78,14 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
       aria-modal="true"
       aria-labelledby="alt-suppliers-title"
     >
-      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white shadow-xl">
+      <div className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-lg bg-white dark:bg-slate-900 shadow-xl">
         {/* 헤더 (sticky) */}
-        <div className="flex items-start justify-between border-b bg-slate-50 px-5 py-3">
+        <div className="flex items-start justify-between border-b bg-slate-50 dark:bg-slate-800 px-5 py-3">
           <div>
-            <h3 id="alt-suppliers-title" className="text-base font-semibold text-slate-800">
+            <h3 id="alt-suppliers-title" className="text-base font-semibold text-slate-800 dark:text-slate-100">
               공급자 비교 ({totalSuppliers}건)
             </h3>
-            <p className="mt-0.5 text-xs text-slate-500">
+            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
               동일/유사 상품을 판매하는 도매처 비교 — 최저가 공급자가 primary 채택
             </p>
           </div>
@@ -92,7 +93,7 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="rounded-md p-1 text-slate-500 hover:bg-slate-200 hover:text-slate-700"
+            className="rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -106,7 +107,7 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
           {/* 공급자 비교 테이블 */}
           <div className="mt-4 overflow-x-auto rounded-lg border">
             <table className="w-full text-sm">
-              <thead className="bg-slate-50 text-left text-xs text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-left text-xs text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-3 py-2 font-medium">플랫폼</th>
                   <th scope="col" className="px-3 py-2 font-medium">공급가</th>
@@ -146,7 +147,7 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
 
           {alternatives.length === 0 && (
             <p
-              className="mt-3 rounded-md border border-dashed bg-slate-50 p-3 text-center text-xs text-slate-500"
+              className="mt-3 rounded-md border border-dashed bg-slate-50 dark:bg-slate-800 p-3 text-center text-xs text-slate-500 dark:text-slate-400"
               role="note"
             >
               현재 그룹에 다른 도매처가 없습니다. 본 상품은 한 도매처에서만 판매됩니다.
@@ -155,11 +156,11 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
         </div>
 
         {/* 푸터 */}
-        <div className="flex justify-end gap-2 border-t bg-slate-50 px-5 py-3">
+        <div className="flex justify-end gap-2 border-t bg-slate-50 dark:bg-slate-800 px-5 py-3">
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border bg-white px-4 py-1.5 text-sm font-medium text-slate-700 hover:bg-slate-50"
+            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             닫기
           </button>
@@ -173,8 +174,8 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
 function PriceStatsCards({ stats }: { stats: PriceStats }) {
   const items = [
     { label: '최저', value: stats.min, tone: 'text-emerald-700' },
-    { label: '중앙값', value: stats.median, tone: 'text-slate-700' },
-    { label: '평균', value: stats.avg, tone: 'text-slate-700' },
+    { label: '중앙값', value: stats.median, tone: 'text-slate-700 dark:text-slate-200' },
+    { label: '평균', value: stats.avg, tone: 'text-slate-700 dark:text-slate-200' },
     { label: '최고', value: stats.max, tone: 'text-amber-700' },
   ];
   return (
@@ -185,9 +186,9 @@ function PriceStatsCards({ stats }: { stats: PriceStats }) {
       {items.map((item) => (
         <div
           key={item.label}
-          className="rounded-md border bg-slate-50 p-3 text-center"
+          className="rounded-md border bg-slate-50 dark:bg-slate-800 p-3 text-center"
         >
-          <dt className="text-[10px] uppercase tracking-wider text-slate-500">{item.label}</dt>
+          <dt className="text-[10px] uppercase tracking-wider text-slate-500 dark:text-slate-400">{item.label}</dt>
           <dd className={`mt-1 text-sm font-semibold tabular-nums ${item.tone}`}>
             ₩{item.value.toLocaleString('ko-KR')}
           </dd>
@@ -217,10 +218,10 @@ function SupplierRow({
   isPrimary,
 }: SupplierRowProps) {
   return (
-    <tr className={isPrimary ? 'bg-primary/5' : 'hover:bg-slate-50'}>
+    <tr className={isPrimary ? 'bg-primary/5' : 'hover:bg-slate-50 dark:hover:bg-slate-800'}>
       <td className="px-3 py-2">
         <div className="flex items-center gap-2">
-          <span className="font-medium text-slate-700">{getPlatformLabel(platform)}</span>
+          <span className="font-medium text-slate-700 dark:text-slate-200">{getPlatformLabel(platform)}</span>
           {isPrimary && (
             <span className="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
               최저가
@@ -229,11 +230,11 @@ function SupplierRow({
         </div>
       </td>
       <td className="px-3 py-2 tabular-nums">
-        <span className={isPrimary ? 'font-bold text-emerald-700' : 'text-slate-700'}>
+        <span className={isPrimary ? 'font-bold text-emerald-700' : 'text-slate-700 dark:text-slate-200'}>
           ₩{supplyPrice.toLocaleString('ko-KR')}
         </span>
       </td>
-      <td className="px-3 py-2 text-xs text-slate-600">
+      <td className="px-3 py-2 text-xs text-slate-600 dark:text-slate-300">
         {shippingDays ? (
           <span className="inline-flex items-center gap-1">
             <Truck className="h-3 w-3" aria-hidden />
@@ -247,7 +248,7 @@ function SupplierRow({
       </td>
       <td className="px-3 py-2 text-xs">
         {typeof supplierRating === 'number' ? (
-          <span className="inline-flex items-center gap-1 text-slate-700">
+          <span className="inline-flex items-center gap-1 text-slate-700 dark:text-slate-200">
             <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
             <span className="tabular-nums">{supplierRating.toFixed(1)}</span>
           </span>
@@ -257,27 +258,31 @@ function SupplierRow({
       </td>
       <td className="px-3 py-2 text-xs">
         <span
-          className="tabular-nums text-slate-600"
+          className="tabular-nums text-slate-600 dark:text-slate-300"
           title="매칭 유사도 (1.0 = 완전 일치)"
         >
           {(matchSimilarity * 100).toFixed(0)}%
         </span>
       </td>
       <td className="px-3 py-2 text-right">
-        {sourceUrl ? (
-          <a
-            href={sourceUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-            aria-label={`${getPlatformLabel(platform)} 도매 사이트에서 확인`}
-          >
-            확인
-            <ExternalLink className="h-3 w-3" aria-hidden />
-          </a>
-        ) : (
-          <span className="text-slate-400">—</span>
-        )}
+        {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드. */}
+        {(() => {
+          const safe = safeExternalHref(sourceUrl);
+          return safe ? (
+            <a
+              href={safe}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              aria-label={`${getPlatformLabel(platform)} 도매 사이트에서 확인`}
+            >
+              확인
+              <ExternalLink className="h-3 w-3" aria-hidden />
+            </a>
+          ) : (
+            <span className="text-slate-400" title={sourceUrl ? '유효하지 않은 URL' : ''}>—</span>
+          );
+        })()}
       </td>
     </tr>
   );

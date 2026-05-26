@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * ImageDropzone — R14-FE NEW-7 (김하은) → R16-1 multipart 활성화 (김하은, 이준혁 R15-2 BE 정합).
@@ -116,7 +116,12 @@ export function ImageDropzone({ onChange, file, previewUrl, disabled = false }: 
   if (file && previewUrl) {
     return (
       <div className="space-y-2">
-        <div className="relative overflow-hidden rounded-lg border bg-slate-50">
+        <div className="relative overflow-hidden rounded-lg border bg-slate-50 dark:bg-slate-800">
+          {/*
+            CR-fix W4-6 정합 의제 (정하린): next/image 가 blob: URL 미지원이라 마이그레이션 불가.
+            previewUrl = URL.createObjectURL(file) — Next.js Image 의 src 는 string + http(s) / 절대경로만 허용.
+            `<img>` 유지 + eslint-disable 인용은 의도된 기술 제약 (file API blob preview).
+          */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src={previewUrl}
@@ -133,7 +138,7 @@ export function ImageDropzone({ onChange, file, previewUrl, disabled = false }: 
             <X className="h-4 w-4" aria-hidden />
           </button>
         </div>
-        <p className="text-xs text-slate-500" role="status">
+        <p className="text-xs text-slate-500 dark:text-slate-400" role="status">
           {file.name} ·{' '}
           {(file.size / 1024).toLocaleString('ko-KR', { maximumFractionDigits: 1 })} KB
         </p>
@@ -160,8 +165,8 @@ export function ImageDropzone({ onChange, file, previewUrl, disabled = false }: 
           dragOver
             ? 'border-primary bg-primary/5'
             : disabled
-              ? 'border-slate-200 bg-slate-50 text-slate-400'
-              : 'border-slate-300 bg-white text-slate-600 hover:border-primary hover:bg-primary/5'
+              ? 'border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 text-slate-400'
+              : 'border-slate-300 dark:border-slate-600 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:border-primary hover:bg-primary/5'
         }`}
       >
         {dragOver ? (
@@ -172,7 +177,7 @@ export function ImageDropzone({ onChange, file, previewUrl, disabled = false }: 
         <p className="text-base font-medium sm:text-sm">
           {dragOver ? '여기에 놓으세요' : '이미지 드래그 또는 탭하여 선택'}
         </p>
-        <p className="text-xs text-slate-500 sm:text-[11px]">jpg/png/webp/svg · 최대 5MB</p>
+        <p className="text-xs text-slate-500 dark:text-slate-400 sm:text-[11px]">jpg/png/webp/svg · 최대 5MB</p>
       </div>
       <input
         ref={inputRef}

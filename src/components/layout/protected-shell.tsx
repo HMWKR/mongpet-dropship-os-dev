@@ -23,10 +23,14 @@ import { Toaster } from 'sonner';
 import { AuthGuard } from '@/components/layout/auth-guard';
 import { Sidebar } from '@/components/layout/sidebar';
 import { TopBar } from '@/components/layout/top-bar';
+import { useTheme } from '@/lib/theme-context';
 
 export function ProtectedShell({ children }: { children: ReactNode }) {
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
   const pathname = usePathname();
+  // R32-D (강유나 + 김하은) — sonner Toaster 즉시 sync 위해 useTheme 구독.
+  //   ThemeToggle 클릭 시 theme state 갱신 → 본 컴포넌트 re-render → Toaster theme prop 재전달.
+  const { theme, mounted } = useTheme();
 
   const hamburgerRef = useRef<HTMLButtonElement | null>(null);
   const drawerRef = useRef<HTMLDivElement | null>(null);
@@ -178,13 +182,14 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
         R29 Phase 2.4 (이서현 fe-lead, 2026-05-24) — sonner Toaster 글로벌 mount.
         ChannelVariantsEditor onSuccess 등 protected route 전체에서 toast 사용 가능.
         portal mount 라 position 만 명시 — top-right 운영자 UI 표준 정합.
-        R31 #6/#7 (강유나 + 김하은, 2026-05-26) — z-toast(70) 토큰 정합 + theme='system' (prefers-color-scheme 따름).
-          ThemeToggle 클릭 시 즉시 sync 는 R32 의제 (sonner v2 가 html.dark class 자동 감지 미지원,
-          ThemeToggle state 를 protected-shell 까지 끌어올려 prop 으로 전달 필요).
+        R31 #6/#7 (강유나 + 김하은, 2026-05-26) — z-toast(70) 토큰 정합.
+        R32-D (강유나 + 김하은, 2026-05-26) — ThemeContext useTheme 즉시 sync.
+          mount 전: theme='system' (prefers-color-scheme 따름, FOUM 회피).
+          mount 후: theme='light'/'dark' 명시 → ThemeToggle 클릭 즉시 시각 갱신.
       */}
       <Toaster
         position="top-right"
-        theme="system"
+        theme={mounted ? theme : 'system'}
         richColors
         closeButton
         toastOptions={{ style: { zIndex: 70 } }}

@@ -66,7 +66,7 @@ export default function CostLogsPage() {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
+            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
           >
             대시보드로 돌아가기
           </Link>
@@ -159,16 +159,16 @@ export default function CostLogsPage() {
       </section>
 
       {summary.data && summary.data.byProvider.length > 0 && (
-        <div className="rounded-lg border bg-white p-4">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500">공급자별 합계</p>
+        <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">공급자별 합계</p>
           <ul className="mt-2 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {summary.data.byProvider.map((p) => (
               <li
                 key={p.provider}
-                className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 px-3 py-2 text-sm"
+                className="flex items-center justify-between rounded-md border border-slate-100 bg-slate-50 dark:bg-slate-800 px-3 py-2 text-sm"
               >
-                <span className="font-mono text-xs text-slate-700">{p.provider}</span>
-                <span className="text-slate-600">
+                <span className="font-mono text-xs text-slate-700 dark:text-slate-200">{p.provider}</span>
+                <span className="text-slate-600 dark:text-slate-300">
                   ${p.costUsd.toFixed(4)} · {p.tokens.toLocaleString('ko-KR')}t · {p.count}건
                 </span>
               </li>
@@ -179,11 +179,11 @@ export default function CostLogsPage() {
 
       <form
         onSubmit={onApply}
-        className="flex flex-wrap items-end gap-3 rounded-lg border bg-white p-4"
+        className="flex flex-wrap items-end gap-3 rounded-lg border bg-white dark:bg-slate-900 p-4"
         aria-label="비용 로그 필터"
       >
         <div className="flex flex-col gap-1">
-          <label htmlFor="cl-provider" className="text-xs font-medium text-slate-600">
+          <label htmlFor="cl-provider" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             공급자
           </label>
           <input
@@ -193,11 +193,11 @@ export default function CostLogsPage() {
             value={providerInput}
             onChange={(e) => setProviderInput(e.target.value)}
             maxLength={50}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="cl-since" className="text-xs font-medium text-slate-600">
+          <label htmlFor="cl-since" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             시작일
           </label>
           <input
@@ -205,11 +205,11 @@ export default function CostLogsPage() {
             type="date"
             value={sinceInput}
             onChange={(e) => setSinceInput(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1">
-          <label htmlFor="cl-until" className="text-xs font-medium text-slate-600">
+          <label htmlFor="cl-until" className="text-xs font-medium text-slate-600 dark:text-slate-300">
             종료일
           </label>
           <input
@@ -217,7 +217,7 @@ export default function CostLogsPage() {
             type="date"
             value={untilInput}
             onChange={(e) => setUntilInput(e.target.value)}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-2">
@@ -230,7 +230,7 @@ export default function CostLogsPage() {
           <button
             type="button"
             onClick={onReset}
-            className="rounded-md border border-slate-200 px-3 py-1.5 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             초기화
           </button>
@@ -250,10 +250,10 @@ export default function CostLogsPage() {
         <EmptyView label="조건에 해당하는 비용 로그가 없습니다." />
       ) : (
         <>
-          <div className="overflow-x-auto rounded-lg border bg-white">
+          <div className="overflow-x-auto rounded-lg border bg-white dark:bg-slate-900">
             <table className="w-full text-sm">
               <caption className="sr-only">AI 생성 비용 로그</caption>
-              <thead className="bg-slate-50 text-xs uppercase text-slate-500">
+              <thead className="bg-slate-50 dark:bg-slate-800 text-xs uppercase text-slate-500 dark:text-slate-400">
                 <tr>
                   <th scope="col" className="px-3 py-2 text-left">발생 시각</th>
                   <th scope="col" className="px-3 py-2 text-left">공급자</th>
@@ -264,18 +264,18 @@ export default function CostLogsPage() {
               </thead>
               <tbody>
                 {logs.data.items.map((row) => (
-                  <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50">
-                    <td className="px-3 py-2 text-slate-600">
+                  <tr key={row.id} className="border-t border-slate-100 hover:bg-slate-50 dark:hover:bg-slate-800">
+                    <td className="px-3 py-2 text-slate-600 dark:text-slate-300">
                       {new Date(row.createdAt).toLocaleString('ko-KR')}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-slate-700">{row.provider}</td>
-                    <td className="px-3 py-2 text-right font-mono text-xs text-slate-700">
+                    <td className="px-3 py-2 font-mono text-xs text-slate-700 dark:text-slate-200">{row.provider}</td>
+                    <td className="px-3 py-2 text-right font-mono text-xs text-slate-700 dark:text-slate-200">
                       ${row.costUsd.toFixed(4)}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono text-xs text-slate-600">
+                    <td className="px-3 py-2 text-right font-mono text-xs text-slate-600 dark:text-slate-300">
                       {row.tokens?.toLocaleString('ko-KR') ?? '—'}
                     </td>
-                    <td className="px-3 py-2 font-mono text-[11px] text-slate-500">
+                    <td className="px-3 py-2 font-mono text-[11px] text-slate-500 dark:text-slate-400">
                       {row.assetRef ?? '—'}
                     </td>
                   </tr>
@@ -303,12 +303,12 @@ function SummaryCard({
   value: string;
 }) {
   return (
-    <div className="rounded-lg border bg-white p-4">
-      <div className="flex items-center gap-2 text-slate-500">
+    <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+      <div className="flex items-center gap-2 text-slate-500 dark:text-slate-400">
         {icon}
         <span className="text-xs font-medium">{label}</span>
       </div>
-      <p className="mt-2 text-2xl font-bold text-slate-800">{value}</p>
+      <p className="mt-2 text-2xl font-bold text-slate-800 dark:text-slate-100">{value}</p>
     </div>
   );
 }

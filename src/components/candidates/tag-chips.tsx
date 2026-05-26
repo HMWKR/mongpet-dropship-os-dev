@@ -1,4 +1,4 @@
-'use client';
+﻿'use client';
 
 /**
  * TagChips — 후보 카드/목록에 표시되는 태그 칩 (R17-1, 김하은).
@@ -56,7 +56,7 @@ export function TagChips({ tags, max = 3, size = 'xs' }: Props) {
       {overflow > 0 && (
         <li role="listitem">
           <span
-            className={`inline-flex items-center rounded-full border border-slate-200 bg-slate-50 font-medium text-slate-600 ${sizeClass}`}
+            className={`inline-flex items-center rounded-full border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 font-medium text-slate-600 dark:text-slate-300 ${sizeClass}`}
             title={`추가 태그 ${overflow}개`}
           >
             +{overflow}

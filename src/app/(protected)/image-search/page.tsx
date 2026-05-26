@@ -28,8 +28,10 @@
  * Tailwind 표준 클래스만 사용.
  */
 import Link from 'next/link';
+import Image from 'next/image';
 import { useSearchParams } from 'next/navigation';
 import { useEffect, useState, type FormEvent } from 'react';
+import { safeImageSrc } from '@/lib/url';
 import {
   ExternalLink,
   ImageOff,
@@ -199,12 +201,12 @@ export default function ImageSearchPage() {
       <div
         role="note"
         aria-label="이미지 검색 안내"
-        className="flex items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4"
+        className="flex items-start gap-3 rounded-lg border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-slate-800 p-4"
       >
         <Sparkles className="mt-0.5 h-5 w-5 flex-shrink-0 text-primary" aria-hidden />
-        <div className="text-sm text-slate-700">
+        <div className="text-sm text-slate-700 dark:text-slate-200">
           <p className="font-semibold">Mock CLIP 512차원 임베딩 (현 단계)</p>
-          <p className="mt-1 text-xs leading-relaxed text-slate-600">
+          <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-300">
             현 단계는 Mock 모델 — URL hash 기반 결정적 임베딩. 펫 의류 카테고리 일치 시 similarity
             +0.2 보정. 실 CLIP ViT-B/32 또는 ViT-L/14 모델은 별 PR 의제. 검색 전 후보 인덱싱
             (`/index-candidate/:id`) 필요 — 후보 상세 페이지의 "이 후보 인덱싱" 버튼 활용.
@@ -212,7 +214,7 @@ export default function ImageSearchPage() {
         </div>
       </div>
 
-      <form onSubmit={onSubmit} className="space-y-4 rounded-lg border bg-white p-4">
+      <form onSubmit={onSubmit} className="space-y-4 rounded-lg border bg-white dark:bg-slate-900 p-4">
         {/* 입력 모드 탭 */}
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="입력 모드">
           {(
@@ -234,7 +236,7 @@ export default function ImageSearchPage() {
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 mode === tab.value
                   ? 'bg-primary text-white'
-                  : 'border bg-white text-slate-600 hover:bg-slate-50'
+                  : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
               }`}
             >
               {tab.label}
@@ -245,7 +247,7 @@ export default function ImageSearchPage() {
         {/* 입력 본문 */}
         {mode === 'url' && (
           <div>
-            <label htmlFor="search-image-url" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="search-image-url" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
               이미지 URL <span className="text-red-600">*</span>
             </label>
             <div className="relative">
@@ -261,7 +263,7 @@ export default function ImageSearchPage() {
                 placeholder="https://example.com/product/main.jpg"
                 required
                 aria-required="true"
-                className="w-full rounded-md border border-slate-200 py-2 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+                className="w-full rounded-md border border-slate-200 dark:border-slate-700 py-2 pl-8 pr-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
               />
             </div>
             <p className="mt-1 text-[11px] text-slate-400">
@@ -274,7 +276,7 @@ export default function ImageSearchPage() {
           <div>
             <label
               htmlFor="search-candidate-id"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               후보 ID (UUID) <span className="text-red-600">*</span>
             </label>
@@ -286,7 +288,7 @@ export default function ImageSearchPage() {
               placeholder="예: 8400e29b-41d4-a716-4466-554400000000"
               required
               aria-required="true"
-              className="w-full rounded-md border border-slate-200 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 font-mono text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
             <p className="mt-1 text-[11px] text-slate-400">
               BE 가 후보 product.mainImageUrl 을 시드로 사용. 후보 상세 페이지 URL 에서 복사.
@@ -306,9 +308,9 @@ export default function ImageSearchPage() {
         {/* 검색 옵션 */}
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
-            <label htmlFor="search-topk" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="search-topk" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
               결과 수 (topK):{' '}
-              <span className="font-semibold text-slate-800 tabular-nums">{topK}</span>
+              <span className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">{topK}</span>
             </label>
             <input
               id="search-topk"
@@ -332,10 +334,10 @@ export default function ImageSearchPage() {
           <div>
             <label
               htmlFor="search-threshold"
-              className="mb-1 block text-xs font-medium text-slate-600"
+              className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300"
             >
               최소 유사도 (threshold):{' '}
-              <span className="font-semibold text-slate-800 tabular-nums">
+              <span className="font-semibold text-slate-800 dark:text-slate-100 tabular-nums">
                 {threshold.toFixed(2)}
               </span>
             </label>
@@ -359,14 +361,14 @@ export default function ImageSearchPage() {
           </div>
 
           <div>
-            <label htmlFor="search-scope" className="mb-1 block text-xs font-medium text-slate-600">
+            <label htmlFor="search-scope" className="mb-1 block text-xs font-medium text-slate-600 dark:text-slate-300">
               검색 범위 (scope)
             </label>
             <select
               id="search-scope"
               value={scope}
               onChange={(e) => setScope(e.target.value as ImageSearchScope)}
-              className="w-full rounded-md border border-slate-200 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             >
               {SCOPE_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>
@@ -410,7 +412,7 @@ export default function ImageSearchPage() {
         <div
           role="status"
           aria-live="polite"
-          className="rounded-lg border bg-white px-3 py-8 text-center text-sm text-slate-500"
+          className="rounded-lg border bg-white dark:bg-slate-900 px-3 py-8 text-center text-sm text-slate-500 dark:text-slate-400"
         >
           이미지 임베딩 + cosine 계산 중…
         </div>
@@ -447,7 +449,7 @@ function ResultsPanel({
       <div
         role="status"
         aria-live="polite"
-        className="rounded-lg border border-dashed bg-white p-8 text-center text-sm text-slate-500"
+        className="rounded-lg border border-dashed bg-white dark:bg-slate-900 p-8 text-center text-sm text-slate-500 dark:text-slate-400"
       >
         <Sparkles className="mx-auto mb-2 h-6 w-6 text-slate-400" aria-hidden />
         threshold {threshold.toFixed(2)} 이상 매치가 없습니다. threshold 를 낮추거나 인덱스가
@@ -459,10 +461,10 @@ function ResultsPanel({
   return (
     <div className="space-y-4">
       {seedImageUrl && (
-        <div className="flex items-center gap-3 rounded-md border bg-white p-3">
+        <div className="flex items-center gap-3 rounded-md border bg-white dark:bg-slate-900 p-3">
           <SeedThumbnail src={seedImageUrl} />
           <div className="flex-1">
-            <p className="text-xs font-medium text-slate-600">
+            <p className="text-xs font-medium text-slate-600 dark:text-slate-300">
               {uploadedMeta ? '업로드된 파일 (시드)' : '시드 이미지'}
             </p>
             {uploadedMeta ? (
@@ -524,7 +526,7 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
   const detailHref = targetType === 'candidate' ? `/candidates/${targetId}` : null;
 
   return (
-    <li className="flex flex-col overflow-hidden rounded-lg border bg-white shadow-sm">
+    <li className="flex flex-col overflow-hidden rounded-lg border bg-white dark:bg-slate-900 shadow-sm">
       <ResultThumbnail src={imageUrl} alt={`${TARGET_LABEL[targetType]} 매치 이미지`} />
       <div className="flex flex-1 flex-col gap-2 p-3">
         <div className="flex items-center justify-between gap-2">
@@ -534,7 +536,7 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
             {TARGET_LABEL[targetType]}
           </span>
           <span
-            className="tabular-nums text-sm font-semibold text-slate-800"
+            className="tabular-nums text-sm font-semibold text-slate-800 dark:text-slate-100"
             aria-label={`유사도 ${pct}퍼센트`}
           >
             {pct.toFixed(1)}%
@@ -547,7 +549,7 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
           aria-valuemax={100}
           aria-valuenow={pct}
           aria-label="cosine similarity"
-          className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100"
+          className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
         >
           <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
@@ -578,10 +580,11 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
 
 function SeedThumbnail({ src }: { src: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
+        className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label="시드 이미지 (불러오기 실패)"
       >
@@ -590,23 +593,25 @@ function SeedThumbnail({ src }: { src: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt="시드 이미지"
-      loading="lazy"
+      width={64}
+      height={64}
+      unoptimized
       onError={() => setFailed(true)}
-      className="h-16 w-16 shrink-0 rounded-md border bg-slate-50 object-cover"
+      className="h-16 w-16 shrink-0 rounded-md border bg-slate-50 dark:bg-slate-800 object-cover"
     />
   );
 }
 
 function ResultThumbnail({ src, alt }: { src: string; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (failed) {
+  const safe = safeImageSrc(src);
+  if (failed || !safe) {
     return (
       <div
-        className="flex aspect-square w-full items-center justify-center bg-slate-100 text-slate-400"
+        className="flex aspect-square w-full items-center justify-center bg-slate-100 dark:bg-slate-700 text-slate-400"
         role="img"
         aria-label={`${alt} (불러오기 실패)`}
       >
@@ -615,13 +620,16 @@ function ResultThumbnail({ src, alt }: { src: string; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
-      alt={alt}
-      loading="lazy"
-      onError={() => setFailed(true)}
-      className="aspect-square w-full bg-slate-50 object-cover"
-    />
+    <div className="relative aspect-square w-full bg-slate-50 dark:bg-slate-800">
+      <Image
+        src={safe}
+        alt={alt}
+        fill
+        unoptimized
+        onError={() => setFailed(true)}
+        sizes="(max-width: 768px) 50vw, 25vw"
+        className="object-cover"
+      />
+    </div>
   );
 }
