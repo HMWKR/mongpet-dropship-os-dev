@@ -338,7 +338,7 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
               <Tooltip content="유효하지 않은 URL">
                 <span
                   tabIndex={0}
-                  className="text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="inline-flex min-h-11 min-w-11 items-center justify-center text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="유효하지 않은 URL"
                 >
                   —

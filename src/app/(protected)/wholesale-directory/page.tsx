@@ -304,7 +304,7 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
           <Tooltip content={`검증 완료 ${new Date(entry.verifiedAt!).toLocaleDateString('ko-KR')}`}>
             <span
               tabIndex={0}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-emerald-950/30 dark:text-emerald-300"
+              className="inline-flex min-h-11 shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-3 py-1.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-emerald-950/30 dark:text-emerald-300"
             >
               <ShieldCheck className="h-3 w-3" aria-hidden />
               검증
@@ -327,7 +327,7 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
           <Tooltip content="전역 시드 (모든 워크스페이스 공통)">
             <span
               tabIndex={0}
-              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-indigo-950/30 dark:text-indigo-300"
+              className="inline-flex min-h-11 items-center gap-1 rounded-md bg-indigo-50 px-3 py-1.5 text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-indigo-950/30 dark:text-indigo-300"
             >
               <Sparkles className="h-3 w-3" aria-hidden />
               전역
@@ -351,7 +351,7 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
             <Tooltip content={categoryFlat.slice(3).join(' · ')}>
               <span
                 tabIndex={0}
-                className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                className="inline-flex min-h-11 items-center rounded-full bg-slate-100 dark:bg-slate-700 px-3 py-1.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 +{categoryFlat.length - 3}
               </span>
@@ -373,7 +373,7 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
         <Tooltip content={entry.website}>
           <p
             tabIndex={0}
-            className="break-all text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="inline-flex min-h-11 items-center break-all text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             {entry.website.replace(/^https?:\/\//, '').slice(0, 30)}
             {entry.website.length > 38 ? '…' : ''}
