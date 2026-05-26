@@ -49,7 +49,7 @@ export default function CreativeExperimentsPage() {
             <button
               type="button"
               onClick={() => setMode({ kind: 'create' })}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" aria-hidden />
               신규 실험
@@ -251,7 +251,7 @@ function ExperimentForm({
           onChange={(e) => setName(e.target.value)}
           placeholder="예: 가을 시즌 캐러셀 vs 피팅카드"
           maxLength={200}
-          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+          className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
         />
       </div>
       <div className="flex flex-col gap-1">
@@ -277,7 +277,7 @@ function ExperimentForm({
           value={winnerAssetId}
           onChange={(e) => setWinnerAssetId(e.target.value)}
           placeholder="예: 6a4f...e2c (실험 종료 시 입력)"
-          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-mono text-xs focus:border-primary focus:outline-none"
+          className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 font-mono text-xs focus:border-primary focus:outline-none"
         />
         {isEdit && initial?.winnerAssetId && (
           <p className="text-[11px] text-amber-700">비워두면 우승자 해제(진행 중 상태로 복원)됩니다.</p>
@@ -297,14 +297,14 @@ function ExperimentForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
+          className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
         >
           {isPending ? '저장 중…' : isEdit ? '수정' : '추가'}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
@@ -338,7 +338,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>
@@ -346,7 +346,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={() => del.mutate({ id }, { onSuccess: () => onClose() })}
             disabled={del.isPending}
-            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
+            className="min-h-11 rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
           >
             {del.isPending ? '삭제 중…' : '삭제 확정'}
           </button>

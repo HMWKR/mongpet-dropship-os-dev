@@ -150,7 +150,7 @@ export default function AuditLogsPage() {
             placeholder="예: PERFORMANCE_SYNC"
             value={typeInput}
             onChange={(e) => setTypeInput(e.target.value)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
             maxLength={100}
           />
         </div>
@@ -163,7 +163,7 @@ export default function AuditLogsPage() {
             type="date"
             value={sinceInput}
             onChange={(e) => setSinceInput(e.target.value)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex flex-col gap-1">
@@ -175,20 +175,20 @@ export default function AuditLogsPage() {
             type="date"
             value={untilInput}
             onChange={(e) => setUntilInput(e.target.value)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
         <div className="flex items-center gap-2">
           <button
             type="submit"
-            className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
+            className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700"
           >
             적용
           </button>
           <button
             type="button"
             onClick={onReset}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             초기화
           </button>
@@ -236,7 +236,7 @@ export default function AuditLogsPage() {
                             aria-controls={panelId}
                             aria-label={expanded ? '상세 닫기' : '상세 열기'}
                             onClick={() => setExpandedId(expanded ? null : row.id)}
-                            className="rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200"
+                            className="min-h-11 min-w-11 rounded p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200"
                           >
                             {expanded ? (
                               <ChevronDown className="h-4 w-4" aria-hidden />
