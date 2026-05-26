@@ -147,15 +147,15 @@ export function HypothesisCard({ data }: Props) {
     <article
       role="region"
       aria-label={`${hypothesisId} 가설 진행 카드`}
-      className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm"
+      className="flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800"
     >
       {/* 헤더: 가설 ID + 상태 배지 */}
       <div className="flex items-start justify-between gap-2">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600">
+          <p className="text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400">
             {hypothesisId}
           </p>
-          <h4 className="mt-0.5 text-sm font-semibold leading-tight text-slate-800">
+          <h4 className="mt-0.5 text-sm font-semibold leading-tight text-slate-800 dark:text-slate-100">
             {hypothesis}
           </h4>
         </div>
@@ -168,15 +168,15 @@ export function HypothesisCard({ data }: Props) {
       </div>
 
       {/* 목표 (treatment vs control 설명) */}
-      <div className="rounded-md bg-slate-50 p-2.5">
-        <p className="text-[11px] font-medium text-slate-500">목표</p>
-        <p className="mt-0.5 text-sm font-semibold text-slate-800">{target}</p>
-        <p className="mt-1 text-[11px] leading-relaxed text-slate-600">
-          <span className="font-medium text-slate-700">실험군:</span>{' '}
+      <div className="rounded-md bg-slate-50 p-2.5 dark:bg-slate-900/50">
+        <p className="text-[11px] font-medium text-slate-500 dark:text-slate-400">목표</p>
+        <p className="mt-0.5 text-sm font-semibold text-slate-800 dark:text-slate-100">{target}</p>
+        <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+          <span className="font-medium text-slate-700 dark:text-slate-200">실험군:</span>{' '}
           {treatment.description}
         </p>
-        <p className="text-[11px] leading-relaxed text-slate-600">
-          <span className="font-medium text-slate-700">대조군:</span>{' '}
+        <p className="text-[11px] leading-relaxed text-slate-600 dark:text-slate-300">
+          <span className="font-medium text-slate-700 dark:text-slate-200">대조군:</span>{' '}
           {control.description}
         </p>
       </div>
@@ -184,10 +184,10 @@ export function HypothesisCard({ data }: Props) {
       {/* 표본 수집 진행 + 게이지 */}
       <div className="space-y-1.5">
         <div className="flex items-center justify-between text-[11px]">
-          <span className="font-medium text-slate-600">
+          <span className="font-medium text-slate-600 dark:text-slate-300">
             표본 수집 ({sampleThreshold}건 임계)
           </span>
-          <span className="tabular-nums text-slate-500">
+          <span className="tabular-nums text-slate-500 dark:text-slate-400">
             {Math.round(progress)}%
           </span>
         </div>
@@ -198,17 +198,17 @@ export function HypothesisCard({ data }: Props) {
           aria-valuenow={Math.round(progress)}
           aria-valuetext={ariaProgress}
           aria-label={`${hypothesisId} 표본 수집 진행`}
-          className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+          className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
         >
           <div className={`h-full ${meta.gaugeClass} ${widthClass}`} />
         </div>
         <div className="flex items-center justify-between text-[11px]">
-          <span className="tabular-nums text-slate-500">
+          <span className="tabular-nums text-slate-500 dark:text-slate-400">
             <span
               className={
                 sampleSufficient.treatment
-                  ? 'font-semibold text-emerald-700'
-                  : 'text-amber-700'
+                  ? 'font-semibold text-emerald-700 dark:text-emerald-300'
+                  : 'text-amber-700 dark:text-amber-400'
               }
             >
               treatment {treatment.count.toLocaleString('ko-KR')}
@@ -217,8 +217,8 @@ export function HypothesisCard({ data }: Props) {
             <span
               className={
                 sampleSufficient.control
-                  ? 'font-semibold text-emerald-700'
-                  : 'text-amber-700'
+                  ? 'font-semibold text-emerald-700 dark:text-emerald-300'
+                  : 'text-amber-700 dark:text-amber-400'
               }
             >
               control {control.count.toLocaleString('ko-KR')}
@@ -228,34 +228,34 @@ export function HypothesisCard({ data }: Props) {
       </div>
 
       {/* effect size 임계 + 1차 평가 시점 (footer) */}
-      <div className="border-t pt-2.5">
-        <div className="flex items-start gap-1.5 text-[11px] text-slate-500">
+      <div className="border-t pt-2.5 dark:border-slate-700">
+        <div className="flex items-start gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">
           <Calendar
-            className="mt-0.5 h-3 w-3 flex-shrink-0 text-slate-600"
+            className="mt-0.5 h-3 w-3 flex-shrink-0 text-slate-600 dark:text-slate-400"
             aria-hidden
           />
           <div className="flex-1">
             <p>
               1차 평가{' '}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {firstEvalAt}
               </span>
               {measurementStart === 'T_PLUS_30' && (
-                <span className="ml-1 text-slate-600">
+                <span className="ml-1 text-slate-600 dark:text-slate-300">
                   (도입 후 T+30 누적 후 측정 시작)
                 </span>
               )}
             </p>
             <p className="mt-0.5 leading-relaxed">
               검증 완료 임계{' '}
-              <span className="font-semibold text-slate-700">
+              <span className="font-semibold text-slate-700 dark:text-slate-200">
                 {acceptPct}%
               </span>
               {' · '}
               부분 적중{' '}
-              <span className="font-medium text-slate-600">{partialPct}%</span>
+              <span className="font-medium text-slate-600 dark:text-slate-300">{partialPct}%</span>
             </p>
-            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-600">
+            <p className="mt-0.5 text-[10px] leading-relaxed text-slate-600 dark:text-slate-300">
               통계 검정 임계: n ≥ {sampleThreshold} + p &lt; 0.05 (Welch t-test).
               측정값은 1차 평가 시점 이후 BE 응답 확장 시 표시 — R23-1 의제.
             </p>

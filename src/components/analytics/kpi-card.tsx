@@ -167,8 +167,8 @@ export function KpiCard({ kpi, primary = false }: Props) {
       aria-label={`${label} KPI 카드`}
       className={
         primary
-          ? 'flex flex-col gap-3 rounded-lg border-2 border-primary bg-white p-5 shadow-sm'
-          : 'flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm'
+          ? 'flex flex-col gap-3 rounded-lg border-2 border-primary bg-white p-5 shadow-sm dark:border-primary-400 dark:bg-slate-800'
+          : 'flex flex-col gap-3 rounded-lg border bg-white p-4 shadow-sm dark:border-slate-700 dark:bg-slate-800'
       }
     >
       {/* 헤더: 라벨 + (primary 시) 별표 + tier 배지 */}
@@ -180,7 +180,13 @@ export function KpiCard({ kpi, primary = false }: Props) {
               aria-label="1순위 KPI"
             />
           )}
-          <h3 className={primary ? 'text-sm font-semibold text-slate-800' : 'text-sm font-medium text-slate-600'}>
+          <h3
+            className={
+              primary
+                ? 'text-sm font-semibold text-slate-800 dark:text-slate-100'
+                : 'text-sm font-medium text-slate-600 dark:text-slate-300'
+            }
+          >
             {label}
           </h3>
         </div>
@@ -197,19 +203,19 @@ export function KpiCard({ kpi, primary = false }: Props) {
         <p
           className={
             primary
-              ? 'text-3xl font-bold tabular-nums text-slate-900'
-              : 'text-2xl font-bold tabular-nums text-slate-800'
+              ? 'text-3xl font-bold tabular-nums text-slate-900 dark:text-slate-50'
+              : 'text-2xl font-bold tabular-nums text-slate-800 dark:text-slate-100'
           }
           aria-label={aria}
         >
           {formatted}
         </p>
-        <p className="mt-0.5 text-[11px] text-slate-600">
-          목표 <span className="font-medium text-slate-700">{formatValue(id, target)}</span>
+        <p className="mt-0.5 text-[11px] text-slate-600 dark:text-slate-400">
+          목표 <span className="font-medium text-slate-700 dark:text-slate-200">{formatValue(id, target)}</span>
           {value !== null && (
             <>
               {' · '}
-              경보 <span className="font-medium text-slate-700">{formatValue(id, alert)}</span>
+              경보 <span className="font-medium text-slate-700 dark:text-slate-200">{formatValue(id, alert)}</span>
             </>
           )}
         </p>
@@ -223,14 +229,14 @@ export function KpiCard({ kpi, primary = false }: Props) {
         aria-valuenow={Math.round(pct)}
         aria-valuetext={aria}
         aria-label={`${label} 게이지`}
-        className="h-2 w-full overflow-hidden rounded-full bg-slate-100"
+        className="h-2 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-700"
       >
         <div className={`h-full ${meta_.gaugeClass} ${widthClass}`} />
       </div>
 
       {/* 보조 카운트 — BE meta (approve_rate 의 total/approved 등). */}
       {metaText && (
-        <p className="text-[11px] text-slate-500">{metaText}</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">{metaText}</p>
       )}
     </article>
   );

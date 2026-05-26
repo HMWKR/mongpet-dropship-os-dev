@@ -61,25 +61,26 @@ export function TimeSeriesPlaceholder() {
       aria-label="시계열 차트 BE 미구현 안내"
       className="space-y-3"
     >
-      <p className="text-[11px] text-amber-700">
-        시계열 차트(일/주/월)는 BE 시계열 API 도래 후 활성화 — 이도윤 R17+ 의제
-        (kpi-dashboard.md §2-2 granularity 정책).
+      {/* Z-21 fix (2026-05-26) — D-Z-CIG-010/035 dev 메타 운영자 노출 제거. 운영자 친화 한국어.
+          R31 #7 (강유나, 2026-05-26) — dark variant. */}
+      <p className="text-[11px] text-amber-700 dark:text-amber-400">
+        시계열 차트(일/주/월)는 데이터 누적 후 자동 활성화됩니다.
       </p>
       <ul className="grid gap-3 sm:grid-cols-3">
         {SLOTS.map((slot) => (
           <li
             key={slot.chartId}
-            className="flex flex-col gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4"
+            className="flex flex-col gap-2 rounded-md border border-dashed border-slate-300 bg-slate-50 p-4 dark:border-slate-600 dark:bg-slate-800"
           >
             <div className="flex items-center gap-2">
-              <LineChart className="h-4 w-4 text-slate-600" aria-hidden />
-              <h4 className="text-sm font-medium text-slate-700">{slot.label}</h4>
+              <LineChart className="h-4 w-4 text-slate-600 dark:text-slate-400" aria-hidden />
+              <h4 className="text-sm font-medium text-slate-700 dark:text-slate-200">{slot.label}</h4>
             </div>
-            <p className="text-[11px] text-slate-500">{slot.description}</p>
-            <p className="mt-auto text-[10px] uppercase tracking-wider text-slate-600">
+            <p className="text-[11px] text-slate-500 dark:text-slate-400">{slot.description}</p>
+            <p className="mt-auto text-[10px] uppercase tracking-wider text-slate-600 dark:text-slate-400">
               {slot.chartId}
             </p>
-            <p className="text-[11px] italic text-slate-600">데이터 누적 후 활성</p>
+            <p className="text-[11px] italic text-slate-600 dark:text-slate-400">데이터 누적 후 활성</p>
           </li>
         ))}
       </ul>
