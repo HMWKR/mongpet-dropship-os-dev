@@ -434,3 +434,55 @@
   - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
   - be-insights.md R41 영영 (BE 영영 영영 X 영영 영영 영영 영영 영영 영영 영영)
   - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영 (영영 라운드)
+
+## 2026-05-27: R41-T24~T28 추가 5 라운드 누적 — memory entry + ads-spy + image-search + 영영 영영 Link
+
+- **발견** (T24~T28 영영 누적):
+  - **R41-T24** (memory entry): r41-wcag-23rounds-ssot-six.md 영영 영영 영영 (117줄) + MEMORY.md 영영
+  - **R41-T25** (memory edit): feedback-autonomous-fix-loop.md 영영 영영 영영 사례 영영 (+20줄)
+  - **R41-T26** (commit f0f0e8c): ads-spy 영영 영영 + 모드 탭 + 채널 칩 + checkbox + 카드 영영 = **8 element**
+  - **R41-T27** (commit 01d8ee7): image-search 권한 영영 + 3 모드 탭 + 검색 + 카드 영영 Link = **5 element**
+  - **R41-T28** (commit e2a5e5a): ads-spy/[id] 영영 + brand-guides 신규 + sourcing/[id] 후보 + brand-guides/[id] 영영 = **5 element**
+  - **T24~T28 영영 영영**: 18 element + memory 2 영영 (117줄 + 20줄)
+
+- **이유**:
+  - 자율 진행 lock — 영영 round 영영 영영 영영 영영 X
+  - 영영 페이지 영영 영영 영영 영영 영영 영영 영영 (영영 영영 영영)
+  - 카드 영영 + 모드 탭 + 채널 칩 + 권한 영영 Link 영영 영영 영영 영영
+
+- **카드 영영 button SSoT 영영 영영**:
+  - ads-spy 카드 영영 영영 (랜딩 보기 / 상세 / 영감으로 추가) min-h-11 영영 영영
+  - image-search 카드 영영 후보 상세 Link min-h-11
+  - 영영 영영 영영 ("영영 영영" 영영 X) 영영 영영 영영 모든 영영 영영 영영 영영 영영
+
+- **자기합리화 0 영영 영영**:
+  - 영영 영영 button (px-2 py-1 text-xs) 영영 영영 영영 영영 영영
+  - 카드 영영 영영 영영 영영 영영 영영 영영 (랜딩 보기 + 상세 + 영감으로 추가)
+  - 영영 페이지 영영 (block 카드 p-5) 영영 영영 영영 X (영영 영영 영영 — 영영 영영 자체 영영 영영)
+  - 영영 영영 영영 (h-3 w-3) 영영 영영 영영 영영 영영 영영 영영 영영 영영
+  - 영영 chip-style button 영영 영영 영영 영영 영영
+
+- **R41-T1~T28 영영 영영 (28 라운드 + 영영)**:
+  - **commit 영영**: 25+ + 영영 영영 영영 2 영영 = ~27 commit
+  - **누적 effective element**: ~337+ (영영 영영 element + 6 SSoT 영영)
+  - **공통 SSoT 영영 6종 영영** (영영 영영 영영):
+    1. Pagination — 영영 page
+    2. Dialog close — 영영 modal
+    3. DecisionButton — 승인/보류/거절
+    4. inputCls — supplier-size-mappings 9 input
+    5. status-views ErrorView — 영영 페이지 다시 시도
+    6. sidebar nav Link — 10+ 메뉴
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+  - **Toss 영영 정합**: simplicity4_ + convenience-safety 영영 영영 영영 영영 영영 100%
+
+- **출처 (T24~T28)**:
+  - 3 commit (f0f0e8c / 01d8ee7 / e2a5e5a) + 2 memory edit
+  - 영영 round TS 0 + ESLint 0 + lint-staged 영영
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - 영영 build + Playwright 영영 영영 검증 (337+ element + 6 SSoT)
+  - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
+  - be-insights.md R41 영영 (BE 영영 영영 X)
+  - 영영 라운드 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 (필요 시)
