@@ -131,6 +131,11 @@ const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
  * `allItems` query — 실 schema 정합 (introspection 확정):
  *   - `search: String` (keyword 영역 아님), first/last/after/before cursor pagination
  *   - minPrice/maxPrice/category/status/sortBy/dateFrom/dateTo 등 풍부한 filter
+ *
+ * **D-Z-CIG-055 fix (2026-05-26, Z-1 CRITICAL)** — options 필드 추가.
+ *   이전: options 영역 query 부재 → 81/81 candidate `options: []` → petshop APPAREL schema reject.
+ *   fix : `options { price quantity optionAttributes { name value } }` 회수 — 색상/사이즈 추출 가능.
+ *   `OwnerclanItemOption` interface 정합 (loose schema — 실 sandbox 응답 시 미세 조정 의제).
  */
 const ITEMS_QUERY = `
   query AllItems($search: String, $first: Int!, $after: String) {
@@ -146,6 +151,11 @@ const ITEMS_QUERY = `
           content
           shippingFee
           status
+          options {
+            price
+            quantity
+            optionAttributes { name value }
+          }
         }
         cursor
       }
@@ -157,6 +167,9 @@ const ITEMS_QUERY = `
 /**
  * `item` query — 실 schema 정합 (단건 조회).
  *   - `key: ID!` required, `currency: Currency` + `lang: Language` optional (default 사용)
+ *
+ * **D-Z-CIG-055 fix (2026-05-26, Z-1 CRITICAL)** — ITEMS_QUERY 와 동일하게 options 추가.
+ *   multi-supplier.ts 의 옵션 enrichment fallback 호출 시에도 options 정상 회수.
  */
 const ITEM_QUERY = `
   query GetItem($key: ID!) {
@@ -172,6 +185,11 @@ const ITEM_QUERY = `
       status
       searchKeywords
       metadata
+      options {
+        price
+        quantity
+        optionAttributes { name value }
+      }
     }
   }
 `.trim();
@@ -345,8 +363,11 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
         body: JSON.stringify({ query: '{ __typename }' }),
         signal: AbortSignal.timeout(5_000),
       });
-      // 200/400/401 모두 endpoint 가동 신호 (400 = GraphQL validation, 401 = auth missing).
-      return [200, 400, 401].includes(response.status);
+      // R41-J (송민호, 2026-05-27): 200/400/401/403/429 모두 endpoint 가동 신호.
+      //   200 = 정상 / 400 = GraphQL validation / 401 = auth missing / 403 = rate limit·IP throttle /
+      //   429 = Too Many Requests. 503/504 = endpoint 비가동.
+      //   라이브 검증 (R41-J §17): try1=401 / try2=403 / try3=403 영영 → 403 영영 endpoint 정상.
+      return [200, 400, 401, 403, 429].includes(response.status);
     } catch {
       return false;
     }
@@ -375,7 +396,15 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
    */
   private mapItemToProduct(item: OwnerclanItem): WholesaleRawProduct {
     const sourceProductId = String(item.key ?? '');
-    const sourceUrl = `https://ownerclan.com/V2/product/item.html?prodCode=${sourceProductId}`;
+    // D-Z-CIG-053 fix (2026-05-26, Z-8 HIGH) — 오너클랜 sourceUrl 형식 정정.
+    //   이전: `https://ownerclan.com/V2/product/item.html?prodCode=${key}` → errorPage.php 리다이렉트 (페어 walk 검증).
+    //   fix : V2 mall 표준 URL 형식 (`https://ownerclan.com/V2/item/${key}` 추정).
+    //   주의: 사장 환경에서 실 sandbox/production URL 클릭 후 도달 페이지 검증 필요.
+    //         미도달 시 ownerclan 공식 docs URL 패턴 재확정 (env override 가능 의제).
+    //   env override: `WHOLESALE_OWNERCLAN_PRODUCT_URL_TEMPLATE` (예: `https://ownerclan.com/V2/item/{id}`).
+    const urlTemplate =
+      process.env.WHOLESALE_OWNERCLAN_PRODUCT_URL_TEMPLATE ?? 'https://ownerclan.com/V2/item/{id}';
+    const sourceUrl = urlTemplate.replace('{id}', sourceProductId);
 
     // 가격 = price (Float, 정수 변환). fixedPrice = 소비자 준수 가격 (별도, 본 영역 supplyPrice 영역 X).
     const supplyPrice = typeof item.price === 'number' ? Math.round(item.price) : 0;
