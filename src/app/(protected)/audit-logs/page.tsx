@@ -80,7 +80,7 @@ export default function AuditLogsPage() {
           </p>
           <Link
             href="/"
-            className="inline-flex items-center gap-1.5 rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100"
           >
             대시보드로 돌아가기
           </Link>
