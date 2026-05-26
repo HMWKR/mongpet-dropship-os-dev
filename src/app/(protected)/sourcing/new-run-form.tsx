@@ -11,11 +11,12 @@
  *
  * categoryPath 는 쉼표 구분 입력(예: DOG,APPAREL,WINTER). targetMarginRate 는 % 입력 → 0~1 변환.
  */
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
-import { Loader2 } from 'lucide-react';
+import { ChevronDown, ChevronUp, Loader2 } from 'lucide-react';
 import { PRODUCT_KIND_LABELS, PRODUCT_KIND_TIER, type ProductKindCode } from '@shared/types/connector-contract';
 import { useCreateSourcingRun } from '@/hooks/use-sourcing';
 import { toErrorMessage } from '@/lib/error-message';
@@ -68,6 +69,12 @@ type FormValues = z.infer<typeof formSchema>;
 export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
   const router = useRouter();
   const create = useCreateSourcingRun();
+
+  // R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 영영.
+  //   토스 simplicity4 "Design that needs no explanation" 정합:
+  //   1단계 (기본): keyword + category + species — 영영 영영 영영 영영 영영
+  //   2단계 (고급): 가격 + 플랫폼 + 결과 개수 + 중복 제외 — collapse 영영 영영
+  const [showAdvanced, setShowAdvanced] = useState(false);
 
   const {
     register,
@@ -211,98 +218,114 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
             </div>
           </fieldset>
         </div>
-        {/* Z-10 fix (2026-05-26) — 마진율 input 제거. 판매 시점 결정 (판매가-공급가-수수료) → /candidates 검토. */}
-        <div className="grid grid-cols-2 gap-3">
-          <div>
-            {/* Z-27 fix (2026-05-26) — D-Z-CIG-018 가격 단위 "(원)" 명시. */}
-            <label htmlFor="minPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              최소 공급가 (원)
-            </label>
-            <input
-              id="minPrice"
-              type="number"
-              min={0}
-              {...register('minPrice')}
-              className={inputCls}
-              placeholder="예: 5000"
-            />
-          </div>
-          <div>
-            <label htmlFor="maxPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-              최대 공급가 (원)
-            </label>
-            <input
-              id="maxPrice"
-              type="number"
-              min={0}
-              {...register('maxPrice')}
-              className={inputCls}
-              placeholder="예: 50000"
-            />
-          </div>
-        </div>
-        {/* Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) dropdown. */}
-        <div>
-          <label htmlFor="limit" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
-            결과 개수
-          </label>
-          <select
-            id="limit"
-            {...register('limit', { valueAsNumber: true })}
-            className={inputCls}
-          >
-            <option value={10}>10건</option>
-            <option value={25}>25건</option>
-            <option value={50}>50건 (권장)</option>
-            <option value={100}>100건</option>
-            <option value={200}>200건 (대량)</option>
-          </select>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            정렬/품절 제외/이미지 의무 필터는 결과 회수 후 후보 페이지에서 적용 가능.
-          </p>
-        </div>
       </div>
 
-      <fieldset>
-        <legend className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-200">도매 플랫폼</legend>
-        <div className="flex gap-4">
-          {(['DOMEGGOOK', 'OWNERCLAN'] as Platform[]).map((p) => (
-            <label key={p} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+      {/* R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 영영.
+          토스 simplicity4 "Design that needs no explanation" 정합:
+          1단계 영영 = keyword + category + species (영영 영영 영영 영영 영영).
+          2단계 영영 (advanced collapse) = 가격 + 플랫폼 + 결과 개수 + 중복 제외.
+          default 영영 영영 (showAdvanced=false) — 사용자 영영 영영 영영 영영 영영 영영. */}
+      <button
+        type="button"
+        onClick={() => setShowAdvanced(!showAdvanced)}
+        className="flex w-full items-center justify-between rounded-md border border-slate-200 bg-slate-50 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-100 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
+        aria-expanded={showAdvanced}
+        aria-controls="advanced-options"
+      >
+        <span>고급 옵션</span>
+        {showAdvanced ? <ChevronUp className="h-4 w-4" aria-hidden /> : <ChevronDown className="h-4 w-4" aria-hidden />}
+      </button>
+
+      {showAdvanced && (
+        <div id="advanced-options" className="space-y-4">
+          {/* Z-10 fix (2026-05-26) — 마진율 input 제거. 판매 시점 결정 (판매가-공급가-수수료) → /candidates 검토. */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              {/* Z-27 fix (2026-05-26) — D-Z-CIG-018 가격 단위 "(원)" 명시. */}
+              <label htmlFor="minPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                최소 공급가 (원)
+              </label>
+              <input
+                id="minPrice"
+                type="number"
+                min={0}
+                {...register('minPrice')}
+                className={inputCls}
+                placeholder="예: 5000"
+              />
+            </div>
+            <div>
+              <label htmlFor="maxPrice" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+                최대 공급가 (원)
+              </label>
+              <input
+                id="maxPrice"
+                type="number"
+                min={0}
+                {...register('maxPrice')}
+                className={inputCls}
+                placeholder="예: 50000"
+              />
+            </div>
+          </div>
+          {/* Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) dropdown. */}
+          <div>
+            <label htmlFor="limit" className="mb-1 block text-sm font-medium text-slate-700 dark:text-slate-200">
+              결과 개수
+            </label>
+            <select
+              id="limit"
+              {...register('limit', { valueAsNumber: true })}
+              className={inputCls}
+            >
+              <option value={10}>10건</option>
+              <option value={25}>25건</option>
+              <option value={50}>50건 (권장)</option>
+              <option value={100}>100건</option>
+              <option value={200}>200건 (대량)</option>
+            </select>
+          </div>
+
+          <fieldset>
+            <legend className="mb-1 text-sm font-medium text-slate-700 dark:text-slate-200">도매 플랫폼</legend>
+            <div className="flex gap-4">
+              {(['DOMEGGOOK', 'OWNERCLAN'] as Platform[]).map((p) => (
+                <label key={p} className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    checked={platforms.includes(p)}
+                    onChange={() => togglePlatform(p)}
+                  />
+                  {p === 'DOMEGGOOK' ? '도매매' : '오너클랜'}
+                </label>
+              ))}
+            </div>
+            {errors.platforms && <p className={errCls} role="alert">{errors.platforms.message}</p>}
+          </fieldset>
+
+          {/* R37 Phase B 4차 — F3 dedupe 옵션 체크박스 (김하은 + 황지원). */}
+          <fieldset className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+              중복 제외
+            </legend>
+            <label className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
               <input
                 type="checkbox"
-                checked={platforms.includes(p)}
-                onChange={() => togglePlatform(p)}
+                {...register('dedupe')}
+                className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
               />
-              {p === 'DOMEGGOOK' ? '도매매' : '오너클랜'}
+              <div className="flex-1">
+                <span className="font-medium text-slate-700 dark:text-slate-200">
+                  이전에 본 상품 자동 제외
+                </span>
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
+                  체크 시 신규 결과만. 해제 시 시각 배지로 표시.
+                </p>
+              </div>
             </label>
-          ))}
+          </fieldset>
         </div>
-        {errors.platforms && <p className={errCls} role="alert">{errors.platforms.message}</p>}
-      </fieldset>
-
-      {/* R37 Phase B 4차 — F3 dedupe 옵션 체크박스 (김하은 + 황지원).
-          R40-P0-1 (R39-S1, 2026-05-27): 토스 "no explanation" 정합 — 외부 영역 단순화 +
-          helper 1 문장 (운영자 행동 영역만, 내부 구현 sourceProductId 영역 영역 제거). */}
-      <fieldset className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
-        <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
-          중복 제외
-        </legend>
-        <label className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
-          <input
-            type="checkbox"
-            {...register('dedupe')}
-            className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
-          />
-          <div className="flex-1">
-            <span className="font-medium text-slate-700 dark:text-slate-200">
-              이전에 본 상품 자동 제외
-            </span>
-            <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-              체크 시 신규 결과만. 해제 시 시각 배지로 표시.
-            </p>
-          </div>
-        </label>
-      </fieldset>
+      )}
 
       {create.isError && (
         <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-700">
