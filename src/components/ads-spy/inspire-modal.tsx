@@ -144,7 +144,7 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             onClick={onClose}
             disabled={isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
+            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -251,14 +251,14 @@ export function InspireModal({ ad, onClose, onSuccess }: Props) {
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
           >
             취소
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:bg-slate-300"
           >
             <Sparkles className="h-4 w-4" aria-hidden />
             {isPending ? '매핑 중…' : '영감 매핑'}

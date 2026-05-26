@@ -94,7 +94,7 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
             type="button"
             onClick={onClose}
             aria-label="닫기"
-            className="rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:text-slate-200"
+            className="min-h-11 min-w-11 rounded-md p-1 text-slate-500 dark:text-slate-400 hover:bg-slate-200 hover:text-slate-700 dark:hover:text-slate-200"
           >
             <X className="h-5 w-5" aria-hidden />
           </button>
@@ -161,7 +161,7 @@ export function AlternativeSuppliersModal({ primary, alternatives, priceStats, o
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             닫기
           </button>

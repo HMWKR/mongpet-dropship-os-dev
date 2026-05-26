@@ -210,7 +210,7 @@ export function SourcingFilterBar({ onChange }: Props) {
             value={filter.keyword ?? ''}
             onChange={(e) => updateField('keyword', e.target.value)}
             placeholder="소싱 실행 키워드"
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-500"
           />
         </div>
 
@@ -226,7 +226,7 @@ export function SourcingFilterBar({ onChange }: Props) {
             id="filter-category"
             value={filter.category ?? ''}
             onChange={(e) => updateField('category', e.target.value || undefined)}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
           >
             <option value="">전체 카테고리</option>
             {CATEGORY_OPTIONS.map((c) => (
@@ -251,7 +251,7 @@ export function SourcingFilterBar({ onChange }: Props) {
             onChange={(e) =>
               updateField('sortBy', e.target.value as NonNullable<SourcingRunFilter['sortBy']>)
             }
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
           >
             {SORT_OPTIONS.map((s) => (
               <option key={s.value} value={s.value}>
@@ -343,7 +343,7 @@ export function SourcingFilterBar({ onChange }: Props) {
               }
               placeholder="최소"
               aria-label="후보 수 최소"
-              className="w-full rounded-md border px-2 py-1.5 text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full min-h-11 rounded-md border px-2 py-1.5 text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
             <span className="text-slate-400 dark:text-slate-500" aria-hidden>
               ~
@@ -357,7 +357,7 @@ export function SourcingFilterBar({ onChange }: Props) {
               }
               placeholder="최대"
               aria-label="후보 수 최대"
-              className="w-full rounded-md border px-2 py-1.5 text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full min-h-11 rounded-md border px-2 py-1.5 text-sm tabular-nums focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
         </div>
@@ -376,7 +376,7 @@ export function SourcingFilterBar({ onChange }: Props) {
               value={isoToDate(filter.dateFrom)}
               onChange={(e) => updateField('dateFrom', dateToIso(e.target.value))}
               aria-label="생성일 시작"
-              className="w-full rounded-md border px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full min-h-11 rounded-md border px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
             <span className="text-slate-400 dark:text-slate-500" aria-hidden>
               ~
@@ -386,7 +386,7 @@ export function SourcingFilterBar({ onChange }: Props) {
               value={isoToDate(filter.dateTo)}
               onChange={(e) => updateField('dateTo', dateToIso(e.target.value))}
               aria-label="생성일 종료"
-              className="w-full rounded-md border px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
+              className="w-full min-h-11 rounded-md border px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100"
             />
           </div>
         </div>
