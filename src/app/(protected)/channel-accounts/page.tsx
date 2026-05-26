@@ -260,7 +260,7 @@ function AccountForm({
             id="ca-type"
             value={type}
             onChange={(e) => setType(e.target.value as ChannelType)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {CHANNEL_TYPES.map((t) => (
               <option key={t} value={t}>
@@ -280,7 +280,7 @@ function AccountForm({
             onChange={(e) => setName(e.target.value)}
             placeholder="예: MongPet 공식 인스타"
             maxLength={200}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           />
         </div>
       </div>
