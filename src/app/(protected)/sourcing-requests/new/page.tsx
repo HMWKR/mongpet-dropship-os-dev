@@ -221,7 +221,7 @@ export default function NewSourcingRequestPage() {
                   type="button"
                   onClick={() => removeCategory(cat)}
                   aria-label={`카테고리 ${cat} 제거`}
-                  className="text-slate-500 dark:text-slate-400 hover:text-red-600"
+                  className="min-h-11 min-w-11 text-slate-500 dark:text-slate-400 hover:text-red-600"
                 >
                   <X className="h-3 w-3" aria-hidden />
                 </button>
@@ -331,14 +331,14 @@ export default function NewSourcingRequestPage() {
         <div className="flex justify-end gap-2 border-t pt-4">
           <Link
             href="/sourcing-requests"
-            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-4 py-2 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </Link>
           <button
             type="submit"
             disabled={create.isPending}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {create.isPending ? '작성 중…' : '요청 작성'}
           </button>

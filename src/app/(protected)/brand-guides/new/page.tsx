@@ -37,7 +37,7 @@ export default function NewBrandGuidePage() {
           <p>브랜드 가이드 생성 권한이 없습니다 (뷰어). 운영자 권한 이상이 필요합니다.</p>
           <Link
             href="/brand-guides"
-            className="rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-amber-700 hover:bg-amber-100"
+            className="inline-flex min-h-11 items-center rounded-md border border-amber-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-amber-700 hover:bg-amber-100"
           >
             목록으로 돌아가기
           </Link>
