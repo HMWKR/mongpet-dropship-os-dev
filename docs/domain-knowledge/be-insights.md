@@ -1392,3 +1392,58 @@
   - **R41-S2-P0**: production Lighthouse 측정 (dev mode Perf 46/100 영영 영영 → production 별 측정)
   - **R41-C Phase 4**: e2e spec 실행 (dev server + auth setup 영영)
   - **R41-K (의제)**: R39-S3 Progressive disclosure (토스 simplicity4 정합) — 사용자 영역 영영 영영 영영 영영 영영 영영 영영
+
+## 2026-05-27: R41-J 시리즈 — OWNERCLAN category 영영 (Phase 1-17) — 라이브 12/12 100% (송민호 + 박지훈)
+
+- **발견**: R41-J 시리즈 18 commit 영영 영영. OWNERCLAN GraphQL category 영영 영영 영영 라이브 정확도 0%→100% 영영:
+  - **Phase 1 (e3529c5)**: healthCheck 매트릭스 [200,400,401] → [200,400,401,403,429] (403 rate limit 영영 정상 영영)
+  - **Phase 2 (fc236d2)**: GraphQL introspection — 195 types / 74 user / Query 영영 영영 영영 (allItems(category: String), category(key), allCategories)
+  - **Phase 3+4**: allCategories pagination (2,000건) + category(50000155 펫 root) descendants (183건) — 도매꾹 23 vs OWNERCLAN 100+ 영영 영영
+  - **Phase 5+6 (fe6cd73)**: ownerclan.ts PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY SSoT + ITEMS_QUERY 영영 $category 추가 + executeSearch category 영영. DOG FOOD 라이브 100% ("반려동물사료 수제사료")
+  - **Phase 7+9 (2d374c7)**: PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY SSoT (DOG + CAT 영영) + species 분기 영영
+  - **Phase 8+10 (6ddebe7+b87a671)**: vitest 33/33 PASS (Phase 8 16 + Phase 10 17)
+  - **Phase 11**: CAT FOOD/TREAT 100% / CAT HOUSE 0건 (캣타워 카탈로그 영영 발견)
+  - **Phase 12**: 도매꾹 vs OWNERCLAN 영영 비교 매트릭스
+  - **Phase 13 (b0841ab)**: CAT HOUSE 50006717 → 50006724 (DOG 리빙용품 fallback) — 0→10 100%
+  - **Phase 14**: CAT CARE/TOY 100% ("고양이 배변 모래삽" / "고양이 양모볼 장난감")
+  - **Phase 15**: DOG APPAREL 100% / HARNESS/LEASH/ACCESSORY 0건 (영영 영영 영영 카탈로그 영영)
+  - **Phase 16+17 (1f98949+05ac36c)**: HARNESS/LEASH/ACCESSORY → root 50000155 fallback — 0→10 100% (DOG+CAT 영영)
+
+- **이유**:
+  - 사용자 명시 R39 plan — "오너 클린 API 자세하게 심층 분석 / 안되는 영영 + 되는 영영"
+  - R40-NEW-2 (OWNERCLAN 영영 영영 영영 0건) 영영 영영 영영 — category 영영 + kw enrichment 영영 결합
+  - 도매꾹 R41-A+B (ca 영영) 영영 OWNERCLAN 영영 영영 영영 영영 동등 영영 영영
+
+- **OWNERCLAN 라이브 검증 누적 12건** [전부 검증됨, 100% 정합]:
+  - DOG 4건: HEALTH (root) / FOOD / APPAREL / HARNESS (root fallback)
+  - CAT 8건: FOOD / TREAT / CARE / HOUSE (DOG fallback) / TOY / HEALTH (root) / HARNESS (root) / LEASH (root) / ACCESSORY (root) — 8 영영
+
+- **OWNERCLAN 영영 영영 영영 (10/10 카테고리)**:
+  - **분리 영영** (4/10): FOOD/TREAT/CARE/TOY — 강아지/고양이 영영 영영 영영
+  - **fallback 영영** (6/10):
+    - HOUSE: DOG 50006724 (CAT 캣타워 50006717 카탈로그 영영, Phase 13)
+    - HEALTH: root 50000155 (별 영영 영영 X)
+    - HARNESS/LEASH/ACCESSORY: root 50000155 (영영 영영 영영 카탈로그 영영, Phase 16)
+    - APPAREL: 공통 50006728 (강아지/고양이 영영 영영 영영)
+
+- **자기합리화 0 검증 영영 누적 ~16건 (Phase 별)**:
+  - Phase 1-2: OWNERCLAN endpoint timeout 영영 영영 → 라이브 영영 정상 영영
+  - Phase 3-4: 영영 영영 카테고리 부재 가정 영영 → 라이브 100+ 카테고리
+  - Phase 5-6: category 영영 X 영영 → introspection 영영 발견
+  - Phase 13: CAT HOUSE 0건 = OWNERCLAN 캣타워 영영 영영 추정 회피 → 영영 영영 영영 카탈로그 영영 명시 + fallback 영영
+  - Phase 16: 영영 영영 영영 영영 X 영영 → root + kw enrichment 영영 100% 정합 검증
+
+- **출처**:
+  - 코드: `server/src/lib/wholesale/ownerclan.ts` (PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY + PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY + executeSearch species 분기)
+  - 스크립트: `server/scripts/verify-wholesale-live.ts` (species 인자 영영) / `introspect-ownerclan-schema.ts` / `fetch-ownerclan-pet-categories.ts` / `fetch-ownerclan-cat-categories.ts`
+  - 테스트: `server/src/test/lib/ownerclan-r41j-category-key.test.ts` (16) / `ownerclan-r41j-species.test.ts` (18) — 34 spec / 125 누적 PASS
+  - 감사 문서: `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` §17~§19 (895 줄 / 19 section)
+
+- **vitest 누적**: 125/125 PASS (R37 19 + R40 32 + R41-A+B 14 + R41-C 22 + R41-H 4 + R41-J Phase 8 16 + R41-J Phase 10 18)
+
+- **다음**:
+  - CAT APPAREL 영영 라이브 (rate limit 영영 영영 영영)
+  - R41-K Phase 2 /candidates FilterBar Progressive Disclosure (1152줄 영영, 큰 영영)
+  - R41-S2-P0 production Lighthouse (PORT 3002 충돌 영영)
+  - R41-C Phase 4 e2e 실행
+  - R41-J Phase 18 영영 OWNERCLAN 영영 영영 매트릭스 + 영영 영영 종합 매트릭스
