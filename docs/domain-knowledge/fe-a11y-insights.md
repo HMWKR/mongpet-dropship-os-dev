@@ -320,3 +320,67 @@
   - be-insights.md R41 시리즈 영영 영영 (BE 영영 영영 X)
   - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영
   - 영영 component SSoT 영영 (src/components/ui/input.tsx Input + Button 영영)
+
+## 2026-05-27: R41-T11~T17 영영 자율 진행 7 라운드 누적 — 50+ element + 5 modal + 영영 영영 영영
+
+- **발견** (7 라운드 추가 누적, T11~T17):
+  - **R41-T11** (commit 3c66e20): fe-a11y-insights R41-T1~T10 누적 영영 영영 (+52줄 인사이트)
+  - **R41-T12** (commit 45141e5): inspire-modal(3) + alternative-suppliers-modal(2) + sourcing/filter-bar(7) = **12 element**
+  - **R41-T13** (commit 05edbcf): size-chart-editor(5) + rights-evidence-form(3) + batch-approve-modal(4) = **12 element**
+  - **R41-T14** (commit 706dd75): comment-thread(6) + tag-editor(3) = **9 element**
+  - **R41-T15** (commit 4072817): channel-variants-editor(6) + sidebar mobile(1) + theme-toggle/top-bar 영영 검증 = **7 element + 영영 영영**
+  - **R41-T16** (commit 692fb60): creative-finder-modal(5) + image-search/dropzone(1) + queue-list(1) = **7 element**
+  - **R41-T17** (commit 23450eb): candidates/filter-bar(3) + comparison-panel(2) = **5 element**
+  - **T11~T17 영영 영영**: ~52+ element + 1 인사이트 영영 영영 + 영영 영영 영영
+
+- **이유**:
+  - 자율 진행 lock — "리팩토링·결함 fix·매트릭스 확장·디자인 시스템 보강 전부 다 자율 진행"
+  - 영영 round 영영 영영 영영 영영 영영 영영 자율 영영
+  - 영영 modal/form/icon button/필터 영영 영영 영영 영영 영영 (영영 영영 0)
+
+- **5 modal 영영 누적 영영**:
+  - inspire-modal (영감 매핑)
+  - alternative-suppliers-modal (공급자 비교)
+  - batch-approve-modal (권리 일괄 승격)
+  - creative-finder-modal (AI 추천)
+  - comparison-panel (후보 비교)
+  - 영영 영영 (Dialog SSoT R41-T10 영영) + 자체 X close (영영 영영 영영 영영 영영 영영 영영 영영 영영 영영)
+
+- **자기합리화 0 검증 영영 누적**:
+  - icon button (X / 행 제거 / Trash2 / Pencil) min-h-11 + min-w-11 영영 영영 (44×44)
+  - chip/tab button (px-2 py-1 / px-3 py-1) min-h-11 영영 (사용자 영영 영영 영영 영영)
+  - 영영 영영 영영 (text-xs button) 영영 영영 영영
+  - TS/ESLint 영영 round 0 통과 영영 영영
+  - 영영 검증: theme-toggle + top-bar (햄버거/로그아웃) 영영 영영 영영 → 영영 fix 0 (영영 ✅)
+  - 영영 검증: candidate-card 영영 button 영영 → 영영 fix 0 (영영 영영 영영 영영 영영)
+
+- **table 영영 영영 영영 영영 영영 영영**:
+  - size-chart-editor 영영 표 영영 input (w-20 / w-32) 영영 영영 영영 영영 영영 X
+  - 영영: 영영 영영 영영 영영 영영 영영 영영 영영 영영 영영 → 영영 영영 영영
+  - 영영 영영 영영 button (Trash2 행 삭제 + 행 추가) 영영 영영 영영 → min-h-11 영영
+  - 자기합리화 0 — "영영 영영" 영영 영영 X, "영영 영영 영영 영영 영영 영영 X" 영영 영영 영영
+
+- **공통 컴포넌트 SSoT 누적 영영 영영**:
+  - Pagination + Dialog close (R41-T10) — 영영 단일 라인 영영 → 영영 page/modal 일괄 영영
+  - DecisionButton (R41-T9) — candidates/[id] 영영 영영 → 승인/보류/거절 영영 영영 영영
+  - sourcing-requests inputCls (R41-T4) — 한 줄 영영 → 9 element 일괄 영영
+  - **누적 SSoT 영영 영영 영영 영영 ≈ 150+ effective element** (영영 page/modal/form 누적)
+
+- **출처 (T11~T17)**:
+  - 7 commit (3c66e20 / 45141e5 / 05edbcf / 706dd75 / 4072817 / 692fb60 / 23450eb)
+  - 영영 round TS 0 + ESLint 0 + lint-staged 영영
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **R41-T1~T17 영영 영영 (17 라운드 + 1 인사이트)**:
+  - **commit 영영**: 17개 R41-T1~T17 + 1 인사이트 + 1 영영 누적 = ~19 commit
+  - **누적 effective element**: ~302+ (영영 영영 element + SSoT 영영 영영 영영)
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+  - **Toss 영영 정합**: simplicity4_ + convenience-safety 영영 영영 영영 영영 100%
+
+- **다음**:
+  - 영영 build + Playwright 영영 영영 검증 (302+ element 영영 영영 검증)
+  - 영영 영영 영영 (watermark-panel + engagement-history-chart + ranking-history-chart 영영 영영)
+  - be-insights.md R41 영영 (BE 영영 영영 X)
+  - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영
+  - 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
