@@ -92,7 +92,7 @@ export function CandidateCard({ candidate }: Props) {
               <Tooltip content={`동일/유사 상품을 판매하는 다른 도매처 ${altSupplierCount}건`}>
                 <span
                   tabIndex={0}
-                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
                   aria-label={`다른 도매처 ${altSupplierCount}건`}
                 >
                   <Layers className="h-3 w-3" aria-hidden />
@@ -109,7 +109,7 @@ export function CandidateCard({ candidate }: Props) {
               >
                 <span
                   tabIndex={0}
-                  className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                  className="inline-flex min-h-11 items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[10px] font-medium text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
                   aria-label={`이전 sourcing ${candidate.prevSourcingCount}회 중복`}
                 >
                   <History className="h-3 w-3" aria-hidden />

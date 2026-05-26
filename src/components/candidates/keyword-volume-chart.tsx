@@ -270,7 +270,7 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
           <Tooltip content={momentumInfo.description}>
             <span
               tabIndex={0}
-              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${momentumInfo.tone}`}
+              className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${momentumInfo.tone}`}
               aria-label={`모멘텀 ${momentumInfo.label}`}
             >
               <momentumInfo.Icon className="h-3 w-3" aria-hidden />
@@ -282,7 +282,7 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
           <Tooltip content="BE TrendAdapter trendScore (정규화 0~1)">
             <span
               tabIndex={0}
-              className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              className="inline-flex min-h-11 items-center rounded-full bg-white dark:bg-slate-900 px-3 py-1.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               점수 {(trend.score * 100).toFixed(0)}
             </span>
@@ -297,7 +297,7 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
           <Tooltip content={`다음 피크 진입: ${countdown.targetDate}`}>
             <span
               tabIndex={0}
-              className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+              className={`ml-auto inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-1.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 countdown.days < 0
                   ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
                   : countdown.days <= 60

@@ -161,7 +161,7 @@ export function SaturationGauge({ breakdown, variant = 'detailed' }: Props) {
       <Tooltip content={`${meta.label}: ${meta.description}`}>
         <span
           tabIndex={0}
-          className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.tone}`}
+          className={`inline-flex min-h-11 items-center gap-1 rounded-full px-3 py-1.5 text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.tone}`}
           aria-label={`시장 포화도 ${score}점 / 100점 — ${meta.label}`}
         >
           <Icon className="h-3 w-3" aria-hidden />
