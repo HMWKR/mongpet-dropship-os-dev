@@ -226,13 +226,22 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
 
     // R41-A (송민호, 2026-05-27): categoryPath[0] → 도매꾹 ca 파라미터 영속.
     // R41-C (송민호, 2026-05-27): species 영역 영속 시 PRODUCT_KIND_BY_SPECIES 영역 우선 영속.
+    // R41-H (송민호, 2026-05-27): HARNESS/LEASH 영역 = ca 부재 + kw enrichment 영영 정책 영속.
+    //   라이브 검증 (R41-G §16): 도매꾹 13_04_18 (이동장/외출용품) 영역 영영 영영 부족 (HARNESS 10 / LEASH 1).
+    //   대조: kw-only HARNESS=2,785 / LEASH=2,286 영역 (펫 전용 키워드 영역 안전 영영).
+    //   따라서 ca 영역 영속 시 카탈로그 영영 부족, kw enrichment 영영 영영 정합 영영.
+    //
     //   - DOG/CAT 영속 시 species 별 매핑 영역 영속 (13_04_04 강아지사료 vs 13_04_10 고양이사료).
+    //   - HARNESS/LEASH 영역 = ca 부재 + kw enrichment 영영 (R41-H 정책).
     //   - BOTH 영속 시 ca 부재 영역 (도매꾹 single category 영역 제약) + kw enrichment 만 영속.
     //   - species 부재 시 DOG default 영속 (PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE 영역 사용).
     if (query.categoryPath && query.categoryPath.length > 0) {
       const kind = query.categoryPath[0] as ProductKindCode;
       const species = query.species ?? 'DOG';
-      if (species !== 'BOTH') {
+      // R41-H: HARNESS/LEASH 영역 = ca 부재 영영 (카탈로그 부족 영역).
+      const SKIP_CA_KINDS: ProductKindCode[] = ['HARNESS', 'LEASH'];
+      const shouldSkipCa = SKIP_CA_KINDS.includes(kind);
+      if (species !== 'BOTH' && !shouldSkipCa) {
         const caCode = PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE[species][kind];
         if (caCode) params.set('ca', caCode);
       }
