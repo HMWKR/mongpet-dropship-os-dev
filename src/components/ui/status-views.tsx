@@ -37,7 +37,7 @@ export function ErrorView({ error, onRetry }: { error: unknown; onRetry?: () => 
         <button
           type="button"
           onClick={onRetry}
-          className="rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/50"
+          className="min-h-11 rounded-md border border-red-300 bg-white px-3 py-1.5 text-sm text-red-700 hover:bg-red-100 dark:border-red-800 dark:bg-slate-900 dark:text-red-300 dark:hover:bg-red-950/50"
         >
           다시 시도
         </button>

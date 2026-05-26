@@ -174,7 +174,7 @@ export function RankingHistoryChart({ candidateId }: Props) {
           <button
             type="button"
             onClick={() => void refetch()}
-            className="rounded-md border border-red-300 bg-white dark:bg-slate-900 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
+            className="min-h-11 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-2 py-0.5 text-xs text-red-700 hover:bg-red-100"
           >
             재시도
           </button>
