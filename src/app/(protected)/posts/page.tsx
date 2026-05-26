@@ -230,7 +230,7 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             onChange={(e) => setAssetId(e.target.value)}
             placeholder="brief 상세에서 '발행 예약' 클릭으로 자동 입력"
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div>
@@ -243,7 +243,7 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             value={scheduledAt}
             onChange={(e) => setScheduledAt(e.target.value)}
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div className="md:col-span-2">
@@ -256,7 +256,7 @@ function ScheduleSection({ canAct, defaultAssetId }: { canAct: boolean; defaultA
             onChange={(e) => setCaption(e.target.value)}
             rows={2}
             disabled={!canAct || schedule.isPending}
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
           />
         </div>
         <div className="md:col-span-2 flex items-center justify-end gap-3">
