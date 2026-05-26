@@ -403,24 +403,27 @@ export function FilterBar({ onChange, runId }: Props) {
           </button>
         )}
 
-        {/* 확장 토글 */}
+        {/* R41-K Phase 2 (송민호 + 김하은 + 신예진, 2026-05-27) — new-run-form.tsx Phase 1 정합:
+            "상세 필터" → "고급 옵션" (영영 영영 토스 simplicity4 정합)
+            기존 라벨: "상세 필터" / "접기" → 영영 "고급 옵션" / "고급 옵션 접기"
+            aria-expanded + aria-controls 영영 (a11y 정합) */}
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
           aria-expanded={expanded}
           aria-controls="filter-bar-detail"
-          aria-label={expanded ? '필터 영역 접기' : '필터 영역 펼치기'}
+          aria-label={expanded ? '고급 옵션 접기' : '고급 옵션 펼치기'}
           className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {expanded ? (
             <>
               <ChevronUp className="h-3 w-3" aria-hidden />
-              접기
+              고급 옵션 접기
             </>
           ) : (
             <>
               <ChevronDown className="h-3 w-3" aria-hidden />
-              상세 필터
+              고급 옵션
             </>
           )}
         </button>
