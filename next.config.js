@@ -89,6 +89,27 @@ const nextConfig = {
    */
   experimental: {
     optimizePackageImports: ['lucide-react', '@tanstack/react-query'],
+    /**
+     * R41-S2-P1 (정하린 performance-engineer, 2026-05-27) — critical CSS inline 의제.
+     *
+     * 영영 (R41-S2-P0 Lighthouse production 분석):
+     *   - render-blocking-resources score=0 / savings 860ms (Critical)
+     *
+     * **시도**: optimizeCss + critters (`npm install --save-dev critters`) — 라이브 측정 결과 **악화**:
+     *   - Perf Score 0.83 → 0.71 (-14%)
+     *   - FCP 1.5s → 2.4s (+60%)
+     *   - LCP 2.1s → 2.7s (+29%)
+     *   - render-blocking 860ms → 1,610ms (+87% — 오히려 영영)
+     *
+     * **영영 추정**: next.js 14 + critters 0.0.23 + Tailwind CSS 영영 영영 X
+     *   - critters 영영 CSS inline 영영 synchronous rendering 영영
+     *   - Tailwind atomic class 영영 영영 영영 영영 영영 영영 영영
+     *
+     * **결론**: optimizeCss=true 영영 영영 X — 본 라운드 영영 영영. 영영 영영:
+     *   - next/script defer/async + manual critical CSS extraction
+     *   - 또는 next.js 15 영영 영영 (critters 정합 영영)
+     */
+    // optimizeCss: true, // R41-S2-P1 시도 영영 — 영영 측정 영영 영영
   },
   /**
    * R18-2 ADMIN-WINNING-ROUTE-MISSING 해소 (김하은, 2026-05-24):

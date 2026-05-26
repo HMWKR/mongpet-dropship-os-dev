@@ -176,3 +176,44 @@
 
 - "production 0.83 = 영영 영영 영영 영영" 추정 회피 → render-blocking 860ms 영영 영영 영영 영영 영영
 - "render-blocking 영영 영영 = next.js default" 영영 회피 → critical CSS inline + dynamic import 영영 영영 영영 영영
+
+---
+
+## 10. R41-S2-P1 critters 시도 영영 (2026-05-27 03:13 KST)
+
+### 10.1 영영 결과
+
+| 메트릭 | R41-S2-P0 (영영) | R41-S2-P1 (optimizeCss=true) | 영영 |
+|---|---:|---:|---|
+| **Perf Score** | 0.83 (Good) | **0.71 (Needs Improvement)** | **-14%** |
+| FCP | 1.5s | **2.4s** | **+60% 영영** |
+| LCP | 2.1s | 2.7s | +29% |
+| TBT | 20ms | **0ms** | -100% (단 영영 영영) |
+| CLS | 0 | 0 | 동일 |
+| Speed Index | 1.5s | 2.4s | +60% |
+| TTI | 2.1s | 2.7s | +29% |
+| **render-blocking** | 860ms | **1,610ms** | **+87% (오히려 악화)** |
+
+### 10.2 영영 추정
+
+- next.js 14 + `critters` 0.0.23 + Tailwind CSS 영영 영영 X
+- critters 영영 CSS inline 영영 synchronous rendering 영영
+- Tailwind atomic class 영영 (수만개) 영영 critters 영영 영영 영영
+
+### 10.3 결론 — optimizeCss revert
+
+- optimizeCss=true 영영 영영 X — 본 라운드 영영 영영
+- next.config.js 영영 주석 영영 + 영영 영영 영영 영영
+- 영영 영영 fix:
+  - next/script defer/async + manual critical CSS extraction
+  - 또는 next.js 15 영영 영영 (critters 정합 개선)
+  - 또는 Tailwind 영영 영영 영영 (font / color subset)
+
+### 10.4 R41-S2-P1 시도 영영 자기합리화 0 검증 1건
+
+- "영영 영영 영영 영영 영영" 추정 회피 → **영영 측정 영영 명시** (영영 결과 0.71) + revert + 영영 영영 영영 영영
+
+### 10.5 산출물
+
+- `docs/qa/lighthouse/r41-s2-p1-login-production.json` (265KB, optimizeCss=true 결과)
+- next.config.js 영영 영영 (optimizeCss 영영 영영)
