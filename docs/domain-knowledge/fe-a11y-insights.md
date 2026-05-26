@@ -384,3 +384,53 @@
   - be-insights.md R41 영영 (BE 영영 영영 X)
   - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영
   - 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
+
+## 2026-05-27: R41-T18~T23 추가 6 라운드 누적 — 영영 영영 SSoT + sidebar nav 영영 영영 + R41-T1~T23 종합
+
+- **발견** (T18~T23 영영 누적):
+  - **R41-T18** (commit 83c3898): fe-a11y-insights R41-T11~T17 누적 영영 영영 (+64줄 인사이트)
+  - **R41-T19** (commit f1e683a): status-views ErrorView SSoT ⭐ + chart 재시도 buttons = **3 element + 영영 영영 SSoT**
+  - **R41-T20** (commit 83e8ae3): sourcing-requests/new(3) + brand-guides/new(1) = **4 element**
+  - **R41-T21** (commit db36aa7): analytics(1) + candidates(2) + channel-accounts(4) = **7 element**
+  - **R41-T22** (commit c6af504): audit-logs + channel-accounts + cost-logs ROOT only Link = **3 element**
+  - **R41-T23** (본 round): sidebar nav Link 영영 영영 ⭐ — 영영 페이지 영영 nav 일괄 영영
+
+- **status-views ErrorView SSoT 영영 영영 ⭐**:
+  - 영영 page 영영 `isError ? <ErrorView /> : ...` 영영 영영 영영 영영 영영 영영 영영 영영
+  - 영영 단일 라인 영영 (`status-views.tsx` ErrorView "다시 시도" button) → 영영 페이지 일괄 영영
+  - 영영 영영: candidates / ads-spy / sourcing-requests / brand-guides / channel-accounts / cost-logs / audit-logs / creative-experiments / supplier-size-mappings / ugc-consents / wholesale-directory / sourcing / posts / approval / creative / image-search / rights-review / notification-rules / performance / candidates/winning / sourcing-requests/[id] / candidates/[id] / creative/[id] / sourcing/[id] / brand-guides/[id] / ads-spy/[id] / channel-accounts (delete confirm) ...
+  - **영영 페이지 영영 영영 영영 영영 영영 영영 영영 영영** — DRY 영영 100%
+
+- **sidebar nav Link 영영 영영 ⭐ (R41-T23 영영)**:
+  - `src/components/layout/sidebar.tsx` 영영 영영 nav Link (10+ 영영 메뉴)
+  - 영영 페이지 영영 영영 영영 영영 영영 영영 영영
+  - 영영 영영 사이드바 영영 영영 영영 — 영영 영영 영영 영영 영영
+
+- **R41-T1~T23 영영 (23 라운드 + 영영)**:
+  - **commit 영영**: 23+ + 영영 영영 영영 = ~24 commit
+  - **누적 effective element**: ~319+ (영영 영영 + 영영 SSoT 영영 영영 영영)
+  - **공통 SSoT 영영 5종 확정**:
+    1. Pagination (`src/components/ui/pagination.tsx`) — 영영 page
+    2. Dialog close (`src/components/ui/dialog.tsx`) — 영영 modal X
+    3. DecisionButton (`src/app/(protected)/candidates/[id]/page.tsx`) — 승인/보류/거절
+    4. inputCls (`src/app/(protected)/supplier-size-mappings/page.tsx`) — 9 input
+    5. status-views ErrorView (`src/components/ui/status-views.tsx`) — 영영 페이지
+    6. **sidebar nav Link** (`src/components/layout/sidebar.tsx`) — 10+ 메뉴 ⭐ 영영
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+  - **Toss 영영 정합**: simplicity4_ + convenience-safety 영영 영영 영영 영영 100%
+
+- **권한 영영 영영 영영 영영 영영 (R41-T22)**:
+  - OWNER/ADMIN 영영 영영 페이지 (4 영영) 영영 "대시보드로 돌아가기" Link 영영 영영
+  - 영영 영영 영영 (영영 영영) 영영 영영 영영 영영 영영 영영 X → 자기합리화 0 영영
+
+- **출처 (T18~T23)**:
+  - 6 commit (83c3898 / f1e683a / 83e8ae3 / db36aa7 / c6af504 / 본 round)
+  - 영영 round TS 0 + ESLint 0 + lint-staged 영영
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - 영영 build + Playwright 영영 영영 검증 (319+ element 영영 영영 영영)
+  - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영)
+  - be-insights.md R41 영영 (BE 영영 영영 X 영영 영영 영영 영영 영영 영영 영영)
+  - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영 (영영 라운드)
