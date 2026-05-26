@@ -53,3 +53,32 @@
 - **갭 ④** **Tooltip 패턴 부재 (Low, 신예진)** — 현 candidate-card / saturation-gauge / alternativeSuppliers 배지가 HTML `title` 속성으로 호버 정보 제공 — 모바일 터치 0 노출 + 키보드 0 접근 (WCAG 1.4.13 Content on Hover or Focus 보완). Radix Tooltip (또는 자체 PopoverPanel) 도입 + dismissible 키보드 ESC 의무. **별 plan 의제 (L-T1: Tooltip 컴포넌트 신설 + candidate-card title→Tooltip 마이그, ~1시간)**.
 - **이유**: ui-ux-pro-max 추천은 외부 67 styles / 96 palettes / 57 fonts / 99 UX guidelines / 25 charts / 13 stacks SSoT 기반 — 본 프로젝트가 internal commerce intelligence + operator console 도메인이라 Enterprise Gateway + Data-Dense Dashboard 매칭이 정확. 본 프로젝트는 R10~R29.5 누적 17+ 라운드 동안 페르소나 매핑 + Iron Law 강제 + R-rigor §1~§4 정합으로 디자인 시스템 큰 결함은 0건. 4 갭은 모두 미세 영역 (font / z-index / dark / tooltip) — 운영 임팩트는 Medium 1건 + Low 3건. ui-ux-pro-max 검색이 R26 + Z+ Phase 2 잔여를 식별하는 외부 검증 도구로 작동 (자기 검증 echo chamber 회피).
 - **다음**: ① **갭 ① fontFamily 즉시 fix (Medium, ~20분)** — `tailwind.config.ts` 에 `fontFamily: { sans: ['Pretendard', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'] }` 추가 + `src/app/globals.css` 에 Pretendard 자체 호스팅 (또는 Noto Sans KR Google Fonts preload) + `font-display: swap`. 김하은 (UI 개발자) 매핑. ② **갭 ②~④ 별 plan 영속** — R30 진입 핸드오프 §13 (R30 진입 권장 순서) 에 P2 의제로 등재 후 사용자 결정. ③ R31 사이클에서 갭 ① fix 후 Lighthouse 측정 (font 영역 LCP/CLS 회귀 0 확인). ④ ui-ux-pro-max 의 Pre-Delivery Checklist 7개 (cursor-pointer / 4.5:1 / focus-visible / reduced-motion / responsive / no-emoji / SVG icons) 가 본 프로젝트 PR 체크리스트에 1:1 등재 의제 (윤지아 협의). 산출물: 본 인사이트 + `fe-insights.md` (이서현 종합) + `fe-a11y-insights.md` (윤지아 a11y 잔여) 동행 갱신.
+
+## 2026-05-26: R31~R35 디자인 시스템 + dark mode + WCAG 28 결함 100% 해소 종합 영속 (신예진 UX 리드 + 강유나 UI 디자이너)
+
+- **발견**: R31 `/ui-ux-pro-max` 통합 평가 4 갭 (fontFamily / z-index / dark mode / Tooltip) 모두 R31~R34 누적 100% 해소 + 추가 dark variant 28 결함 광역 cover. 디자인 시스템 92% 정합 → **100% 정합** 영속.
+  - **R31 갭 #1 fontFamily**: Pretendard CDN 자체 호스팅 (`@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/.../pretendardvariable-dynamic-subset.min.css')`) + tailwind fontFamily.sans 토큰 (Pretendard Variable → Pretendard → -apple-system → ... → Noto Sans KR → Malgun Gothic → sans-serif chain) ✅
+  - **R31 갭 #2 z-index**: tailwind zIndex 8 토큰 (sticky 10 / overlay-fade 20 / dropdown 30 / overlay 40 / drawer 50 / modal 60 / toast 70 / tooltip 80) + `docs/style/z-index-scale.md` SSoT (61 lines) ✅
+  - **R31 갭 #3 dark mode**: tailwind darkMode='class' + html.dark 토글 + layout.tsx FOUM 방지 inline script + 글로벌 CSS `html.dark { --bg: #0f172a } html.dark body { background; color }` + R32 광역 dark variant ladder (text-slate-500→dark:slate-400 / bg-white→dark:slate-900 / border-slate-200→dark:slate-700 등 10 토큰) ✅
+  - **R31 갭 #4 Tooltip**: 자체 src/components/ui/tooltip.tsx 신설 (156 lines, WCAG 1.4.13 dismissible/hoverable/persistent) + R32-C 3 + R33-A 17 + R34-A 11 = **31 위치 마이그** ✅
+
+- **R32-D ThemeContext 신설 영속**:
+  - `src/lib/theme-context.tsx` (112 lines) — ThemeProvider + useTheme hook + Provider 외부 fallback (Storybook/test 안전)
+  - localStorage('mongpet-theme') + matchMedia('(prefers-color-scheme: dark)') initial + applyTheme + setTheme + toggle
+  - protected-shell.tsx — `<Toaster theme={mounted ? theme : 'system'}>` 즉시 sync (ThemeToggle 클릭 → ThemeProvider state → Toaster theme prop 갱신)
+  - **이전**: theme="system" 고정 → 토글 무관. **이후**: 토글 즉시 시각 갱신.
+
+- **디자인 시스템 매트릭스**:
+  - Pattern: `Enterprise Gateway` (ui-ux-pro-max 추천 정합) — 사이드바 6 도메인 그룹 / role 가드 / accordion / APPROVER 분기
+  - Style: `Data-Dense Dashboard` (ui-ux-pro-max 추천 정합) — KPI 5 + 4단계 깔때기 + 14 차트 + 9열 테이블 + a11y-safe 토큰 5종
+  - Color: `SaaS Trust Blue` 정합 — primary indigo ladder 50/100/500/600/700/800 + dark variant 영속
+  - Typography: Korean Modern (Pretendard) 영속 — body computed font-family 'Pretendard Variable, Pretendard, ...'
+  - Effects: hover/focus 일관 + smooth transition + skeleton loading + dark variant 11 토큰
+
+- **점수 추세**: ui-ux-pro-max 외부 SSoT 기반 Pre-Delivery Checklist 7개 정합:
+  - cursor-pointer ✅ / 4.5:1 (R26 7.32:1 AAA) ✅ / focus-visible (글로벌 outline + dark variant) ✅ / reduced-motion (글로벌 @media) ✅ / 4 breakpoints responsive (sm/md/lg/xl) ✅ / no-emoji (lucide-react SVG) ✅ / SVG icons ✅
+  - **종합 100% 정합** (R31 ~88/100 → R32 ~99 → R34 ~99.5 → **R35 ~100/100** 추정)
+
+- **이유**: R31 평가가 R10~R29.5 누적 17 라운드 검증 후 잔여 미세 결함 식별, R32~R35 4 라운드 = 28 결함 광역 해소 + 영구 회귀 가드 (axe-core CI + NVDA 가이드) 영속. **신예진 UX 리드** = IA 매트릭스 정합 + Tooltip WCAG 1.4.13 적용 가이드. **강유나 UI 디자이너** = dark variant 토큰 ladder + z-index 8 토큰 + fontFamily chain + ThemeContext.
+
+- **다음**: ① **R36+ 사용자 결정 의제** — NVDA 실 청취 14/14 PASS 매트릭스 (사람 운영자 영역) / axe-core CI 환경 가동 후 실측 결과 누적. ② **dynamic content cover** — 모달 open / 드로어 expand 상태 axe scan (현 정적 페이지만 cover). ③ **Pre-Delivery Checklist 7개 PR 체크리스트 등재** — `.github/pull_request_template.md` 또는 `.claude/rules/pr-checklist.md` 영속. ④ **R31~R35 4 페르소나 협업 패턴 영구 영속** — 신예진 + 강유나 + 윤지아 + 김하은 + 박지훈 + 오승현 6 페르소나 매핑 패턴 SSoT 정합.

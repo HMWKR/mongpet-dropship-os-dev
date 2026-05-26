@@ -65,6 +65,19 @@ const TARGETS: PageTarget[] = [
   { path: '/performance', authenticated: true, readyHeading: '성과' },
   { path: '/notification-rules', authenticated: true, readyHeading: '알림 규칙' },
   { path: '/ugc-consents', authenticated: true, readyHeading: 'UGC 동의' },
+  // R35-A (박지훈 + 윤지아, 2026-05-26) — 관리 그룹 + 콘텐츠/워크플로우 잔여 cover.
+  //   APPROVER 가시 (OWNER/ADMIN 만) — owner storageState 영속이라 정상 진입.
+  //   관리 그룹 4 + creative-experiments (콘텐츠) + connector (워크플로우) = 6 페이지 추가.
+  //   18 → 24 페이지 cover (사이드바 가시 28 페이지 중 86%).
+  // 콘텐츠 잔여
+  { path: '/creative-experiments', authenticated: true, readyHeading: 'A/B 실험' },
+  // 워크플로우 잔여
+  { path: '/connector', authenticated: true, readyHeading: 'MongPet Connector' },
+  // 관리 그룹 4 (APPROVER 가시)
+  { path: '/channel-accounts', authenticated: true, readyHeading: '채널 계정' },
+  { path: '/cost-logs', authenticated: true, readyHeading: '비용 로그' },
+  { path: '/audit-logs', authenticated: true, readyHeading: '감사 로그' },
+  { path: '/rights-review', authenticated: true, readyHeading: '권리 검수 큐' },
 ];
 
 type AxeImpact = 'minor' | 'moderate' | 'serious' | 'critical';

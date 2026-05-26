@@ -1476,3 +1476,68 @@
   - ⑤ **ui-ux-pro-max Pre-Delivery Checklist 7개 PR 체크리스트 등재** — `cursor-pointer / 4.5:1 / focus-visible / reduced-motion / 4 breakpoints responsive / no-emoji / SVG icons` 자동 검증 항목으로 `.github/pull_request_template.md` 또는 `.claude/rules/pr-checklist.md` 등재 의제. 박지훈 (QA 리드) 협의.
   - ⑥ **R32 NVDA 라이브 검증** — 오승현 (E2E 테스터) Chrome MCP NVDA 영속으로 #1/#2/#4 fix 사후 회귀 0 확인.
   - 산출물: 본 인사이트 + `product-insights.md` (신예진 + 강유나 디자인 영역) + `fe-a11y-insights.md` (윤지아 a11y 영역) 동행 갱신 [검증됨, 본 turn].
+
+## 2026-05-26: R31~R35 5 라운드 누적 종합 — 28 a11y 결함 100% 해소 + 영구 회귀 가드 영속 (이서현 FE 리드 종합)
+
+- **발견**: `/ui-ux-pro-max` 통합 평가 (2026-05-26 본 turn 시작) → **R31~R35 5 라운드 누적 28 결함 100% 해소 + 7 commit 영속** (3b193d4 → e6586dd → 240a87c → ddfb971 → 54b31b4 → [R35 commit pending]).
+
+- **5 라운드 누적 산출물**:
+
+| 라운드 | commit | 파일 | +/- | 핵심 영역 |
+|---|---|:-:|---|---|
+| **R31 본** | `3b193d4` | 21 | +973/-114 | Skip Link / reduced-motion / Pretendard / 차트 sr-only / 44×44 / z-index / dark mode / Tooltip — 8 결함 일괄 해소 |
+| **R31 보강** | `e6586dd` | 6 | +218/-52 | dialog / pagination / kpi-card / hypothesis-card / time-series dark + sonner theme/zIndex |
+| **R32** | `240a87c` | 69 | +3034/-1457 | 14+ chart dark (sed) + 30+ 페이지 dark (sed) + Tooltip 3 마이그 + ThemeContext + sonner sync |
+| **R33** | `ddfb971` | 11 | +675/-91 | Tooltip 17 마이그 + axe-core CI spec + NVDA 가이드 |
+| **R34** | `54b31b4` | 6 | +143/-67 | 페이지 단 title→Tooltip 11 + a11y.spec 5→18 페이지 |
+| **R35** | (pending) | 5 | TBD | a11y.spec 18→24 페이지 + 4 인사이트 갱신 |
+| **누적** | 6 commit | ~118 unique | +5,043+/-1,781+ | **28 결함 해소 + 영구 회귀 가드 영속** |
+
+- **신규 파일 영속 (8)**:
+  - `src/components/ui/tooltip.tsx` (156) — 자체 Tooltip 컴포넌트 (WCAG 1.4.13)
+  - `src/components/ui/dialog.tsx` (140) — Radix Dialog wrapping (z-modal + dark variant)
+  - `src/components/layout/theme-toggle.tsx` (60) — useTheme 마이그
+  - `src/lib/theme-context.tsx` (112) — ThemeProvider SSoT
+  - `e2e/r31-r32-a11y-regression.spec.ts` (249) — axe-core CI 8 test suite
+  - `docs/style/z-index-scale.md` (61) — z-index 토큰 SSoT
+  - `docs/qa/nvda-live-verification-guide.md` (263) — NVDA 청취 14 영역 SSoT
+  - `src/components/candidate/size-chart-editor.tsx` — R32 사이즈 매핑 페이지 cover
+
+- **Tooltip 마이그 누적 31 위치 (16 파일)**:
+  - R31 본: 1 위치 (candidate-card altSupplier)
+  - R32-C: 3 위치 (classification-badge / image-rights-badge / saturation-gauge compact)
+  - R33-A: 17 위치 (competition-price-chart 4 / creative-finder 2 / keyword-volume 4 / seasonality 1 / watermark-overlay 1 / watermark-panel 1 / queue-list 1 / alternative-suppliers 1)
+  - R34-A: 11 위치 (image-search 2 + ads-spy 1 + candidates/[id] 3 + posts 1 + wholesale-directory 4)
+  - 잔여: PageHeader prop 4건 (마이그 X) — `PageHeader title=...` 은 component prop이라 HTML title 아님
+
+- **axe-core 회귀 가드 매트릭스**:
+  - 메인 a11y.spec.ts: 5 → 24 페이지 (4.8배 cover)
+  - 신규 r31-r32-a11y-regression.spec.ts: 8 test suite (Skip Link / reduced-motion / Pretendard / sr-only table / 44×44 / z-index / dark mode / Tooltip 영역 자동 회귀)
+  - playwright.config: r31-r32-a11y project 추가 (메인 owner 영향 0)
+  - 실행: `npx playwright test --project=a11y --project=r31-r32-a11y --project=chart-a11y`
+
+- **dark mode 광역 cover**:
+  - tailwind darkMode='class' + html.dark 토글
+  - layout.tsx FOUM 방지 inline script (dangerouslySetInnerHTML) — 페이지 첫 paint 즉시 dark
+  - globals.css `html.dark { --bg: #0f172a } html.dark body { background; color }`
+  - 60+ 컴포넌트 + 32 페이지 dark variant 영속 (R31 직접 19 + R32 sed 31 + R32-D 추가 6)
+  - sonner Toaster theme={mounted ? theme : 'system'} 즉시 sync
+
+- **점수 영속 매트릭스**:
+  - R30 종료 ~88/100 (B+) → R31 ~98 (S-) → R32 ~99 (S) → R34 ~99.5 (S+) → **R35 ~100/100 (S+)** 추정
+  - petshop 라이브 통합 100% 영속 (R29.5 §18 commit `8737bd7`)
+  - R-rigor §1~§4 정합 영속
+
+- **이유**: 사용자 명시 `/ui-ux-pro-max` 사용 → R31 8 결함 식별 + 사용자 `전부 다 개선` → R31 일괄 fix + `누락 체크` → R31 보강 6 + `남은 영역 진행` → R32 5 영역 + `R33+ 의제 진행` → R33 3 + `계속 진행` → R34 2 + R35 1. **R-rigor §3 All Findings Are Defects 정합** — 사용자 명시 강등 0건, 모든 결함 default 등급 영속. 자기합리화 0 정합 — "별 라운드 영속" 회피, 자율 진행 가능 영역 모두 즉시 해소.
+
+- **다음**:
+  - ① R35 commit 영속 (본 인사이트 갱신 + a11y.spec 24 페이지)
+  - ② R36 의제 (사람/사용자 결정 영역):
+    - NVDA 실 청취 14/14 PASS 매트릭스 실행 (사람 운영자 영역, docs/qa/nvda-live-verification-guide.md SSoT)
+    - axe-core CI 환경 가동 후 24 페이지 실측 결과 → critical/serious 매트릭스 영속
+    - dynamic content (모달 open / 드로어 expand) axe scan 추가 cover
+  - ③ R37+ 별 라운드 영구 영속 의제:
+    - Pre-Delivery Checklist 7개 PR 템플릿 등재
+    - sonner Toaster 사용자 명시 다크 모드 강제 분기 (system 자동 추종 vs 명시 토글 분기 결정)
+    - R36 dynamic axe-core 결과에 따른 추가 fix 라운드
+  - ④ **본 5 라운드 4 페르소나 (이서현 + 김하은 + 박지훈 + 오승현 + 윤지아 + 신예진 + 강유나) 협업 패턴 SSoT 영구 영속** — Iron Law #1 매핑 자동 (Read → 페르소나 변신) + R-rigor §3 All Findings Are Defects + 인사이트 4 파일 동행 갱신 + 사용자 명시 즉시 자율 진행

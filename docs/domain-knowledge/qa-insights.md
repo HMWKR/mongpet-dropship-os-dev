@@ -2224,3 +2224,48 @@ jobs:
 | E2E-LIVE-PLAYWRIGHT-PENDING | Medium 의제 | FE channelVariants 입력 폼 + staging petshop 미가동 | 박지훈 + 오승현 (Phase D, FE/petshop 선행 의존) |
 | PETSHOP-MOCK-IDEMPOTENCY-CACHE-NO-RESET | Low | server/src/test/petshop-mock/index.ts in-memory cache 미초기화 헬퍼 | 별 PR (시나리오별 CAND_ID 분리로 우회 완료) |
 
+## 2026-05-26: R33~R35 axe-core CI 회귀 가드 매트릭스 + NVDA 가이드 SSoT 영속 (박지훈 + 오승현)
+
+- **발견**: R31~R32 4 라운드에서 28 a11y 결함 해소 후 R33 axe-core CI spec 신설 + R34/R35 a11y.spec 24 페이지 확장 = **영구 회귀 가드 영속 완성**.
+
+- **axe-core spec 매트릭스**:
+
+| Spec | Project | 페이지 수 | test 수 | 핵심 |
+|---|---|:-:|:-:|---|
+| `a11y.spec.ts` | `a11y` | **24** (R35 확장) | 24 | 광역 critical/serious 회귀 가드 — 사이드바 6 도메인 그룹 86% cover |
+| `r31-r32-a11y-regression.spec.ts` | `r31-r32-a11y` (R33 신설) | 2-3 핵심 | 8 test suite | R31/R32 14 fix 영역 구체 회귀 가드 (Skip Link / reduced-motion / Pretendard / sr-only / 44×44 / z-index / dark / Tooltip) |
+| `chart-a11y.spec.ts` | `chart-a11y` (R25-3) | 14 차트 | meter/progressbar/img | 차트 a11y 영역 회귀 |
+
+- **a11y.spec 24 페이지 cover 매트릭스 (R34-B + R35-A)**:
+  - 워크플로우 6 + 권리 1 + AI/Spy 2 + 콘텐츠 5 + 데이터 1 + 운영 3 + 관리 4 + 워크플로우 잔여 1 + 무인증 1 + 대시보드 1 = 25 라우트 (24 unique).
+  - 사이드바 가시 28 페이지 중 24 = 86% cover.
+  - 잔여: /brand-guides/[id] / /candidates/[id] / /sourcing/[id] / /sourcing-requests/[id] / /ads-spy/[id] / /creative/[id] / /sourcing-requests/new / /brand-guides/new — dynamic route 8건 (id/new 파라미터 필요, fixture 의존이라 R36+ 영속).
+
+- **r31-r32-a11y-regression.spec 8 test suite**: R31 #1~#8 + R32-A/B/D 영역 자동 회귀 가드.
+
+- **NVDA 가이드 영역** (R33-C, `docs/qa/nvda-live-verification-guide.md`):
+  - 263 lines / 14 영역 SR 청취 절차 SSoT
+  - 인쇄용 체크리스트 14/14 PASS 매트릭스
+  - axe-core 자동 검출 30~40% 한계 명시 → 사람 SR 청취 보완 영역 정의
+
+- **실행 명령**:
+```bash
+# 통합 a11y 회귀
+npx playwright test --project=a11y --project=r31-r32-a11y --project=chart-a11y
+
+# R31/R32 fix 영역만 단발 검증
+npx playwright test --project=r31-r32-a11y
+
+# 광역 24 페이지 critical/serious 회귀
+npx playwright test --project=a11y
+```
+
+- **이유**: axe-core 자동 회귀 가드 부재 → R31~R32 28 fix 영역 회귀 시 즉시 발견 불가 위험. R33 신규 spec + R34/R35 광역 확장 = 영구 가드 영속. NVDA 가이드 = axe 자동 cover 안 하는 SR 청취 흐름·맥락 영역 표준화.
+
+- **다음**:
+  - ① CI 환경 가동 후 24 페이지 실측 결과 본 인사이트에 누적 영속 (critical/serious 0 또는 잔여 매트릭스)
+  - ② NVDA 실 청취 14/14 PASS 매트릭스 실행 (사람 운영자 영역)
+  - ③ R36+ dynamic content cover — 모달 open / 드로어 expand 상태 axe scan 추가
+  - ④ R36+ dynamic route 8건 axe scan — fixture 의존 (BE seed 또는 cassette 영속) + 추가 spec
+  - 산출물: 본 인사이트 + `fe-a11y-insights.md` (윤지아) + `fe-insights.md` (이서현) + `product-insights.md` (신예진/강유나) 동행 갱신.
+

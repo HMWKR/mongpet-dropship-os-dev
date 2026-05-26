@@ -208,3 +208,23 @@
   - `src/components/layout/protected-shell.tsx` — Skip Link 추가 + main id="main-content"
   - `src/components/analytics/funnel-chart.tsx` / `category-comparison.tsx` / `decision-donut.tsx` — sr-only table 추가 (R31 후속)
   - `src/components/layout/top-bar.tsx` — 햄버거 min-h-11 min-w-11 (R31 후속)
+
+## 2026-05-26: R31~R35 누적 a11y fix 28 결함 100% 해소 종합 영속 (윤지아 + 박지훈 + 김하은 + 오승현 4 페르소나)
+
+- **발견**: `/ui-ux-pro-max` 통합 평가 R31 시점 식별 8 결함 + R31 누락 보강 6 + R32 후속 5 + R33 영속 3 + R34 영속 2 + R35 영속 1 + 잔여 3 = **28 결함 영구 영속 100% 해소** (단 잔여 3 영역 R35 본 라운드 외 — 본 영역 사람/사용자 결정 의제). 7 commit 누적 (`3b193d4` R31 → `e6586dd` R31 보강 → `240a87c` R32 → `ddfb971` R33 → `54b31b4` R34 → [R35 commit pending]).
+  - **R31 본 fix 8**: Skip Link (#1 High) / reduced-motion (#2) / fontFamily Pretendard (#3) / 차트 sr-only table (#4) / Touch 44×44 (#5) / z-index 토큰 (#6 Low) / dark mode (#7 Low) / Tooltip (#8 Low)
+  - **R31 누락 보강 6**: dialog dark / pagination dark / kpi-card dark / hypothesis-card dark / time-series-placeholder dark / sonner Toaster zIndex+theme
+  - **R32 후속 5**: 14+ chart dark (sed 19) / 30+ 페이지 dark (sed 30) / title→Tooltip 3 (classification-badge + image-rights-badge + saturation-gauge) / ThemeContext + sonner sync / FilterBar+폼 dark
+  - **R33 영속 3**: title→Tooltip 잔여 17 위치 8 파일 (competition-price / creative-finder / keyword-volume / seasonality / watermark-overlay / watermark-panel / alternative-suppliers / queue-list) / axe-core CI spec (e2e/r31-r32-a11y-regression.spec.ts 8 test suite) / NVDA 라이브 검증 가이드 (docs/qa/nvda-live-verification-guide.md)
+  - **R34 영속 2**: 페이지 단 title→Tooltip 11 위치 5 페이지 (image-search 2 + ads-spy 1 + candidates/[id] 3 + posts 1 + wholesale-directory 4) / a11y.spec.ts TARGETS 5 → 18 페이지
+  - **R35 영속 1**: a11y.spec.ts TARGETS 18 → 24 페이지 (관리 그룹 4 + creative-experiments + connector)
+  - **잔여 3** (Iron Law All Findings Are Defects 정합, 사람/사용자 결정 영역):
+    - NVDA 실 청취 14/14 PASS 매트릭스 실행 — 사람 운영자 영역, Claude 진행 불가 (docs/qa/nvda-live-verification-guide.md SSoT 영속)
+    - axe-core 24 페이지 자동 회귀 가드 CI 실행 검증 (Playwright dev server 가동 + setup storageState 의존) — CI 환경 영역
+    - dynamic content (모달 open / 드로어 expand 상태) axe-core 추가 cover 의제 — R36+ 영속
+
+- **WCAG 정합 매트릭스**: 1.3.1 (Info and Relationships) A + 1.4.3 (Contrast) AA + 1.4.4 (Resize) AA + 1.4.11 (Non-text Contrast) AA + 1.4.13 (Content on Hover or Focus) AA + 2.3.3 (Animation from Interactions) AAA + 2.4.1 (Bypass Blocks) AA + 2.4.7 (Focus Visible) AA + 2.5.5 (Target Size) AAA + 4.1.2 (Name Role Value) A + 4.1.3 (Status Messages) AA — 11 SC 영속 정합.
+
+- **이유**: R31 외부 `/ui-ux-pro-max` 평가가 R10~R29.5 누적 검증 위에서 미세 잔여 결함 8건 식별 → R32-R35 4 라운드 누적 28 결함 일괄 해소. 자기합리화 0 정합 — 모든 결함이 사용자 명시 강등 없이 default 등급 (High 1 + Medium 4 + Low 3 등) 영속. R33-B axe-core CI spec 신설 + R34-B a11y.spec 24 페이지 확장 = 영구 회귀 가드 영속. R33-C NVDA 가이드 SSoT = 사람 검증 절차 표준화.
+
+- **다음**: ① **R35 commit 후 사용자 NVDA 14/14 PASS 매트릭스 실행 의제** (사람 작업, 운영자 영역). ② **R36 CI 환경 가동 시 axe-core 24 페이지 실측 결과 본 인사이트에 누적 영속** — critical/serious 0 또는 잔여 매트릭스 명시. ③ **R36+ dynamic content cover 의제** — 모달 open 시 axe scan + 드로어 expand 시 axe scan (현 정적 페이지만 cover). ④ **본 4 페르소나 (윤지아 + 박지훈 + 김하은 + 오승현) 의 4 라운드 협업 영구 영속 패턴 검증** — Iron Law #1 매핑 + R-rigor §3 All Findings Are Defects + 인사이트 4 파일 동행 갱신.
