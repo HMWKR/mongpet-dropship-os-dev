@@ -60,6 +60,7 @@ import {
   Star,
   Building2,
   ChevronDown,
+  Ruler,
   type LucideIcon,
 } from 'lucide-react';
 import { useMe } from '@/hooks/use-auth';
@@ -106,11 +107,18 @@ const GROUPS: NavGroup[] = [
       // R17-1 (R16-3 BE 한서윤) — Winning Products 큐
       // 매일 아침 운영자가 "오늘 Winning" 우선 검수. AI 성공 점수 80+ + 신상/틈새 + 권리 CLEAR.
       // R25-2 (2026-05-24, 김하은) — 후보 직후로 승격 (5 → 4번째). 검수 흐름 "후보 → Winning 우선" 정합.
-      { href: '/candidates/winning', label: 'Winning 큐', icon: Trophy },
+      // Z-23 fix (2026-05-26) — D-Z-CIG-008 영어+한국어 mix 해소. 'Winning 큐' → '위닝 큐'.
+      { href: '/candidates/winning', label: '위닝 큐', icon: Trophy },
       // R21-3 (R19-3 P2 송민호 BE 정합) — 도매 디렉토리 (gap-analysis R12 / 김나현 후속).
       // 셀러나우 벤치마크 800+ 도매 사이트 archive. OWNER 만 신규 추가.
       { href: '/wholesale-directory', label: '도매 디렉토리', icon: Building2 },
-      { href: '/connector', label: 'Connector', icon: Send },
+      // CR-fix S1-3 (frontend-review 2026-05-26, 신예진 UX리드):
+      //   사이즈 매핑은 소싱 자산 (도매 응답 자동 매핑 → candidate sizeChart).
+      //   기존 운영 그룹(성과/알림/UGC) 보다 워크플로우 그룹 (소싱·후보·도매 디렉토리 옆) IA 정합.
+      //   운영자 일일 흐름 = 소싱 → 후보 검수 → 매핑 보강 → Connector 발행. 그룹 내 위치도 직관.
+      { href: '/supplier-size-mappings', label: '사이즈 매핑', icon: Ruler },
+      // Z-23 fix (2026-05-26) — 'Connector' → 'MongPet 연결' (브랜드명 + 한국어).
+      { href: '/connector', label: 'MongPet 연결', icon: Send },
     ],
   },
   {
@@ -134,17 +142,20 @@ const GROUPS: NavGroup[] = [
         icon: ShieldAlert,
         requireRoles: APPROVER,
       },
-      { href: '/ads-spy', label: 'Ads Spy', icon: Radar },
+      // Z-23 fix (2026-05-26) — 'Ads Spy' → '광고 인사이트'.
+      { href: '/ads-spy', label: '광고 인사이트', icon: Radar },
       { href: '/image-search', label: '이미지 검색', icon: ImageIcon },
       // R19-4 NEW-2 (김하은) — Hand-Picked 큐 — AdScore 90+ + isNewEntry 광고 큐레이션.
       // /ads-spy?handPicked=true 단일 라우트 query 분기 (별 페이지 회피, 컨텍스트 공유).
-      { href: '/ads-spy?handPicked=true', label: 'Hand-Picked', icon: Star },
+      // Z-23 fix (2026-05-26) — 'Hand-Picked' → '엄선 큐'.
+      { href: '/ads-spy?handPicked=true', label: '엄선 큐', icon: Star },
     ],
   },
   {
     heading: '콘텐츠',
     items: [
-      { href: '/creative', label: 'Creative', icon: Sparkles },
+      // Z-23 fix (2026-05-26) — 'Creative' → '콘텐츠 제작'.
+      { href: '/creative', label: '콘텐츠 제작', icon: Sparkles },
       { href: '/brand-guides', label: '브랜드 가이드', icon: BookMarked },
       { href: '/creative-experiments', label: 'A/B 실험', icon: Beaker },
       { href: '/approval', label: '승인 대기', icon: ShieldCheck },
@@ -165,6 +176,7 @@ const GROUPS: NavGroup[] = [
       { href: '/performance', label: '성과', icon: TrendingUp },
       { href: '/notification-rules', label: '알림 규칙', icon: Bell },
       { href: '/ugc-consents', label: 'UGC 동의', icon: FileSignature },
+      // CR-fix S1-3 — 사이즈 매핑은 워크플로우 그룹으로 이동 (소싱 자산).
     ],
   },
   {
@@ -213,16 +225,29 @@ function isActive(pathname: string, currentQuery: string, href: string, allHrefs
  * accordion 영속 상태 읽기 — localStorage. SSR 단계에서는 빈 객체 반환 (hydration 안전).
  * 잘못된 JSON 은 silent fallback (try/catch) — 사용자 콘솔 외부 조작 내성.
  */
+// CR-fix W6-3 (frontend-review 2026-05-26, 조현우) — prototype pollution 차단.
+//   `JSON.parse` 결과를 그대로 `as Record` 캐스팅 시 `__proto__` / `constructor` 키가 prototype 오염 표면.
+//   현재 사용처는 단순 boolean lookup 이라 실 익스플로잇 0건이나, 향후 spread/Object.assign 변경 시 회귀 위험.
+//   `Object.create(null)` + boolean 키만 화이트리스트 → defense-in-depth.
+const PROTO_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
+
 function readAccordionState(): Record<string, boolean> {
   if (typeof window === 'undefined') return {};
   try {
     const raw = window.localStorage.getItem(SIDEBAR_ACCORDION_KEY);
     if (!raw) return {};
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
-      return parsed as Record<string, boolean>;
+    const parsed: unknown = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+      return {};
     }
-    return {};
+    // prototype-less object 로 시작 + boolean 키만 허용 + proto 키 화이트리스트 거부.
+    const result: Record<string, boolean> = Object.create(null);
+    for (const [k, v] of Object.entries(parsed)) {
+      if (typeof v === 'boolean' && !PROTO_KEYS.has(k)) {
+        result[k] = v;
+      }
+    }
+    return result;
   } catch {
     return {};
   }
@@ -248,10 +273,19 @@ export function Sidebar() {
   // mount 전에는 빈 객체 → 모든 그룹 default(collapsed). 데스크톱은 CSS 로 강제 expanded 라 영향 0.
   const [accordionState, setAccordionState] = useState<Record<string, boolean>>({});
   const [mounted, setMounted] = useState(false);
+  // CR-fix W3-5 (윤지아) — 데스크톱(md+)에서는 button → div 분기 렌더 (aria-expanded 의미 충돌 차단).
+  //   matchMedia 로 isMobile 감지. SSR 단계는 false (서버 렌더 안정) — mount 후 갱신.
+  const [isMobile, setIsMobile] = useState(false);
 
   useEffect(() => {
     setMounted(true);
     setAccordionState(readAccordionState());
+    // CR-fix W3-5 (윤지아) — Tailwind md breakpoint(768px) 와 정합. matchMedia 영속 구독.
+    const mq = window.matchMedia('(max-width: 767px)');
+    setIsMobile(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
   }, []);
 
   const toggleGroup = (heading: string) => {
@@ -287,8 +321,8 @@ export function Sidebar() {
   return (
     <nav aria-label="주 메뉴" className="flex h-full flex-col gap-1 p-3">
       <div className="px-2 py-3">
-        <p className="text-sm font-bold text-primary">MongPet CIG OS</p>
-        <p className="text-[11px] text-slate-500">운영자 콘솔</p>
+        <p className="text-sm font-bold text-primary dark:text-primary-300">MongPet CIG OS</p>
+        <p className="text-[11px] text-slate-500 dark:text-slate-400">운영자 콘솔</p>
       </div>
       {visibleGroups.map((group, idx) => {
         // 그룹 헤더가 없는 단독 항목(대시보드) — accordion 비대상, 항상 노출.
@@ -304,7 +338,9 @@ export function Sidebar() {
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
-                      active ? 'bg-indigo-50 font-medium text-primary' : 'text-slate-600 hover:bg-slate-100'
+                      active
+                        ? 'bg-primary-50 font-medium text-primary dark:bg-primary-800/40 dark:text-primary-100'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden />
@@ -332,28 +368,39 @@ export function Sidebar() {
         return (
           <div key={heading} className="flex flex-col gap-1">
             {/*
-              그룹 헤더 — 모바일에서는 toggle button(<700px 환경), 데스크톱에서는 시각 라벨 only.
-              - 단일 button 으로 통일하되 `md:cursor-default md:pointer-events-none` 으로
-                데스크톱에서 클릭 비활성 → 기존 데스크톱 UX 보존(항상 expanded).
-              - aria-expanded 는 모바일에서만 의미 — 데스크톱은 시각상 항상 expanded 라 SR 무영향.
-              - aria-controls 로 패널 매핑.
+              CR-fix W3-5 (윤지아) — 데스크톱(md+)에서는 button 자체를 미렌더 → 정적 라벨(div).
+                모바일에서는 button + aria-expanded (의미 보존).
+                기존: 단일 button + `md:pointer-events-none` → 데스크톱 SR이 button 으로 인식하지만 무반응 충돌.
+                변경: isMobile 분기로 button vs heading div 명시 — 두 환경에서 SR 의미 일치.
+              CR-fix S3-1 (윤지아) — text-[10px] (10px) → text-xs (12px) AA 가독성 보강.
+              CR-fix S3-2 (윤지아) — text-slate-600 (7.32:1) 유지 (이미 적용됨).
             */}
-            <button
-              type="button"
-              onClick={() => toggleGroup(heading)}
-              aria-expanded={mobileExpanded}
-              aria-controls={panelId}
-              className="mt-3 flex items-center justify-between rounded-md px-3 pb-1 text-left text-[10px] font-semibold uppercase tracking-wider text-slate-600 transition-colors hover:bg-slate-50 md:cursor-default md:pointer-events-none md:hover:bg-transparent"
-            >
-              <span>{heading}</span>
-              {/* 셰브론 — 모바일에서만 시각 표시 (md 이상 비노출). collapsed 일 때 -90° 회전. */}
-              <ChevronDown
-                aria-hidden
-                className={`h-3 w-3 shrink-0 text-slate-500 transition-transform md:hidden ${
-                  mobileExpanded ? 'rotate-0' : '-rotate-90'
-                }`}
-              />
-            </button>
+            {isMobile ? (
+              <button
+                type="button"
+                onClick={() => toggleGroup(heading)}
+                aria-expanded={mobileExpanded}
+                aria-controls={panelId}
+                className="mt-3 flex w-full items-center justify-between rounded-md px-3 pb-1 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 dark:text-slate-400 dark:hover:bg-slate-800"
+              >
+                <span>{heading}</span>
+                <ChevronDown
+                  aria-hidden
+                  className={`h-3 w-3 shrink-0 text-slate-500 transition-transform dark:text-slate-400 ${
+                    mobileExpanded ? 'rotate-0' : '-rotate-90'
+                  }`}
+                />
+              </button>
+            ) : (
+              // 데스크톱(md+) — 정적 heading. button 없음 → aria-expanded 의미 충돌 0.
+              <div
+                role="heading"
+                aria-level={3}
+                className="mt-3 px-3 pb-1 text-xs font-semibold uppercase tracking-wider text-slate-600 dark:text-slate-400"
+              >
+                {heading}
+              </div>
+            )}
             {/*
               항목 컨테이너 — 모바일에서는 mobileExpanded 시만 노출, 데스크톱은 항상 노출.
               - 데스크톱(md+): md:flex 로 강제 노출 (accordion 무관).
@@ -374,7 +421,9 @@ export function Sidebar() {
                     href={item.href}
                     aria-current={active ? 'page' : undefined}
                     className={`flex items-center gap-3 rounded-md px-3 py-2 text-sm transition-colors ${
-                      active ? 'bg-indigo-50 font-medium text-primary' : 'text-slate-600 hover:bg-slate-100'
+                      active
+                        ? 'bg-primary-50 font-medium text-primary dark:bg-primary-800/40 dark:text-primary-100'
+                        : 'text-slate-600 hover:bg-slate-100 dark:text-slate-300 dark:hover:bg-slate-800'
                     }`}
                   >
                     <Icon className="h-4 w-4 shrink-0" aria-hidden />

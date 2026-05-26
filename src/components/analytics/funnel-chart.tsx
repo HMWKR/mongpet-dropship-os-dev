@@ -91,8 +91,8 @@ export function FunnelChart({ stages }: Props) {
               className="flex flex-col gap-1.5"
             >
               <div className="flex items-baseline justify-between gap-2">
-                <span className="text-sm font-medium text-slate-700">{stage.name}</span>
-                <span className="tabular-nums text-sm font-semibold text-slate-800">
+                <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{stage.name}</span>
+                <span className="tabular-nums text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {stage.count.toLocaleString('ko-KR')}건
                 </span>
               </div>
@@ -103,17 +103,17 @@ export function FunnelChart({ stages }: Props) {
                 aria-valuenow={Math.round(pct)}
                 aria-valuetext={ariaText}
                 aria-label={`${stage.name} 깔때기 막대`}
-                className="h-3 w-full overflow-hidden rounded-full bg-slate-100"
+                className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
               >
                 <div className={`h-full ${barColor} ${widthClass}`} />
               </div>
-              <p className="text-[11px] text-slate-500">
+              <p className="text-[11px] text-slate-500 dark:text-slate-400">
                 {isFirst ? (
-                  <span className="text-slate-600">기준 단계</span>
+                  <span className="text-slate-600 dark:text-slate-300">기준 단계</span>
                 ) : (
                   <>
                     직전 단계 대비{' '}
-                    <span className="font-medium text-slate-700 tabular-nums">
+                    <span className="font-medium text-slate-700 tabular-nums dark:text-slate-200">
                       {formatRate(stage.rate)}
                     </span>
                   </>
@@ -123,6 +123,36 @@ export function FunnelChart({ stages }: Props) {
           );
         })}
       </ul>
+      {/*
+        R31 #4 sr-only data table (윤지아 + 김하은, 2026-05-26):
+          WCAG 1.3.1 Info and Relationships A — role=meter 단계별 청취 외 전체 표 비교.
+          ranking-history-chart.tsx L294~L310 패턴 1:1 정합.
+          시각 미노출 (`sr-only`), SR 전용. 4 컬럼 — 단계명 / 후보 수 / 기준 대비 % / 직전 단계 대비.
+      */}
+      <table className="sr-only">
+        <caption>후보 단계별 깔때기 데이터 표 — {summary}</caption>
+        <thead>
+          <tr>
+            <th scope="col">단계</th>
+            <th scope="col">후보 수</th>
+            <th scope="col">기준 단계 대비</th>
+            <th scope="col">직전 단계 대비</th>
+          </tr>
+        </thead>
+        <tbody>
+          {stages.map((stage, idx) => {
+            const basePct = base > 0 ? (stage.count / base) * 100 : 0;
+            return (
+              <tr key={stage.name}>
+                <th scope="row">{stage.name}</th>
+                <td>{stage.count.toLocaleString('ko-KR')}건</td>
+                <td>{basePct.toFixed(1)}%</td>
+                <td>{idx === 0 ? '기준 단계' : formatRate(stage.rate)}</td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
     </div>
   );
 }

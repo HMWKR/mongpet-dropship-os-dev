@@ -76,6 +76,14 @@ export function CategoryComparison({ categories }: Props) {
   // 최대 후보 수 기준 정규화 (0 시 모든 막대 0% 폭).
   const maxCount = categories.reduce((m, c) => Math.max(m, c.candidateCount), 0);
 
+  // sr-only table summary — 전체 카테고리 비교 풀텍스트.
+  const tableSummary = categories
+    .map(
+      (row) =>
+        `${CATEGORY_LABEL[row.code] ?? row.code} ${row.candidateCount.toLocaleString('ko-KR')}건 (승인율 ${formatRate(row.approveRate)})`,
+    )
+    .join(', ');
+
   return (
     <div
       role="img"
@@ -96,10 +104,10 @@ export function CategoryComparison({ categories }: Props) {
               <div className="flex items-baseline justify-between gap-2">
                 <div className="flex items-center gap-2">
                   <span className={`inline-block h-2 w-2 rounded-full ${color}`} aria-hidden />
-                  <span className="text-sm font-medium text-slate-700">{label}</span>
-                  <span className="text-[11px] text-slate-600">({row.code})</span>
+                  <span className="text-sm font-medium text-slate-700 dark:text-slate-200">{label}</span>
+                  <span className="text-[11px] text-slate-600 dark:text-slate-400">({row.code})</span>
                 </div>
-                <span className="tabular-nums text-sm font-semibold text-slate-800">
+                <span className="tabular-nums text-sm font-semibold text-slate-800 dark:text-slate-100">
                   {row.candidateCount.toLocaleString('ko-KR')}건
                 </span>
               </div>
@@ -111,27 +119,27 @@ export function CategoryComparison({ categories }: Props) {
                 aria-valuenow={Math.round(pct)}
                 aria-valuetext={ariaText}
                 aria-label={`${label} 후보 수 막대`}
-                className="h-3 w-full overflow-hidden rounded-full bg-slate-100"
+                className="h-3 w-full overflow-hidden rounded-full bg-slate-100 dark:bg-slate-800"
               >
                 <div className={`h-full ${color} ${widthClass}`} />
               </div>
               {/* 보조 메트릭 — 승인율 / 평균 점수 / 평균 마진율 */}
-              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500">
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
                 <span>
                   승인율{' '}
-                  <span className="font-medium text-slate-700 tabular-nums">
+                  <span className="font-medium text-slate-700 tabular-nums dark:text-slate-200">
                     {formatRate(row.approveRate)}
                   </span>
                 </span>
                 <span>
                   평균 점수{' '}
-                  <span className="font-medium text-slate-700 tabular-nums">
+                  <span className="font-medium text-slate-700 tabular-nums dark:text-slate-200">
                     {row.avgScore !== null ? row.avgScore.toFixed(1) : 'N/A'}
                   </span>
                 </span>
                 <span>
                   평균 마진율{' '}
-                  <span className="font-medium text-slate-700 tabular-nums">
+                  <span className="font-medium text-slate-700 tabular-nums dark:text-slate-200">
                     {formatRate(row.avgMarginRate)}
                   </span>
                 </span>
@@ -140,6 +148,38 @@ export function CategoryComparison({ categories }: Props) {
           );
         })}
       </ul>
+      {/*
+        R31 #4 sr-only data table (윤지아 + 김하은, 2026-05-26):
+          WCAG 1.3.1 Info and Relationships A — meter 카테고리별 청취 외 전체 표 비교.
+          6 컬럼 — 카테고리 / 코드 / 후보 수 / 승인 수 / 승인율 / 평균 점수 / 평균 마진율 (7 컬럼).
+      */}
+      <table className="sr-only">
+        <caption>카테고리별 후보 비교 데이터 표 — {tableSummary}</caption>
+        <thead>
+          <tr>
+            <th scope="col">카테고리</th>
+            <th scope="col">코드</th>
+            <th scope="col">후보 수</th>
+            <th scope="col">승인 수</th>
+            <th scope="col">승인율</th>
+            <th scope="col">평균 점수</th>
+            <th scope="col">평균 마진율</th>
+          </tr>
+        </thead>
+        <tbody>
+          {categories.map((row) => (
+            <tr key={row.code}>
+              <th scope="row">{CATEGORY_LABEL[row.code] ?? row.code}</th>
+              <td>{row.code}</td>
+              <td>{row.candidateCount.toLocaleString('ko-KR')}건</td>
+              <td>{row.approvedCount.toLocaleString('ko-KR')}건</td>
+              <td>{formatRate(row.approveRate)}</td>
+              <td>{row.avgScore !== null ? row.avgScore.toFixed(1) : 'N/A'}</td>
+              <td>{formatRate(row.avgMarginRate)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

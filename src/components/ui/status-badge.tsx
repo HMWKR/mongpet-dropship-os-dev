@@ -3,12 +3,17 @@
  */
 type Tone = 'neutral' | 'info' | 'success' | 'warning' | 'danger';
 
+// CR-fix W2-1/S2-1 (강유나) — 시맨틱 토큰 ladder 활용 (tailwind.config primary/success/warning/danger 50/700).
+//   기존 raw 등급 (green-100/amber-100/red-100 + green-700/amber-700/red-700) → 토큰 ladder.
+//   시각 결과는 색상이 일치하나 향후 토큰 일괄 변경 시 한 곳만 수정.
+//   배경 100 → 토큰 100 (DCFCE7/FEF3C7/FEE2E2) / 텍스트 700 (15803D/B45309/B91C1C — WCAG AA 4.5:1+).
+// R31 #7 (강유나, 2026-05-26) — dark variant ladder. dark bg 900/30 + text 200 (slate-900 대비 4.5:1+).
 const TONE_CLASS: Record<Tone, string> = {
-  neutral: 'bg-slate-100 text-slate-700',
-  info: 'bg-indigo-100 text-indigo-700',
-  success: 'bg-green-100 text-green-700',
-  warning: 'bg-amber-100 text-amber-700',
-  danger: 'bg-red-100 text-red-700',
+  neutral: 'bg-slate-100 text-slate-700 dark:bg-slate-700 dark:text-slate-200',
+  info: 'bg-primary-100 text-primary-700 dark:bg-primary-900/40 dark:text-primary-200',
+  success: 'bg-success-100 text-success-700 dark:bg-emerald-900/40 dark:text-emerald-200',
+  warning: 'bg-warning-100 text-warning-700 dark:bg-amber-900/40 dark:text-amber-200',
+  danger: 'bg-danger-100 text-danger-700 dark:bg-red-900/40 dark:text-red-200',
 };
 
 // 상태값 → (한국어 라벨, 색상). BE enum 정합.

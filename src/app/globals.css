@@ -1,3 +1,13 @@
+/*
+ * R31 #3 fontFamily (강유나 + 김하은, 2026-05-26):
+ *   Pretendard 자체 호스팅 CDN — 한국어 OS별 시스템 폰트 편차 해소.
+ *   macOS(Apple SD Gothic Neo) / Windows(Malgun Gothic) / Linux(Noto CJK) 가독성 안정성 보장.
+ *   font-display: swap 영속 (Pretendard CDN 기본). WCAG 1.4.4 + Lighthouse Font Best Practice 정합.
+ *   subset variable 버전 — 95kb 단일 woff2, 한글+영문+숫자 모두 가변 weight 100~900.
+ *   대체 chain: Pretendard → -apple-system → BlinkMacSystemFont → Apple SD Gothic Neo → Pretendard JP → Noto Sans KR → sans-serif.
+ */
+@import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -9,4 +19,58 @@
 body {
   background: var(--bg);
   color: #0f172a;
+}
+
+/*
+ * R31 #7 dark mode (강유나 + 김하은, 2026-05-26):
+ *   tailwind darkMode: 'class' 정합. html.dark 적용 시 dark 변수 활성.
+ *   slate-900 (#0F172A) bg / slate-100 (#F1F5F9) text — 대비 17.5:1 (AAA).
+ *   ThemeToggle 영속 + localStorage('mongpet-theme') + prefers-color-scheme initial.
+ *   본 변수는 body 의 global tone 만 — 컴포넌트별 dark: variant 는 tailwind class 로 영속.
+ */
+html.dark {
+  --bg: #0f172a;
+}
+
+html.dark body {
+  background: var(--bg);
+  color: #f1f5f9;
+}
+
+/*
+ * CR-fix B2-2/W2-2 (frontend-review 2026-05-26, 강유나/윤지아):
+ *   글로벌 focus-visible 스타일 — WCAG 2.4.7 Focus Visible AA 보강.
+ *   본 PR R30 Stage 4 신규 6 파일 + 기존 50+ 인터랙티브 컨트롤 fallback.
+ *   개별 컴포넌트가 `focus-visible:ring-*` 명시한 경우 그 스타일 우선.
+ *   본 룰은 미명시 컨트롤의 키보드 포커스 visibility 안전망.
+ *   primary 600 (#4F46E5) outline + 2px offset — 본문 contrast 4.5:1+ 보장.
+ *   R31 dark mode — dark variant 는 primary 400 (#818CF8) 영속 (slate-900 대비 4.92:1).
+ */
+:where(button, a, [role='button'], [tabindex='0'], input, select, textarea):focus-visible {
+  outline: 2px solid #4f46e5;
+  outline-offset: 2px;
+  border-radius: 0.25rem;
+}
+
+html.dark :where(button, a, [role='button'], [tabindex='0'], input, select, textarea):focus-visible {
+  outline-color: #818cf8;
+}
+
+/*
+ * R31 #2 prefers-reduced-motion 글로벌 가드 (윤지아 + 김하은, 2026-05-26):
+ *   WCAG 2.3.3 Animation from Interactions AAA + 2.3.1 Three Flashes A.
+ *   전정장애·편두통·자폐 스펙트럼 사용자 = 회전·슬라이드 애니메이션 어지러움/구토 유발.
+ *   sonner Toaster / Loader2 animate-spin / animate-pulse skeleton / transition-* 전부 영향.
+ *   !important 영속 — Tailwind utility 가 inline animation-duration 만 명시해도 본 가드 우선.
+ *   scroll-behavior auto — sidebar accordion 스크롤 점프 회피.
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

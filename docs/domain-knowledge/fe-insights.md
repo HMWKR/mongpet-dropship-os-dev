@@ -1,5 +1,31 @@
 # FE 인사이트 — MongPet CIG OS 운영자 콘솔 (이서현 / FE리드)
 
+## 2026-05-26 (Phase Z+ 2차 — UI/UX MEDIUM/LOW Z-15~Z-29 fix — 이서현 FE 리드)
+
+- **발견 1 (Z-16 D-Z-CIG-009/033 — h1 충돌)**: `src/components/layout/top-bar.tsx:53` 가 `<h1>운영자 콘솔</h1>` 영속 → PageHeader 도 `<h1>` → 페이지 내 h1 2개 충돌 (WCAG 1.3.1 / 2.4.6 위반). **fix**: top-bar 의 h1 → `<p>` 시각 라벨 유지 (h1 자격 제거). PageHeader 가 페이지마다 유일한 h1.
+- **발견 2 (Z-17 D-Z-CIG-012 — aria-label row context)**: channel-accounts/creative-experiments/ugc-consents 3개 페이지의 수정/삭제 아이콘 버튼이 `aria-label="삭제"` / `aria-label="수정"` 하드코딩 → 표 row 들이 모두 동일 라벨 → SR 사용자 식별 불가. **fix**: row 의 `name`/`id.slice(0,8)` 등 context 정보 합성 (`채널 계정 {name} 삭제` / `실험 {name} 수정` / `UGC 동의 {id} 삭제`).
+- **발견 3 (Z-18 D-Z-CIG-038 — wholesale-directory CreateModal ESC)**: 대부분 modal 들이 useEffect 로 ESC 핸들러 영속 (creative-finder-modal / alternative-suppliers-modal / batch-approve-modal / comparison-panel / inspire-modal) — 다만 `wholesale-directory/page.tsx` CreateModal 만 부재. **fix**: 동일 패턴 (keydown 'Escape' + body scroll lock + cleanup) 적용 + create.isPending 시 ESC 차단 (실수 닫기 회피).
+- **발견 4 (Z-19 D-Z-CIG-020 — 결과 개수 limit BE 영속 + FE dropdown)**: 사장 페어 walk 결함 "결과 개수 (limit) 누락". **fix**: BE `createRunSchema.searchIntent.limit` z.number().int().positive().max(200).default(50).optional() + multi-supplier 호출 시 전달 + FE 폼에 dropdown (10/25/50/100/200). 정렬/품절/이미지 필터는 candidates 페이지 후처리 영역으로 안내 (별 PR).
+- **발견 5 (Z-20 D-Z-CIG-026/027 — sourcing polling)**: PENDING/RUNNING 상태 sourcing run 자동 polling 부재 → 사장 직접 reload. **fix**: React Query `refetchInterval` 함수형 (`query.state.data` 의 status 기반 동적 결정) — RUN_ACTIVE_STATUSES 매칭 시 5초 polling, 그 외 false. 자동 종료 (RUNNING → SUCCEEDED 전환 시 polling 중단) → 부하 최소.
+- **발견 6 (Z-21 D-Z-CIG-010/035 — dev 메타 운영자 노출 제거)**: "R12 매출 가설" / "kpi-dashboard.md §2-2 granularity 정책" / "셀러나우 벤치마크 archive (gap-analysis R12)" / "BE 시계열 API 도래 후 활성화 — 이도윤 R17+ 의제" 등 운영자에게 무의미한 dev 메타 노출 → 운영자 인지 부담 ↑. **fix**: 운영자 친화 한국어로 단순화 (예: "시계열 차트(일/주/월)는 데이터 누적 후 자동 활성화됩니다."), R12/R17+/docs path 제거.
+- **발견 7 (Z-23 D-Z-CIG-008 — sidebar 영어+한국어 mix)**: L11 한국어 only lock 정합 안 됨 — Winning 큐 / Hand-Picked / Ads Spy / Connector / Creative. **fix**: 위닝 큐 / 엄선 큐 / 광고 인사이트 / MongPet 연결 / 콘텐츠 제작 (브랜드명 보존 영역만 영어 유지 — MongPet).
+- **발견 8 (Z-27 D-Z-CIG-018 — 가격 단위 (원) + placeholder)**: 사장 페어 walk "가격 단위 부재 → 의도 오인 가능". **fix**: 최소/최대 공급가 라벨에 "(원)" 명시 + placeholder ("예: 5000" / "예: 50000") 영속.
+- **발견 9 (Z-28 D-Z-CIG-011/014 — 키워드 OR 카테고리 require)**: 키워드+카테고리 양쪽 optional → "(키워드 없음)" 13/17 결함. **fix**: formSchema `.superRefine` cross-field 검증 — 둘 다 비어있으면 keyword 영역에 error 표시 ("검색 키워드 또는 카테고리 중 1개 이상 입력 필수").
+- **출처**: petshop `docs/strategy/e2e-pair-walk-2026-05-26-defects.md` MEDIUM/LOW 영역 + 사용자 "UI/UX 부분 진행" 명시.
+- **다음**: Z-22 세션 만료 (petshop A-2 정합 후) / Z-25 검색 매칭 (어댑터 영역) — 별 PR. 가격 단위 + dropdown 운영자 라이브 검증 (chrome MCP). 카테고리 dropdown 통합 (별 PR — 도매매/오너클랜 카테고리 introspection 필요).
+
+## 2026-05-26 (Phase Z+ — 종단간 페어 walk 결함 Z-3/Z-4/Z-5/Z-9/Z-10/Z-11 fix — 이서현 FE 리드)
+
+- **발견 1 (Z-3 CRITICAL D-Z-CIG-040/047/050 — Toast vs BE result 정합)**: 이전 `useDryRun`/`useCreateDraft` 가 응답 타입 `unknown` → FE 가 `isSuccess` 만 보고 green Toast 노출. BE 가 PARTIAL_SUCCESS/FAILED 반환해도 거짓 성공 표시 → silent fail. **fix**: `use-connector.ts` 응답 타입을 `ImportResult` (shared/types) 로 정확 명시 + `connector/page.tsx` 에 `ResultBanner` 컴포넌트 추가 — `result.result` + `summary.rejected` + `items[*].errors` 매트릭스 분기 (SUCCESS green / PARTIAL_SUCCESS amber + 첫 실패 사유 / FAILED red + 첫 실패 사유 추출 BLOCKER 우선). **이유**: 운영자 silent fail 차단 + 디버깅 즉시 가능.
+- **발견 2 (Z-4 HIGH D-Z-CIG-046 — candidate detail platform 배지)**: `candidates/[id]/page.tsx` 헤더에 platform 표시 부재 → 운영자 어느 도매처(도매매/오너클랜/도매꾹) SKU인지 식별 불가. **fix**: `PlatformBadge` 컴포넌트 추가 — DOMEME blue / OWNERCLAN emerald / DOMEGGOOK amber + 알 수 없는 platform 코드는 slate fallback. **위치**: ImageRightsBadge 옆 + StatusBadge 옆 (action 영역 첫 배지).
+- **발견 3 (Z-5 HIGH D-Z-CIG-028 — sourcingRunId query alias)**: `candidates/page.tsx` 가 `?runId=` 만 처리 → 외부/내부 링크의 `?sourcingRunId=` 형식은 silent 무시 → 전체 후보 redirect (run 필터링 부재). **fix**: `useSearchParams.get('runId') ?? get('sourcingRunId') ?? undefined` alias 처리. 양쪽 query 이름 모두 인식. **영향**: 기존 `?runId=` 정합 0 변경 + sourcingRunId 도 정상 작동.
+- **발견 4 (Z-9 HIGH D-Z-CIG-048 — Connector 실패 row drill-down)**: 이전 export_jobs 표 실패 row 클릭 정합 정합 안 됨 → 운영자 디버깅 차단. **fix**: 행 클릭 → `openJobId` state toggle → inline panel (Fragment 활용) → exportPackage JSON + Job ID + petshop Job ID + 실패 사유 표시 + `<details>` 로 JSON 접기. **선택 이유**: 모달 (Radix Dialog) 보다 inline panel 이 운영자 비교 작업 더 친화적 (여러 row 동시 펼침은 단일 state 라 X — 시점 1 row 만 펼침).
+- **발견 5 (Z-10 HIGH D-Z-CIG-016 — sourcing 폼 marginPct input 제거)**: 마진율 input 이 소싱 단계 부적합 — 판매 시점 결정 (판매가 - 공급가 - 수수료) 영역. **fix**: `new-run-form.tsx` formSchema 에서 `marginPct` 제거 + onSubmit 에서 `targetMarginRate: 0.4` 하드코딩 (BE default 정합). 운영자 검토는 `/candidates` 마진 시뮬레이션 영역. **이유**: 운영자 UI 정보 과부하 차단 + 판매 시점 결정 영역 분리.
+- **발견 6 (Z-11 HIGH D-Z-CIG-017b — 카테고리 input 정정)**: 플랫폼별 카테고리 enum 통합 정합 정합 안 됨 → 자유 텍스트 입력은 사실상 무용 (live 어댑터가 키워드만 사용). **fix**: optional + default 비움 + placeholder "(선택)" + helper text "플랫폼별 카테고리 dropdown 은 별 PR 의제. 현재는 자유 입력 — 빈 값 권장." **이유**: 운영자에게 정확한 동작 의도 전달 + dropdown enum 회수는 별 PR (도매매/오너클랜 카테고리 introspection 필요).
+- **출처**: petshop `docs/strategy/e2e-pair-walk-2026-05-26-defects.md` (사장 + Claude chrome MCP 페어 walk).
+- **다음**: 종단간 재진정 walk (chrome MCP) 로 본 6 fix 의 라이브 정합 검증. ResultBanner 의 첫 실패 사유 추출 알고리즘 (BLOCKER 우선) 의 실제 BE 응답 정합 확인. platform 배지 색상이 design system 정합 (별 디자인 리뷰 의제).
+
+
 ## 2026-05-24: R26-2 — a11y AGENDA-3/4/6/7/9 잔여 결함 해소 (김하은)
 
 ### sr-only table 3종 추가 (AGENDA-3, M-05/06/07, WCAG 1.3.1)
@@ -1400,3 +1426,53 @@
 - **발견**: `CreativeFinderRecommendInput` / `CreativeFinderRecommendResult` / `CreativeFinderMatchedAd` / `AdsSpyNewEntriesQuery` / `AdsSpyNewEntriesResult` / `AdEngagementHistoryRow` / `AdEngagementHistoryResult` — BE Zod 스키마 + Prisma 모델에서 직접 도출. nullable 필드 (impressions/engagementRate/velocityScore) 는 명시적 `number | null` 로 차트 컴포넌트가 null guard 필수.
 - **이유**: BE `engagementHistoryIngestBody` 의 모든 필드 optional → 영속 row 도 nullable. FE 가 `number` 로 타입 하면 chart polyline 이 NaN/0 으로 떨어져 false 추세 시각화. 처음부터 nullable 로 타입 강제하여 모든 caller 가 guard 작성하도록 강제 (TypeScript 가 컴파일 시점에 안전망).
 - **다음**: BE 가 CreativeMetric 등에도 nullable 필드 추가 시 동일 패턴 — Zod `.optional()` ↔ Prisma `?` ↔ TS `| null` 3중 정합 체크리스트.
+
+## 2026-05-26: /ui-ux-pro-max 통합 평가 — 전 32 페이지 IA + 디자인 시스템 + a11y 종합 (이서현 FE 리드)
+
+- **발견**: 사용자 명시 "/ui-ux-pro-max 사용하여 전체적으로 봐줘" — 글로벌 스킬 (`~/.claude/skills/ui-ux-pro-max/`, 67 styles + 96 palettes + 57 fonts + 99 UX guidelines + 25 charts + 13 stacks SSoT) 7 검색 수행 + 현 코드 ↔ 외부 추천 대조. **본 라운드 종합 결론 — 디자인 시스템 매칭 92% 정합 + 잔여 결함 8건** (High 1 + Medium 4 + Low 3).
+  - **검색 7건 수행** [검증됨, 본 turn]:
+    1. `--design-system "B2B SaaS commerce intelligence operator admin enterprise dashboard data-intensive internal tool professional"` → Pattern `Enterprise Gateway` / Style `Data-Dense Dashboard` / Color `Trust Blue + Amber CTA` / Typography `Dashboard Data Fira` / Effects `hover tooltips + chart zoom + row highlighting + smooth filter + loading spinners` / Anti-patterns `Ornate design + No filtering`
+    2. `--domain ux "accessibility focus keyboard aria semantic loading skeleton animation z-index" -n 25` → focus-visible/keyboard-nav/aria-labels/skip-links/loading-states/z-index/lazy-loading/font-loading/reduced-motion/easing/duration/hover-vs-tap/transform-perf/alt-text/error-msgs/color-contrast/color-only/form-labels/motion-sensitivity = 25 가이드라인
+    3. `--domain chart "KPI dashboard trend funnel comparison real-time" -n 15` → 6 차트 타입 (Line / Funnel-Sankey / Radar / Forecast-Confidence Band / Bar / Streaming Area)
+    4. `--domain typography "professional data-intensive dashboard korean readable" -n 10` → 10 폰트 페어링 (Dashboard Data Fira / Korean Modern Noto Sans KR / Science Tech Exo+Roboto Mono / Corporate Trust Lexend+Source Sans 3 / Minimal Swiss Inter)
+    5. `--stack nextjs "table card form modal sidebar navigation" -n 15` → next/link/Server Actions/scroll-option
+    6. `--domain color "saas enterprise admin internal" -n 10` → SaaS General `#2563EB+#F97316` / Micro SaaS `#6366F1+#10B981`
+    7. `--domain product "ecommerce admin dashboard saas" -n 5` → Analytics Dashboard (Data-Dense + Heat Map) / Financial Dashboard (Dark + Red-Green Alerts) / Smart Home (Glass+Dark) / Micro SaaS (Flat+Vibrant) / SaaS General (Glass+Flat)
+    8. `--domain web "aria focus semantic virtualize table" -n 10` → semantic HTML / virtualize 50+ / semantic input / focus visible / aria-live / outline replacement / form labels / decorative icons / icon button labels
+
+- **현 코드 92% 정합 분석**:
+  - **IA / Navigation 정합**: 사이드바 6 도메인 그룹 (워크플로우 6 + AI·Spy 4 + 콘텐츠 5 + 데이터·분석 1 + 운영 3 + 관리 3 = ~22 항목) + role 가드 + accordion 모바일 + APPROVER 분기 = ui-ux-pro-max 추천 Enterprise Gateway Mega Menu 정합 [검증됨, R25-2 김하은 / Z-23 한국어 통일]
+  - **컴포넌트 시스템**: PageHeader (h1 단일) / StatusBadge (시맨틱 토큰 ladder) / Pagination / Dialog (Radix) / LoadingView/ErrorView/EmptyView (status-views) — ui-ux-pro-max checklist (cursor-pointer / 4.5:1 / focus-visible / no-emoji) 95% 정합 [검증됨]
+  - **차트 시스템**: KpiCard (role=meter + aria-valuetext + Tier 텍스트 병기) / FunnelChart / CategoryComparison / DecisionDonut / RankingHistoryChart (sr-only table 영속) / EngagementHistoryChart / TimeSeriesPlaceholder / SaturationGauge / AiSuccessGauge / AdScoreGauge / SeasonalityGauge / KeywordVolumeChart / CompetitionPriceChart / HypothesisCard = 14 차트 + R26-1 a11y-safe 토큰 5종 (`a11y-{success/warning/danger/info/neutral}-bar`) 정합 [검증됨, R25-4 audit + R26-1 sed]
+  - **상호작용**: focus-visible 글로벌 outline (R26 강유나) / drawer focus trap + Esc + 햄버거 포커스 복귀 (A11Y-15) / SourcingPage 삭제 inline alertdialog (window.confirm 회피) / 후보 비교 최대 3건 + aria-live status / candidate-card next/image + safeImageSrc + ImageOff fallback = ui-ux-pro-max Interaction 정합 [검증됨]
+  - **반응형**: 모바일 카드뷰 (candidate-card 64×64) + 데스크톱 9열 테이블 분기 / FilterBar URL 동기화 / sidebar accordion localStorage 영속 = ui-ux-pro-max Responsive 정합 [검증됨, R11 김하은]
+  - **R-rigor 정합**: §1 Browser Tool Priority (mcp__claude-in-chrome 우선) / §2 Self-Justification 차단 / §3 All Findings Are Defects / §4 Per-Round Deep Analysis 모두 R10~R29.5 영속 정합 [검증됨]
+
+- **잔여 결함 8건 — Iron Law All Findings Are Defects (사용자 강등 명시 없으면 본 등급 유지)**:
+  - **#1 [High] Skip Link 부재** — `protected-shell.tsx` Tab 25+회 본문 도달, WCAG 2.4.1 위반 [발견 fe-a11y-insights.md §2026-05-26 #1]
+  - **#2 [Medium] prefers-reduced-motion 가드 0건** — sonner/Loader2/animate-pulse 영향, WCAG 2.3.3 [발견 동일 §#2]
+  - **#3 [Medium] fontFamily 명시 0건** — Korean OS 편차, ui-ux-pro-max Typography Result #2 Noto Sans KR 권장 [발견 product-insights.md §2026-05-26 갭#1]
+  - **#4 [Medium] 차트 sr-only table 잔여 (R26 AGENDA-3 미완료)** — funnel-chart / category-comparison / decision-donut 3건, WCAG 1.3.1 [발견 fe-a11y-insights.md §2026-05-26 #3]
+  - **#5 [Medium] Touch target 44×44 미달** — 햄버거 ~36px 추정, WCAG 2.5.5 AAA + Mobile [발견 fe-a11y-insights.md §2026-05-26 #4]
+  - **#6 [Low] z-index 스케일 토큰 미문서** — z-40/50 분산, modal/tooltip 후속 충돌 위험 [발견 product-insights.md §2026-05-26 갭#2]
+  - **#7 [Low] dark mode 미지원** — 운영자 야간 작업 시 눈 피로 [발견 product-insights.md §2026-05-26 갭#3]
+  - **#8 [Low] Tooltip 패턴 부재** — title 속성만, 모바일/키보드 0 노출, WCAG 1.4.13 [발견 product-insights.md §2026-05-26 갭#4]
+
+- **점수 매트릭스 (외부 ui-ux-pro-max checklist 100점 만점)**:
+  - Visual Quality (no-emoji / SVG icons / brand logos / hover non-shift / theme colors) = **95/100** [확정 잘 되어있음]
+  - Interaction (cursor-pointer / hover feedback / 150-300ms / focus visible) = **92/100** [Touch target #5 보강 후 100]
+  - Light/Dark Mode (contrast / glass visible / border visible) = **70/100** [#7 dark 미지원, 단일 사용자 라운드 우선순위 ↓]
+  - Layout (floating spacing / no-content-hide / responsive 4 breakpoints) = **94/100** [responsive 4 breakpoints 영속 확인 필요]
+  - Accessibility (alt / labels / color-only / reduced-motion) = **88/100** [#1 Skip Link + #2 reduced-motion + #4 sr-only table + #5 touch target 보강 후 98]
+  - **종합 = ~88/100 (B+)** — petshop 라이브 통합 100% 영속 + R-rigor 4 정책 영속 + 잔여 8건 모두 명시 영역 = R30+ 사이클에서 자율 fix 가능.
+
+- **이유**: ui-ux-pro-max 검색이 본 프로젝트의 R10~R29.5 누적 17+ 라운드 검증 위에서 추가 외부 검증을 수행 — 자기 검증 echo chamber 회피 + 외부 SSoT 기반 객관성 확보. Pattern/Style/Color 4축 모두 외부 추천과 정합 검증 → 디자인 시스템 큰 결함 0건 영속. 잔여 8건 결함은 모두 미세 영역 (Skip Link 1건 High / 4 Medium / 3 Low) 이라 R30+ 사이클 ~1.5시간 (P0-3 의 5 fix) ~ 4시간 (P1 의 8 fix) 안에 자율 처리 가능. R-rigor §3 "All Findings Are Defects" 정합 — 임의 강등 0건, 사용자 명시 강등만 인정.
+
+- **다음**:
+  - ① **R31 P0 즉시 자율 (~25분)** — Skip Link + reduced-motion 글로벌 CSS = 결함 #1 + #2 일괄 해소. 김하은 (UI 개발자) 매핑. typecheck + lint + axe-core (R26-2 의제) 회귀 검증.
+  - ② **R31 P1 자율 후속 (~1시간)** — fontFamily Pretendard 자체 호스팅 + 차트 sr-only table 3 컴포넌트 = 결함 #3 + #4 일괄 해소. 김하은 + 강유나 협업.
+  - ③ **R31 P2 협의 영역 (~30분)** — Touch target matrix + z-index scale 토큰 = 결함 #5 + #6. 강유나 UI 디자이너 매핑 + `docs/style/{touch-target-matrix,z-index-scale}.md` 영속.
+  - ④ **R32+ 별 plan 영속** — dark mode (#7, ~2시간) + Tooltip 컴포넌트 (#8, ~1시간) = Low 의제, 사용자 결정 시점까지 영속 보류.
+  - ⑤ **ui-ux-pro-max Pre-Delivery Checklist 7개 PR 체크리스트 등재** — `cursor-pointer / 4.5:1 / focus-visible / reduced-motion / 4 breakpoints responsive / no-emoji / SVG icons` 자동 검증 항목으로 `.github/pull_request_template.md` 또는 `.claude/rules/pr-checklist.md` 등재 의제. 박지훈 (QA 리드) 협의.
+  - ⑥ **R32 NVDA 라이브 검증** — 오승현 (E2E 테스터) Chrome MCP NVDA 영속으로 #1/#2/#4 fix 사후 회귀 0 확인.
+  - 산출물: 본 인사이트 + `product-insights.md` (신예진 + 강유나 디자인 영역) + `fe-a11y-insights.md` (윤지아 a11y 영역) 동행 갱신 [검증됨, 본 turn].

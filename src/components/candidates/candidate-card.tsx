@@ -18,13 +18,16 @@
  * Tailwind 표준 클래스만 사용 (arbitrary value 금지).
  */
 import Link from 'next/link';
+import Image from 'next/image';
 import { useState } from 'react';
 import { ChevronRight, ImageOff, Layers } from 'lucide-react';
+import { safeImageSrc } from '@/lib/url';
 import { ImageRightsBadge } from '@/components/candidates/image-rights-badge';
 import { SaturationGauge } from '@/components/candidates/saturation-gauge';
 import { TagChips } from '@/components/candidates/tag-chips';
 import { useCandidateTagsQuery } from '@/hooks/use-candidate-tags';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { CandidateProduct, ImageRightsStatus, SourcingCandidate } from '@/types';
 
 /** 메인 이미지 URL 선정 — page.tsx pickMainImageUrl 과 동일 우선순위 (재정의 — 중복 import 회피). */
@@ -57,7 +60,7 @@ export function CandidateCard({ candidate }: Props) {
   return (
     <article
       data-card="candidate"
-      className="rounded-lg border bg-white p-3 shadow-sm hover:border-primary"
+      className="rounded-lg border bg-white p-3 shadow-sm hover:border-primary dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-400"
       aria-label={`후보 ${candidate.product.title}`}
     >
       <div className="flex gap-3">
@@ -81,16 +84,21 @@ export function CandidateCard({ candidate }: Props) {
             <ImageRightsBadge status={descRights} kind="description" variant="short" />
             {/* R14-4 NEW-6 — saturation compact 배지 (있을 때만) */}
             <SaturationGauge breakdown={saturationBreakdown} variant="compact" />
-            {/* R14-4 NEW-2 — 다른 도매처 N건 발견 배지 (있을 때만) */}
+            {/* R14-4 NEW-2 — 다른 도매처 N건 발견 배지 (있을 때만)
+                R31 #8 (신예진 + 강유나 + 김하은, 2026-05-26) — title 속성 → Tooltip 컴포넌트.
+                  모바일 터치 0 노출 + 키보드 0 접근 결함 해소 (WCAG 1.4.13 Content on Hover or Focus AA).
+                  tabIndex=0 으로 trigger 영역을 focusable 화 → 키보드 Tab 으로 진입 시 tooltip 노출. */}
             {altSupplierCount > 0 && (
-              <span
-                className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
-                title={`동일/유사 상품을 판매하는 다른 도매처 ${altSupplierCount}건`}
-                aria-label={`다른 도매처 ${altSupplierCount}건`}
-              >
-                <Layers className="h-3 w-3" aria-hidden />
-                +{altSupplierCount}
-              </span>
+              <Tooltip content={`동일/유사 상품을 판매하는 다른 도매처 ${altSupplierCount}건`}>
+                <span
+                  tabIndex={0}
+                  className="inline-flex items-center gap-1 rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-emerald-900/50 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  aria-label={`다른 도매처 ${altSupplierCount}건`}
+                >
+                  <Layers className="h-3 w-3" aria-hidden />
+                  +{altSupplierCount}
+                </span>
+              </Tooltip>
             )}
           </div>
 
@@ -142,11 +150,20 @@ export function CandidateCard({ candidate }: Props) {
 
 /**
  * 카드 썸네일 — page.tsx Thumbnail 의 모바일 버전 (64×64).
- * 외부 호스트 이미지는 next.config domains 화이트리스트 회피 — `<img onError fallback>`.
+ *
+ * CR-fix W4-6 (frontend-review 2026-05-26, 정하린):
+ *   기존: `<img>` raw — next/image 의 width/height + lazy + blur 자동 최적화 0.
+ *   변경: `next/image` Image 컴포넌트 + `unoptimized` (운영 도메인 미확정).
+ *     - width/height 명시 → CLS 보장 (Lighthouse CLS 즉시 개선).
+ *     - lazy 기본 (loading="lazy" 명시 X — next/image 가 자동).
+ *     - 운영 도메인 확정 후 (NEXT_PUBLIC_IMAGE_DOMAINS env 설정 + next.config.js remotePatterns 갱신) 시점에
+ *       `unoptimized` 제거 → 자동 WebP/AVIF/srcset 활성 (~150KB → ~30KB 추정).
+ * CR-fix B6-1 (조현우) 정합 — `safeImageSrc` 가드 (data:image/* 만 허용, javascript: 등 차단).
  */
 function CardThumbnail({ src, alt }: { src: string | undefined; alt: string }) {
   const [failed, setFailed] = useState(false);
-  if (!src || failed) {
+  const safe = safeImageSrc(src);
+  if (!safe || failed) {
     return (
       <div
         className="flex h-16 w-16 shrink-0 items-center justify-center rounded-md border bg-slate-100 text-slate-400"
@@ -158,11 +175,12 @@ function CardThumbnail({ src, alt }: { src: string | undefined; alt: string }) {
     );
   }
   return (
-    // eslint-disable-next-line @next/next/no-img-element
-    <img
-      src={src}
+    <Image
+      src={safe}
       alt={alt}
-      loading="lazy"
+      width={64}
+      height={64}
+      unoptimized
       onError={() => setFailed(true)}
       className="h-16 w-16 shrink-0 rounded-md border bg-slate-50 object-cover"
     />

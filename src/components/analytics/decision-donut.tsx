@@ -163,11 +163,35 @@ export function DecisionDonut({ stages }: Props) {
             <div className="flex items-baseline gap-1.5 tabular-nums">
               <span className="text-sm font-semibold">{seg.count.toLocaleString('ko-KR')}건</span>
               {/* R26-2 AGENDA-6 (L-04): opacity-75 제거 → 명시 text-slate-600 (대비 보장) */}
-              <span className="text-[11px] text-slate-600">({(ratio * 100).toFixed(1)}%)</span>
+              <span className="text-[11px] text-slate-600 dark:text-slate-400">({(ratio * 100).toFixed(1)}%)</span>
             </div>
           </li>
         ))}
       </ul>
+      {/*
+        R31 #4 sr-only data table (윤지아 + 김하은, 2026-05-26):
+          WCAG 1.3.1 Info and Relationships A — SVG aria-label 풀텍스트 외 전체 표 비교.
+          3 컬럼 — 분류 / 건수 / 비율.
+      */}
+      <table className="sr-only">
+        <caption>의사결정 분포 데이터 표 — 총 후보 {totalCandidates.toLocaleString('ko-KR')}건</caption>
+        <thead>
+          <tr>
+            <th scope="col">분류</th>
+            <th scope="col">건수</th>
+            <th scope="col">비율</th>
+          </tr>
+        </thead>
+        <tbody>
+          {renderedSegments.map(({ seg, ratio }, idx) => (
+            <tr key={idx}>
+              <th scope="row">{seg.label}</th>
+              <td>{seg.count.toLocaleString('ko-KR')}건</td>
+              <td>{(ratio * 100).toFixed(1)}%</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

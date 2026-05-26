@@ -110,9 +110,22 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
 
   return (
     <AuthGuard>
+      {/*
+        R31 #1 Skip Link (윤지아 + 김하은, 2026-05-26):
+          WCAG 2.4.1 Bypass Blocks AA — 키보드/SR 사용자가 사이드바 25+ 항목 우회.
+          sr-only 영속, focus 시만 visible (focus:not-sr-only) + 상단 좌측 픽스드.
+          href="#main-content" — 본 ProtectedShell `<main id="main-content">` 정합.
+          z-toast (70) — 다른 컨트롤보다 시각 우위 + 토스트와 동등 레이어.
+      */}
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-2 focus:top-2 focus:z-toast focus:rounded-md focus:bg-primary focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+      >
+        본문으로 건너뛰기
+      </a>
       <div className="flex min-h-screen">
         {/* 데스크톱 사이드바 — 기존 회귀 보호(md 이상에서만 노출) */}
-        <aside className="hidden w-56 shrink-0 border-r bg-white md:block">
+        <aside className="hidden w-56 shrink-0 border-r bg-white md:block dark:border-slate-700 dark:bg-slate-900">
           <Sidebar />
         </aside>
 
@@ -122,23 +135,30 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             onOpenMobileNav={openNav}
             hamburgerRef={hamburgerRef}
           />
-          <main className="flex-1 px-6 py-6">
+          {/*
+            R31 #1 Skip Link target — id="main-content" 영속.
+            tabIndex={-1} : 점프 후 focus 가 main 영역에 머무름 (SR 컨텍스트 안정성).
+          */}
+          <main id="main-content" tabIndex={-1} className="flex-1 px-6 py-6 focus:outline-none">
             <div className="mx-auto max-w-6xl">{children}</div>
           </main>
         </div>
 
         {/* 모바일 드로어 — md 미만에서만 사용. 닫힌 동안엔 시각/포커스 모두 비활성. */}
         <div className="md:hidden">
-          {/* 오버레이 — 클릭 시 닫힘. 시각 장식이라 SR 에 노출 안 함. */}
+          {/* 오버레이 — 클릭 시 닫힘. 시각 장식이라 SR 에 노출 안 함.
+              R31 #6 z-overlay (40) — 토큰화 정합 (이전 raw z-40). */}
           <div
             aria-hidden="true"
             onClick={closeNav}
-            className={`fixed inset-0 z-40 bg-slate-900/50 transition-opacity ${
+            className={`fixed inset-0 z-overlay bg-slate-900/50 transition-opacity ${
               mobileNavOpen ? 'opacity-100' : 'pointer-events-none opacity-0'
             }`}
           />
           {/* 드로어 — role=dialog. 닫힘 시 SR/포커스 모두 차단(aria-hidden + pointer-events-none + translate-x-full).
-              id 는 TopBar 햄버거의 aria-controls 매핑 대상. */}
+              id 는 TopBar 햄버거의 aria-controls 매핑 대상.
+              R31 #6 z-drawer (50) — 토큰화 정합 (이전 raw z-50).
+              R31 #7 dark mode — bg-white / border 색상 dark variant 영속. */}
           <div
             ref={drawerRef}
             id="mobile-nav-drawer"
@@ -146,7 +166,7 @@ export function ProtectedShell({ children }: { children: ReactNode }) {
             aria-modal="true"
             aria-label="주 메뉴"
             aria-hidden={mobileNavOpen ? undefined : true}
-            className={`fixed inset-y-0 left-0 z-50 w-64 transform border-r bg-white shadow-xl transition-transform ${
+            className={`fixed inset-y-0 left-0 z-drawer w-64 transform border-r bg-white shadow-xl transition-transform dark:border-slate-700 dark:bg-slate-900 ${
               mobileNavOpen ? 'translate-x-0' : '-translate-x-full pointer-events-none'
             }`}
           >

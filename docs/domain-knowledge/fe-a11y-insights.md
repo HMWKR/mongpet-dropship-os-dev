@@ -141,3 +141,70 @@
 6. **Watermark/overlay-over-user-image rule**: Cannot guarantee 1.4.11 3:1 over arbitrary user image. Mitigate with dual-stroke (inner white + outer color) or solid backdrop strip before label.
 7. **Decorative color exception**: Star icon fill-amber-400 acceptable IF aria-label text equivalent provided. WCAG 1.4.11 decorative exception applicable.
 8. **role=meter null-state rule**: Avoid role=meter aria-valuenow=0 for null/unmeasured state. Use role=img + aria-label only to prevent SR ambiguity with genuine zero values.
+
+## 2026-05-26: /ui-ux-pro-max walk 후 a11y 잔여 결함 4건 — Skip Link / reduced-motion / 차트 sr-only table 잔여 / Touch target (윤지아 / 접근성 전문가)
+
+- **발견 #1 [High] Skip Link 부재 — WCAG 2.4.1 Bypass Blocks AA 위반**:
+  - **위치**: `src/components/layout/protected-shell.tsx` 전체 / `src/app/layout.tsx`
+  - **증거**: `grep -rn "skip-to-main\|skip-link\|sr-only.*본문\|sr-only.*main" src/` → 0 hits [검증됨]
+  - **임팩트**: 보호 라우트 전 페이지에 사이드바 6 도메인 그룹 × ~15+ 항목 (워크플로우 6 + AI·Spy 4 + 콘텐츠 5 + 데이터 1 + 운영 3 + 관리 3) + TopBar 햄버거/사용자/로그아웃 3개 = **Tab 25+회** 후 본문 도달. 키보드/SR 사용자 운영자 일일 검수 흐름에 매 페이지마다 25+ Tab = 누적 인지 부담 + 운영 효율 -20% 추정.
+  - **재현**: 데스크톱 Chrome + NVDA → /candidates 진입 → Tab 키 반복 → 본문 진입까지 25회 [재현 가능]
+  - **fix 안**: `protected-shell.tsx` `main` 직전에 `<a href="#main-content" className="sr-only focus:not-sr-only focus:absolute focus:top-2 focus:left-2 focus:z-50 focus:rounded focus:bg-primary focus:px-3 focus:py-2 focus:text-white">본문으로 건너뛰기</a>` + `<main id="main-content">` id 부여. Tailwind 표준 클래스만 (arbitrary 0). Iron Law All Findings Are Defects 정합 — 사용자 강등 명시 없으면 High 유지.
+
+- **발견 #2 [Medium] prefers-reduced-motion 가드 0건 — WCAG 2.3.3 Animation from Interactions AAA + 2.3.1 Three Flashes/Below Threshold A 우려**:
+  - **위치**: `src/app/globals.css` 전체 / sonner Toaster slide-in / `Loader2` `animate-spin` (LoadingView / SourcingPage 삭제 진행 / login submit / analytics 갱신 등) / `animate-pulse` skeleton
+  - **증거**: `grep -rn "prefers-reduced-motion\|@media.*reduce" src/` → 0 hits [검증됨]
+  - **임팩트**: 전정장애·편두통·자폐 스펙트럼 사용자 = 회전·슬라이드 애니메이션이 어지러움·구토 유발 (Vestibular Disorders Association 권고). 본 프로젝트 운영자 단일 사용자 가정이라도 향후 다중 운영자 확장 시 즉시 의제.
+  - **재현**: macOS System Settings → Accessibility → Display → "Reduce motion" 활성 → /sourcing/new-run-form 제출 → Loader2 여전히 회전 [재현 가능]
+  - **fix 안**: `src/app/globals.css` 에 다음 추가 (Tailwind layer base):
+    ```css
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+      }
+    }
+    ```
+    + sonner Toaster `position="top-right"` 옆에 `toastOptions={{ duration: prefersReducedMotion ? 0 : undefined }}` 또는 sonner 라이브러리 자체 `reducedMotion` prop (v2.0.7 영속 확인 필요).
+  - **연관**: ui-ux-pro-max ux 검색 Result #15 (`Reduced Motion`, High) + Result #25 (`Motion Sensitivity`, High).
+
+- **발견 #3 [Medium] 차트 sr-only data table 대안 R26 AGENDA-3 잔여 — WCAG 1.3.1 Info and Relationships A 보강 미완료**:
+  - **위치**: `src/components/analytics/funnel-chart.tsx` / `category-comparison.tsx` / `decision-donut.tsx` / `time-series-placeholder.tsx`
+  - **증거**: R26-1 본 인사이트 §AGENDA-3 명시 — "sr-only table 3 컴포넌트 (M-05/M-06/M-07): 김하은 담당 — 일부 keyword-volume-chart 사전 패치 시작 확인" → **미완료** 영역 잔여. funnel-chart.tsx L17~L20 영속 `role="img"` + aria-label 만 — `role="listitem"` 내부 `role="meter"` + valuetext 영속이지만, 단계별 count 표 자체 (sr-only `<table>`) 미제공.
+  - **임팩트**: 후보 → APPROVE → Export → 게시 4단계 깔때기 = 운영 KPI 핵심. SR 사용자가 각 단계 절대값 + 직전 단계 대비 비율을 청취 가능해도 **전체 표 비교 불가** = 의사결정 지원 도구로서의 등가성 미달.
+  - **재현**: NVDA → /analytics 진입 → FunnelChart 영역 도달 → 단계별 청취 가능 → 전체 표 청취 불가 [재현 가능]
+  - **fix 안**: `ranking-history-chart.tsx` L294~L310 영속 패턴 (sr-only `<table>` + `<thead>` `<tbody>` + `caption`) funnel-chart / category-comparison / decision-donut 3 컴포넌트 1:1 정합 적용. 김하은 (UI 개발자) 매핑 R26 AGENDA-3 후속 영속 의제.
+
+- **발견 #4 [Medium] 터치 타겟 44×44 미달 검증 — WCAG 2.5.5 Target Size AAA + Mobile Touch 권고**:
+  - **위치**: `src/components/layout/top-bar.tsx:48` 햄버거 버튼 `className="-ml-1 inline-flex items-center justify-center rounded-md p-2 ..."` → `p-2` (8px padding) + `Menu className="h-5 w-5"` (20px) = **총 ~36px** 클릭 영역 (Tailwind p-2 = 0.5rem = 8px × 2 + content 20px = 36px). WCAG AAA 44×44 미달 + Apple HIG 44pt 권고 미달.
+  - **증거**: `grep -c "min-h-\[44\|h-11\|h-12\|min-h-11" src/components/layout/*.tsx` → 0 hits [검증됨]
+  - **임팩트**: 모바일 운영자 (운영자가 외부 이동 중 검수 + 발행 승인) 시 햄버거 미스터치 확률 = 모바일 사용성 -10% 추정. Lighthouse Tap targets are not sized appropriately = Mobile Audit 감점.
+  - **재현**: Chrome DevTools → Toggle device toolbar → iPhone 14 (390px) → /candidates → 햄버거 터치 시도 → 정확한 좌표 필요 [재현 가능]
+  - **fix 안**: top-bar 햄버거 + Toaster close button + candidate-card detail link 등 모바일 1차 인터랙티브 컨트롤에 `min-h-11 min-w-11` (44px) 강제 + 시각 디자인 영역 회귀 0 (visible icon 영역은 유지, 클릭 영역만 확장). 강유나 UI 디자이너 협의.
+
+- **확정 (현재 잘 되어있음, 회귀 보호 의제)**:
+  - focus-visible 글로벌 outline (R26 강유나) — `src/app/globals.css:21~26` `outline: 2px solid #4f46e5; outline-offset: 2px;` [검증됨]
+  - role=alertdialog (SourcingPage 삭제 confirm) + role=meter (KpiCard 게이지) + role=region (KpiCard) + role=status (LoadingView/EmptyView) + role=alert (ErrorView) 풍부 [검증됨]
+  - aria-live="polite" + aria-busy="true" (LoadingView) — WCAG 4.1.3 Status Messages AA 정합 [검증됨]
+  - color-only 회피 — StatusBadge / KpiCard tier 라벨 텍스트 병기 [검증됨]
+  - drawer focus trap + Esc + 햄버거 포커스 복귀 (A11Y-15) [검증됨]
+  - h1 단일화 (Z-16) — PageHeader 가 페이지마다 유일 h1, top-bar 는 `<p>` 시각 라벨 [검증됨]
+  - aria-pressed (analytics 기간 칩) + aria-current="page" (sidebar Link) + aria-expanded (sidebar accordion / TopBar 햄버거) [검증됨]
+  - prototype pollution 차단 (sidebar accordionState readAccordionState — `Object.create(null)` + boolean only whitelist) [검증됨]
+
+- **이유**: ui-ux-pro-max 외부 검증 데이터 (web 도메인 10건 + ux 도메인 25건) 가 본 프로젝트 R25-4 audit (윤지아) + R26-1 sed (이서현) + Z+ Phase 2 (다중 페르소나) 누적 결과 위에서 추가 4건 결함을 식별. 모두 R-rigor §3 "All Findings Are Defects" 정합 — 사용자 명시 강등 없으면 High 1건 + Medium 3건 영속. Skip Link 는 즉시 fix 가능 (15분), reduced-motion 글로벌 CSS 는 즉시 fix 가능 (10분). 차트 sr-only table 은 R26 미완료 영역 영속이라 R30+ 라운드에서 김하은 (UI 개발자) 담당 영속 처리. Touch target 은 강유나 협의 + 디자인 시스템 통합 1차 라운드 의제.
+
+- **다음**:
+  - ① **즉시 R31 자율 진행** — Skip Link (15분) + reduced-motion 글로벌 CSS (10분) = 25분, 김하은 (UI 개발자) 매핑. 회귀 검증 = typecheck + lint + axe-core CI (R26-2 등재 의제) [검증됨].
+  - ② **R26 AGENDA-3 후속 영속** — 차트 sr-only table 3 컴포넌트 (funnel-chart + category-comparison + decision-donut) 김하은 R31 매핑.
+  - ③ **Touch target 매트릭스 신설** — 강유나 UI 디자이너 협의로 `docs/style/touch-target-matrix.md` 영속: 모바일 1차 컨트롤 5종 (햄버거 / 닫기 / 상세 진입 / 삭제 / 비교 체크박스) 최소 44×44 + 데스크톱 2차 컨트롤은 권장 32+ 영역.
+  - ④ **R26-2 axe-core CI regression spec** — 본 4건 + R25-4 17건 누적 회귀 방지. 박지훈 (QA 리드) 매핑.
+  - ⑤ **R32 NVDA 라이브 검증** — 오승현 (E2E 테스터) Chrome MCP NVDA 영속 검증 + 발견 #1/#2/#3/#4 fix 사후 회귀 0건 확인.
+
+- **수정 권장 파일 목록** (즉시 fix R31, 4건):
+  - `src/app/globals.css` — reduced-motion 글로벌 가드 + (선택) Pretendard font-face
+  - `src/components/layout/protected-shell.tsx` — Skip Link 추가 + main id="main-content"
+  - `src/components/analytics/funnel-chart.tsx` / `category-comparison.tsx` / `decision-donut.tsx` — sr-only table 추가 (R31 후속)
+  - `src/components/layout/top-bar.tsx` — 햄버거 min-h-11 min-w-11 (R31 후속)

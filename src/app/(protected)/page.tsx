@@ -40,8 +40,8 @@ export default function Home() {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-2xl font-bold">운영자 대시보드</h2>
-        <p className="mt-1 text-sm text-slate-500">
+        <h2 className="text-2xl font-bold text-slate-900 dark:text-slate-100">운영자 대시보드</h2>
+        <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
           도매 소싱 → MongPet Draft → 콘텐츠 → 성과 루프. 외부 승인 ≠ MongPet 게시.
         </p>
       </div>
@@ -50,10 +50,10 @@ export default function Home() {
           <Link
             key={m.href}
             href={m.href}
-            className="block rounded-lg border bg-white p-5 transition-colors hover:border-primary hover:bg-indigo-50"
+            className="block rounded-lg border bg-white p-5 transition-colors hover:border-primary hover:bg-indigo-50 dark:border-slate-700 dark:bg-slate-800 dark:hover:border-primary-400 dark:hover:bg-slate-700"
           >
-            <p className="font-semibold">{m.title}</p>
-            <p className="mt-1 text-sm text-slate-500">{m.desc}</p>
+            <p className="font-semibold text-slate-900 dark:text-slate-100">{m.title}</p>
+            <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">{m.desc}</p>
           </Link>
         ))}
       </div>
