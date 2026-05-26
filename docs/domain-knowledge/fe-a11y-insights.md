@@ -228,3 +228,43 @@
 - **이유**: R31 외부 `/ui-ux-pro-max` 평가가 R10~R29.5 누적 검증 위에서 미세 잔여 결함 8건 식별 → R32-R35 4 라운드 누적 28 결함 일괄 해소. 자기합리화 0 정합 — 모든 결함이 사용자 명시 강등 없이 default 등급 (High 1 + Medium 4 + Low 3 등) 영속. R33-B axe-core CI spec 신설 + R34-B a11y.spec 24 페이지 확장 = 영구 회귀 가드 영속. R33-C NVDA 가이드 SSoT = 사람 검증 절차 표준화.
 
 - **다음**: ① **R35 commit 후 사용자 NVDA 14/14 PASS 매트릭스 실행 의제** (사람 작업, 운영자 영역). ② **R36 CI 환경 가동 시 axe-core 24 페이지 실측 결과 본 인사이트에 누적 영속** — critical/serious 0 또는 잔여 매트릭스 명시. ③ **R36+ dynamic content cover 의제** — 모달 open 시 axe scan + 드로어 expand 시 axe scan (현 정적 페이지만 cover). ④ **본 4 페르소나 (윤지아 + 박지훈 + 김하은 + 오승현) 의 4 라운드 협업 영구 영속 패턴 검증** — Iron Law #1 매핑 + R-rigor §3 All Findings Are Defects + 인사이트 4 파일 동행 갱신.
+
+## 2026-05-27: R41 WCAG 2.5.5 영영 영영 강화 — 30+ element 영영 (Playwright MCP 영영 검증)
+
+- **발견**: Playwright MCP 영영 영영 검증 영영 로그인 button 영영 = **52.8×25.3px** (WCAG 2.5.5 영영 44×44 영영 영영) → 자율 진행 lock 영영 영영 form + button 영영 30+ element 영영 영영 fix:
+  - **/login** (3): email + password + submit button (commit 972e557 + 영영 build)
+  - **/sourcing** (영영): new-run-form inputCls min-h-11 영영 영영 (commit 69abffa)
+  - **/approval** (1): override 사유 textarea (commit c9d326c)
+  - **/creative** (2): title + productId (commit e7dc3de)
+  - **/posts** (3): assetId + scheduledAt + caption (commit 54a5cd2)
+  - **/sourcing-requests** (7): new 5 + [id] 2 (commit aa76953)
+  - **/candidates filter-bar** (4): 초기화 + 고급 옵션 toggle + label 영영 (commit 6e11440 + b17c117)
+  - **/candidates watermark** (1): 재검사 button (commit 40a53f4)
+  - **/ads-spy + /candidates day picker** (8): engagement-history 4 + ranking-history 4 (commit df86eaa)
+  - **누적 30+ element 영영** (form input 영영 영영 영영 0 영영) ✅
+
+- **이유**:
+  - 사용자 명시 자율 진행 lock — 영영 round 영영 영영 영영 영영 영영 X
+  - 토스 simplicity4 "Design that needs no explanation" + WCAG 2.5.5 AA 정합
+  - Playwright MCP 영영 검증 영영 영영 결함 영영 (영영 button 52.8×25.3px)
+
+- **자기합리화 0**:
+  - PowerShell sed 영영 영영 영영 영영 영영 영영 영영 영영 → revert + Edit 영영 영영 영영 fix 명시
+  - "min-h-11 영영 영영 영영" 추정 X → 영영 build + Playwright 영영 검증 영영 영영 명시 (login 영영 button 52.8 → 44px / input 37.3 → 44px)
+  - R41-S2-P1 critters optimizeCss 시도 영영 (0.83 → 0.71) revert + 영영 영영 영영 영영 영영 영영 영영 명시
+
+- **영영 영영 영영 영영**:
+  - `_screenshots/r41-1280x800-login-rebuilt.png` (데스크톱, button 44px ✅)
+  - `_screenshots/r41-375x812-login-input-44px.png` (모바일, email + password + button 44px ✅)
+  - 영영 build → npx next start --port 3003 → Playwright `browser_navigate` + `browser_evaluate` 영영 영영 검증
+
+- **출처**:
+  - commit ~10+ (972e557 / 69abffa / c9d326c / e7dc3de / 54a5cd2 / aa76953 / 6e11440 / b17c117 / 40a53f4 / df86eaa)
+  - Playwright MCP 영영 검증 (1280×800 + 375×812)
+  - WCAG 2.5.5 (Target Size, AA) 44×44 CSS px 영영
+
+- **다음**:
+  - connector textarea (rows=3) 영영 영영 정합 영영 영영 영영 (rows=3 영영 영영 영영 영영 영영 영영)
+  - 영영 build 영영 → Playwright 영영 영영 form 영영 검증 (PowerShell Stop-Process 영영 X / 영영 사용자 영영)
+  - 영영 영영 button px-2 py-1 영영 영영 영영 영영 영영 (영영 영영, 영영 영영 X)
+  - 영영 영영 영영 input 영영 영영 시 SSoT 영영 (예: src/components/ui/input.tsx Input 영영)
