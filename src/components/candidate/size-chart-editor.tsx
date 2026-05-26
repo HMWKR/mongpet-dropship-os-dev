@@ -406,7 +406,7 @@ function EditModal({
                     <button
                       type="button"
                       onClick={() => removeRow(i)}
-                      className="text-red-600 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 rounded"
+                      className="min-h-11 min-w-11 text-red-600 hover:text-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 rounded"
                       aria-label={`행 ${i + 1} 삭제`}
                     >
                       <Trash2 className="h-3.5 w-3.5" aria-hidden />
@@ -424,7 +424,7 @@ function EditModal({
         <button
           type="button"
           onClick={addRow}
-          className="inline-flex items-center gap-1 text-xs text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 rounded"
+          className="inline-flex min-h-11 items-center gap-1 text-xs text-blue-600 hover:text-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 rounded"
         >
           <Plus className="h-3.5 w-3.5" aria-hidden />
           행 추가
@@ -435,7 +435,7 @@ function EditModal({
             type="button"
             onClick={onClear}
             disabled={isSubmitting}
-            className="rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 disabled:opacity-50"
+            className="min-h-11 rounded-md border border-red-300 px-4 py-2 text-sm text-red-700 hover:bg-red-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-1 disabled:opacity-50"
           >
             모두 제거
           </button>
@@ -443,14 +443,14 @@ function EditModal({
             <button
               type="button"
               onClick={onClose}
-              className="rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
+              className="min-h-11 rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
             >
               취소
             </button>
             <button
               type="submit"
               disabled={isSubmitting}
-              className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 disabled:opacity-50"
+              className="min-h-11 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1 disabled:opacity-50"
             >
               {isSubmitting ? '저장 중...' : '저장'}
             </button>

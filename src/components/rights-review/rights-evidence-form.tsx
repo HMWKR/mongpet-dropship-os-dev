@@ -231,13 +231,13 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
             placeholder="https://s3.amazonaws.com/... 또는 외부 URL"
             maxLength={MAX_URL_LENGTH}
             required
-            className="min-w-0 flex-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="min-w-0 flex-1 min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
             disabled={isPending}
-            className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-2 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
             aria-label="파일 직접 업로드 (presigned URL)"
             title="파일 직접 업로드 (R20-4 활성)"
           >
@@ -302,7 +302,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
       <button
         type="submit"
         disabled={isPending}
-        className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
+        className="inline-flex w-full min-h-11 items-center justify-center gap-1.5 rounded-md bg-slate-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:bg-slate-400"
       >
         {create.isPending ? (
           <>

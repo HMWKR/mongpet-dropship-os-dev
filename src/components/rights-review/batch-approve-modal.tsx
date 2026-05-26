@@ -133,7 +133,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             onClick={onClose}
             disabled={isPending}
             aria-label="모달 닫기"
-            className="rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
+            className="min-h-11 min-w-11 rounded p-1 text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200 disabled:cursor-not-allowed"
           >
             <X className="h-4 w-4" aria-hidden />
           </button>
@@ -243,7 +243,7 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             required
             aria-required="true"
             aria-invalid={formError ? 'true' : undefined}
-            className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p className="mt-1 text-[11px] text-slate-400">
             사유는 AuditLog 에 보존됩니다. 운영 감사 추적 정책상 명확한 근거를 기재해 주세요.
@@ -297,14 +297,14 @@ export function BatchApproveModal({ mode, onClose, onSuccess }: Props) {
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed"
           >
             취소
           </button>
           <button
             type="submit"
             disabled={isPending}
-            className="inline-flex items-center gap-1.5 rounded-md bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:bg-slate-300"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-emerald-700 px-4 py-1.5 text-sm font-medium text-white hover:bg-emerald-800 disabled:bg-slate-300"
           >
             <ShieldCheck className="h-4 w-4" aria-hidden />
             {isPending ? '승격 중…' : '승격 확정'}
