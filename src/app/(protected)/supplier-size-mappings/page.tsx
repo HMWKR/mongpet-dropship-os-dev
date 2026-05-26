@@ -564,7 +564,7 @@ function DeleteConfirm({ id, mapping, onClose }: { id: string; mapping?: Supplie
           disabled={deleteM.isPending}
           className="rounded-md bg-red-600 px-4 py-2 text-sm font-medium text-white hover:bg-red-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-600 focus-visible:ring-offset-2 disabled:opacity-50"
         >
-          {deleteM.isPending ? '삭제 중...' : '삭제'}
+          {deleteM.isPending ? '삭제 중…' : '삭제'}
         </button>
       </div>
     </AppDialog>
