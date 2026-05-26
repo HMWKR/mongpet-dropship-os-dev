@@ -96,7 +96,7 @@ export function ClassificationBadge({ classification, size = 'sm' }: Props) {
       <Tooltip content={`분류: ${classification}`}>
         <span
           tabIndex={0}
-          className="inline-flex items-center rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex min-h-11 items-center rounded-full bg-slate-100 dark:bg-slate-700 px-3 py-1.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           {classification}
         </span>
@@ -107,8 +107,8 @@ export function ClassificationBadge({ classification, size = 'sm' }: Props) {
   const { Icon } = meta;
   const sizeClass =
     size === 'md'
-      ? 'gap-1.5 px-2.5 py-1 text-xs'
-      : 'gap-1 px-2 py-0.5 text-[10px]';
+      ? 'min-h-11 gap-1.5 px-3 py-1.5 text-xs'
+      : 'min-h-11 gap-1 px-3 py-1.5 text-[10px]';
 
   return (
     <Tooltip content={meta.description}>

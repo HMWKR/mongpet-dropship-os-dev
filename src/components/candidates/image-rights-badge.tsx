@@ -67,7 +67,7 @@ export function ImageRightsBadge({ status, kind = 'image', variant = 'short' }: 
       <Tooltip content={titleText}>
         <span
           tabIndex={0}
-          className={`inline-flex h-5 w-5 items-center justify-center rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
+          className={`inline-flex min-h-11 min-w-11 items-center justify-center rounded-full border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
           aria-label={titleText}
         >
           <Icon className="h-3 w-3" aria-hidden />
@@ -82,7 +82,7 @@ export function ImageRightsBadge({ status, kind = 'image', variant = 'short' }: 
     <Tooltip content={titleText}>
       <span
         tabIndex={0}
-        className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
+        className={`inline-flex min-h-11 items-center gap-1 rounded-full border px-3 py-1.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${tone}`}
       >
         <Icon className="h-3 w-3" aria-hidden />
         {visibleText}
