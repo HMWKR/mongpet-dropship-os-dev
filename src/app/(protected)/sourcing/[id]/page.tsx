@@ -61,7 +61,7 @@ export default function SourcingRunDetailPage() {
         action={
           <Link
             href={`/candidates?runId=${r.id}`}
-            className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+            className="inline-flex min-h-11 items-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
           >
             후보 보기
           </Link>

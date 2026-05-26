@@ -82,7 +82,7 @@ export default function AdsSpyDetailPage() {
             </p>
             <Link
               href="/"
-              className="mt-2 inline-flex items-center text-xs font-medium text-amber-900 hover:underline"
+              className="mt-2 inline-flex min-h-11 items-center text-xs font-medium text-amber-900 hover:underline"
             >
               대시보드로 이동
             </Link>
@@ -111,7 +111,7 @@ export default function AdsSpyDetailPage() {
           </p>
           <Link
             href="/ads-spy"
-            className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-900 hover:underline"
+            className="mt-3 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-amber-900 hover:underline"
           >
             <ArrowLeft className="h-3 w-3" aria-hidden />
             Ads Spy 목록으로

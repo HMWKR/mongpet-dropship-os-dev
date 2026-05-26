@@ -57,7 +57,7 @@ export default function BrandGuideDetailPage() {
     <div className="space-y-6">
       <Link
         href="/brand-guides"
-        className="inline-flex items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-primary"
+        className="inline-flex min-h-11 items-center gap-1 text-sm text-slate-500 dark:text-slate-400 hover:text-primary"
       >
         <ChevronLeft className="h-4 w-4" aria-hidden />
         목록으로
