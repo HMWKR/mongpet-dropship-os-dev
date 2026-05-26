@@ -138,16 +138,11 @@ const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
  *   `OwnerclanItemOption` interface 정합 (loose schema — 실 sandbox 응답 시 미세 조정 의제).
  */
 /**
- * R41-J Phase 5 (송민호 be-api-developer, 2026-05-27) — ProductKindCode 10 → OWNERCLAN 카테고리 key SSoT.
+ * R41-J Phase 5 (송민호 be-api-developer, 2026-05-27) — ProductKindCode 10 → OWNERCLAN 카테고리 key SSoT (DOG default).
  *
  * **출처**: OWNERCLAN `category(50000155)` descendants 라이브 회수 (2026-05-27 02:13 KST).
  *   - 영영: `server/scripts/fetch-ownerclan-pet-categories.ts` 영영 영영
  *   - root: `50000155` 생활/건강 > 반려동물
- *
- * **species 영영 정책**: 강아지 default 영영 — 별 CAT key 영영 영영 (Phase 7 영영).
- *
- * **HARNESS/LEASH 영영**: OWNERCLAN 영영 영영 분리 영영 영영 (도매꾹 13_04_18 1건 영영 OWNERCLAN 5+건) →
- *   SKIP_CA_KINDS 영영 영영 영영 영영 (R41-H 정책 영영 영영 도매꾹 영영만 영영).
  */
 const PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY: Record<string, string> = {
   APPAREL: '50006728', // 패션용품
@@ -162,7 +157,37 @@ const PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY: Record<string, string> = {
   TOY: '50006673', // 강아지 장난감/훈련
 };
 
-export { PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY };
+/**
+ * R41-J Phase 9 (송민호, 2026-05-27) — species 영영 OWNERCLAN 카테고리 key SSoT.
+ *
+ * **출처**: `category(50000155)` descendants 라이브 영영 (2026-05-27 02:23 KST).
+ *   - 영영: `server/scripts/fetch-ownerclan-cat-categories.ts`
+ *
+ * **CAT 영영 영영 영영 (5/10)**: FOOD/TREAT/CARE/HOUSE/TOY 영영 영영 분리 영영 → CAT key 영영.
+ * **CAT 영영 영영 X (5/10)**: HEALTH/APPAREL/HARNESS/LEASH/ACCESSORY = DOG/공통 영영 영영 fallback.
+ *
+ * BOTH 영영 = DOG/CAT 영영 영영 X → buildItemsVariables 영영 category 부재 (kw enrichment 영영).
+ */
+const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
+  'DOG' | 'CAT',
+  Record<string, string>
+> = {
+  DOG: PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY,
+  CAT: {
+    APPAREL: '50006728', // 패션용품 (공통, DOG fallback)
+    HARNESS: '50006749', // 가슴줄 (공통, DOG fallback)
+    LEASH: '50006751', // 리드줄 (공통, DOG fallback)
+    ACCESSORY: '50007165', // 헤어핀/주얼리 (공통, DOG fallback)
+    FOOD: '50006678', // 고양이 사료
+    TREAT: '50006684', // 고양이 간식
+    CARE: '50006694', // 고양이 배변용품
+    HOUSE: '50006717', // 고양이 캣타워
+    HEALTH: '50000155', // 반려동물 root (CAT HEALTH 별 영영 X)
+    TOY: '50006718', // 고양이 장난감
+  },
+};
+
+export { PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY, PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY };
 
 const ITEMS_QUERY = `
   query AllItems($search: String, $first: Int!, $after: String, $category: String) {
@@ -355,14 +380,18 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
   // ─── search ────────────────────────────────────────────────────────────────
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
-    // R41-J Phase 5 (송민호, 2026-05-27): categoryPath[0] → OWNERCLAN category key 영영.
+    // R41-J Phase 5+9 (송민호, 2026-05-27): categoryPath[0] + species → OWNERCLAN category key 영영.
     //   ProductKindCode (APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 영영 시
-    //   PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY 매핑 영영. 부재 (free-form path) 시 null.
-    //   도매꾹 ca 영영 영영 — OWNERCLAN allItems(category: String) 영영 영영.
+    //   species (DOG default / CAT / BOTH) 영영 영영 → PRODUCT_KIND_BY_SPECIES 영영.
+    //   - DOG/CAT: species 별 매핑 영영 (FOOD: DOG=50006630 강아지사료 / CAT=50006678 고양이사료)
+    //   - BOTH: category 부재 (kw enrichment 영영)
     let categoryKey: string | null = null;
     if (query.categoryPath && query.categoryPath.length > 0) {
       const kind = query.categoryPath[0];
-      categoryKey = PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY[kind] ?? null;
+      const species = query.species ?? 'DOG';
+      if (species !== 'BOTH') {
+        categoryKey = PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY[species][kind] ?? null;
+      }
     }
 
     const data = await this.graphqlFetch<OwnerclanItemsResponse>(ITEMS_QUERY, {
