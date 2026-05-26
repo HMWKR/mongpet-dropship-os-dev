@@ -102,7 +102,7 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
           value={title}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="예: 겨울 패딩 캐러셀 광고"
-          className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </div>
       <div>
@@ -113,7 +113,7 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
           id="productId"
           value={productId}
           onChange={(e) => setProductId(e.target.value)}
-          className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
       </div>
       {create.isError && (
