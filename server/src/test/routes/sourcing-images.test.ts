@@ -170,7 +170,8 @@ describe('POST /api/sourcing-runs — candidate.product JSONB 에 imageUrls/sour
       url: '/api/sourcing-runs',
       headers: authHeader(app, claimsA.OPERATOR),
       payload: {
-        searchIntent: { keyword: '' },
+        // R37 Z-28 fix: keyword 또는 categoryPath 필수 (영영 영영 → '강아지' 영영)
+        searchIntent: { keyword: '강아지' },
         businessConditions: { targetMarginRate: 0.4 },
         platforms: ['DOMEGGOOK', 'OWNERCLAN'],
       },
@@ -215,7 +216,8 @@ describe('POST /api/sourcing-runs — candidate.product JSONB 에 imageUrls/sour
       url: '/api/sourcing-runs',
       headers: authHeader(app, claimsA.OPERATOR),
       payload: {
-        searchIntent: {},
+        // R37 Z-28 fix: keyword 또는 categoryPath 필수
+        searchIntent: { keyword: '강아지' },
         businessConditions: { targetMarginRate: 0.4 },
         platforms: ['DOMEGGOOK', 'OWNERCLAN'],
       },
@@ -244,7 +246,8 @@ describe('POST /api/sourcing-runs — candidate.product JSONB 에 imageUrls/sour
       url: '/api/sourcing-runs',
       headers: authHeader(app, claimsA.OPERATOR),
       payload: {
-        searchIntent: {},
+        // R37 Z-28 fix: keyword 또는 categoryPath 필수
+        searchIntent: { keyword: '강아지' },
         businessConditions: { targetMarginRate: 0.4 },
         platforms: ['DOMEGGOOK', 'OWNERCLAN'],
       },
