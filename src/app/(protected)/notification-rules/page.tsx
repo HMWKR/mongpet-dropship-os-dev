@@ -65,7 +65,7 @@ export default function NotificationRulesPage() {
             <button
               type="button"
               onClick={() => setMode({ kind: 'create' })}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
             >
               <Plus className="h-4 w-4" aria-hidden />
               신규 규칙
@@ -202,7 +202,7 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
             type="button"
             onClick={onEdit}
             aria-label={`${eventLabel} 규칙 수정`}
-            className="inline-flex items-center gap-1 rounded p-1.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
+            className="inline-flex min-h-11 items-center gap-1 rounded p-1.5 text-xs text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-700 hover:text-slate-700 dark:hover:text-slate-200"
           >
             <Pencil className="h-3.5 w-3.5" aria-hidden />
             수정
@@ -211,7 +211,7 @@ function RuleCard({ rule, canEdit, onEdit, onDelete }: RuleCardProps) {
             type="button"
             onClick={onDelete}
             aria-label={`${eventLabel} 규칙 삭제`}
-            className="inline-flex items-center gap-1 rounded p-1.5 text-xs text-red-500 hover:bg-red-50 hover:text-red-700"
+            className="inline-flex min-h-11 items-center gap-1 rounded p-1.5 text-xs text-red-500 hover:bg-red-50 hover:text-red-700"
           >
             <Trash2 className="h-3.5 w-3.5" aria-hidden />
             삭제
@@ -249,7 +249,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>
@@ -257,7 +257,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={() => del.mutate({ id }, { onSuccess: () => onClose() })}
             disabled={del.isPending}
-            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
+            className="min-h-11 rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
           >
             {del.isPending ? '삭제 중…' : '삭제 확정'}
           </button>

@@ -150,7 +150,7 @@ export default function SupplierSizeMappingsPage() {
               type="button"
               // CR-fix MEGA-5 (이서현) — deep link 필터 platform 이 시드값. 사용자 직접 선택 가능.
               onClick={() => setMode({ kind: 'create', defaultPlatform: filterPlatform || undefined })}
-              className="inline-flex items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
+              className="inline-flex min-h-11 items-center gap-2 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2"
             >
               <Plus className="h-4 w-4" aria-hidden />
               신규 매핑
@@ -182,7 +182,7 @@ export default function SupplierSizeMappingsPage() {
               // silent
             }
           }}
-          className="rounded-md border-slate-300 dark:border-slate-600 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
+          className="min-h-11 rounded-md border-slate-300 dark:border-slate-600 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1"
         >
           <option value="">전체</option>
           {PLATFORMS.map((p) => (
@@ -366,7 +366,7 @@ function MappingForm({ mode, onClose }: { mode: Mode; onClose: () => void }) {
 
   // 공통 input className (focus ring 정합).
   const inputCls =
-    'w-full rounded-md border-slate-300 dark:border-slate-600 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1';
+    'w-full min-h-11 rounded-md border-slate-300 dark:border-slate-600 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-1';
   const errCls = 'text-xs text-red-700 mt-1';
 
   return (
@@ -490,14 +490,14 @@ function MappingForm({ mode, onClose }: { mode: Mode; onClose: () => void }) {
         <button
           type="button"
           onClick={handleCancel}
-          className="rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
+          className="min-h-11 rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
         >
           취소
         </button>
         <button
           type="submit"
           disabled={isSubmitting}
-          className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50"
+          className="min-h-11 rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600 focus-visible:ring-offset-2 disabled:opacity-50"
         >
           {isSubmitting ? '저장 중...' : isEdit ? '수정' : '저장'}
         </button>
@@ -554,7 +554,7 @@ function DeleteConfirm({ id, mapping, onClose }: { id: string; mapping?: Supplie
           type="button"
           onClick={onClose}
           autoFocus
-          className="rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
+          className="min-h-11 rounded-md border border-slate-300 dark:border-slate-600 px-4 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-slate-500 focus-visible:ring-offset-1"
         >
           취소
         </button>

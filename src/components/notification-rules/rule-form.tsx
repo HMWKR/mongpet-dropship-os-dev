@@ -174,7 +174,7 @@ export function RuleForm({ initial, onClose }: Props) {
             id="nr-event"
             value={event}
             onChange={(e) => setEvent(e.target.value)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {EVENT_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -196,7 +196,7 @@ export function RuleForm({ initial, onClose }: Props) {
             id="nr-channel"
             value={channel}
             onChange={(e) => setChannel(e.target.value)}
-            className="rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
           >
             {CHANNEL_OPTIONS.map((opt) => (
               <option key={opt.value} value={opt.value}>
@@ -268,7 +268,7 @@ export function RuleForm({ initial, onClose }: Props) {
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
+          className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
         >
           {isPending ? '저장 중…' : isEdit ? '수정' : '추가'}
         </button>
@@ -276,7 +276,7 @@ export function RuleForm({ initial, onClose }: Props) {
           type="button"
           onClick={onTestFire}
           disabled={isPending}
-          className="inline-flex items-center gap-1.5 rounded-md border border-blue-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed"
+          className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-blue-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm text-blue-700 hover:bg-blue-50 disabled:cursor-not-allowed"
           title="현재 비활성 — 백엔드 발화는 별 PR 의제. UI 시뮬레이션 토스트만 표시."
         >
           <Send className="h-3.5 w-3.5" aria-hidden />
@@ -285,7 +285,7 @@ export function RuleForm({ initial, onClose }: Props) {
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
