@@ -30,6 +30,7 @@
  */
 import { useMemo } from 'react';
 import { Activity, Minus, TrendingDown, TrendingUp } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { TrendSignal } from '@/types';
 
 /** 막대 그래프 높이 Tailwind 표준 클래스 11단계 — JIT 회피. */
@@ -266,22 +267,26 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
       <div className="mb-3 flex flex-wrap items-center gap-2">
         <h4 className="text-sm font-semibold text-slate-800 dark:text-slate-100">{trend.keyword}</h4>
         {momentumInfo && (
-          <span
-            className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${momentumInfo.tone}`}
-            title={momentumInfo.description}
-            aria-label={`모멘텀 ${momentumInfo.label}`}
-          >
-            <momentumInfo.Icon className="h-3 w-3" aria-hidden />
-            {momentumInfo.label}
-          </span>
+          <Tooltip content={momentumInfo.description}>
+            <span
+              tabIndex={0}
+              className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${momentumInfo.tone}`}
+              aria-label={`모멘텀 ${momentumInfo.label}`}
+            >
+              <momentumInfo.Icon className="h-3 w-3" aria-hidden />
+              {momentumInfo.label}
+            </span>
+          </Tooltip>
         )}
         {typeof trend.score === 'number' && (
-          <span
-            className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300"
-            title="BE TrendAdapter trendScore (정규화 0~1)"
-          >
-            점수 {(trend.score * 100).toFixed(0)}
-          </span>
+          <Tooltip content="BE TrendAdapter trendScore (정규화 0~1)">
+            <span
+              tabIndex={0}
+              className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[11px] tabular-nums text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            >
+              점수 {(trend.score * 100).toFixed(0)}
+            </span>
+          </Tooltip>
         )}
         {trend.seasonality && (
           <span className="rounded-full bg-white dark:bg-slate-900 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400">
@@ -289,19 +294,21 @@ function KeywordRow({ trend }: { trend: TrendSignal }) {
           </span>
         )}
         {countdown && (
-          <span
-            className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ${
-              countdown.days < 0
-                ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
-                : countdown.days <= 60
-                  ? 'bg-amber-50 text-amber-800'
-                  : 'bg-blue-50 text-blue-700'
-            }`}
-            aria-label={`다음 피크 ${countdown.targetDate} (${countdown.label})`}
-            title={`다음 피크 진입: ${countdown.targetDate}`}
-          >
-            다음 피크 {countdown.label}
-          </span>
+          <Tooltip content={`다음 피크 진입: ${countdown.targetDate}`}>
+            <span
+              tabIndex={0}
+              className={`ml-auto inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                countdown.days < 0
+                  ? 'bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300'
+                  : countdown.days <= 60
+                    ? 'bg-amber-50 text-amber-800'
+                    : 'bg-blue-50 text-blue-700'
+              }`}
+              aria-label={`다음 피크 ${countdown.targetDate} (${countdown.label})`}
+            >
+              다음 피크 {countdown.label}
+            </span>
+          </Tooltip>
         )}
       </div>
 
@@ -348,10 +355,15 @@ function VolumeChart({
             const colorClass = m.isCurrent ? 'bg-primary' : 'bg-slate-500';
             return (
               <li key={`${m.label}-${i}`} className="flex flex-1 flex-col items-center gap-1">
-                <span
-                  className={`w-full rounded-t-sm ${heightClass} ${colorClass}`}
-                  title={`${m.label}: ${m.volume.toLocaleString('ko-KR')}회${m.isCurrent ? ' (현재)' : ''}`}
-                />
+                <Tooltip
+                  content={`${m.label}: ${m.volume.toLocaleString('ko-KR')}회${m.isCurrent ? ' (현재)' : ''}`}
+                >
+                  <span
+                    tabIndex={0}
+                    className={`w-full rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${heightClass} ${colorClass}`}
+                    aria-label={`${m.label} ${m.volume.toLocaleString('ko-KR')}회`}
+                  />
+                </Tooltip>
                 <span
                   className={`text-[9px] tabular-nums ${
                     m.isCurrent ? 'font-bold text-primary' : 'text-slate-500 dark:text-slate-400'

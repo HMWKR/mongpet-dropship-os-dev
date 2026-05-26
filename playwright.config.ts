@@ -78,6 +78,8 @@ export default defineConfig({
         // 박지훈 R25-3 (2026-05-24): sidebar-rbac / chart-a11y 도 전용 project 전담 → owner 제외.
         /sidebar-rbac\.spec\.ts/,
         /chart-a11y\.spec\.ts/,
+        // 박지훈 R33-B (2026-05-26): R31/R32 a11y fix 회귀 가드 — 전용 project 전담.
+        /r31-r32-a11y-regression\.spec\.ts/,
       ],
       dependencies: ['setup'],
       use: {
@@ -251,6 +253,20 @@ export default defineConfig({
     {
       name: 'chart-a11y',
       testMatch: /chart-a11y\.spec\.ts/,
+      dependencies: ['setup'],
+      use: {
+        ...devices['Desktop Chrome'],
+        storageState: 'e2e/.auth/owner.json',
+      },
+    },
+
+    // 12) R31/R32 a11y fix 회귀 가드 (박지훈 + 윤지아 R33-B, 2026-05-26).
+    //    Skip Link / reduced-motion / Pretendard / 차트 sr-only / Touch 44×44 / z-index / dark mode / Tooltip 8 영역 회귀.
+    //    OWNER storageState — 모든 보호 페이지 진입. 별도 project 분리 → 메인 회귀 영향 0.
+    //    실행: npx playwright test --project=r31-r32-a11y
+    {
+      name: 'r31-r32-a11y',
+      testMatch: /r31-r32-a11y-regression\.spec\.ts/,
       dependencies: ['setup'],
       use: {
         ...devices['Desktop Chrome'],

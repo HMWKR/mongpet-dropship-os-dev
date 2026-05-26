@@ -25,6 +25,7 @@
 import { useMemo, useState } from 'react';
 import Image from 'next/image';
 import { ExternalLink, TrendingUp, ImageOff } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { MarketProductMatch } from '@/types';
 import { safeExternalHref, safeImageSrc } from '@/lib/url';
 
@@ -293,10 +294,15 @@ function PriceHistogram({
             const colorClass = isMyBin ? 'bg-primary' : 'bg-slate-300';
             return (
               <li key={i} className="flex flex-1 flex-col items-center gap-1">
-                <span
-                  className={`w-full rounded-t-sm ${heightClass} ${colorClass}`}
-                  title={`구간 ${i + 1}: ₩${bin.start.toLocaleString('ko-KR')}~₩${bin.end.toLocaleString('ko-KR')} — ${bin.count}건`}
-                />
+                <Tooltip
+                  content={`구간 ${i + 1}: ₩${bin.start.toLocaleString('ko-KR')}~₩${bin.end.toLocaleString('ko-KR')} — ${bin.count}건`}
+                >
+                  <span
+                    tabIndex={0}
+                    className={`w-full rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${heightClass} ${colorClass}`}
+                    aria-label={`구간 ${i + 1} ${bin.count}건`}
+                  />
+                </Tooltip>
                 <span
                   className={`text-[10px] tabular-nums ${isMyBin ? 'font-bold text-primary' : 'text-slate-500 dark:text-slate-400'}`}
                 >
@@ -427,12 +433,14 @@ function CompetitionList({
                 <div className="flex flex-wrap items-center gap-1.5">
                   <span className="text-xs font-semibold text-slate-700 dark:text-slate-200">{m.marketName}</span>
                   {m.matchedTitle && (
-                    <span
-                      className="line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400"
-                      title={m.matchedTitle}
-                    >
-                      {m.matchedTitle}
-                    </span>
+                    <Tooltip content={m.matchedTitle}>
+                      <span
+                        tabIndex={0}
+                        className="line-clamp-1 text-[11px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                      >
+                        {m.matchedTitle}
+                      </span>
+                    </Tooltip>
                   )}
                 </div>
                 <div className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] tabular-nums">
@@ -440,17 +448,21 @@ function CompetitionList({
                     ₩{m.price.toLocaleString('ko-KR')}
                   </span>
                   {myPrice > 0 && priceDelta !== 0 && (
-                    <span
-                      className={
-                        priceDelta > 0
-                          ? 'rounded-full bg-emerald-50 px-1.5 py-0.5 text-emerald-700'
-                          : 'rounded-full bg-amber-50 px-1.5 py-0.5 text-amber-700'
-                      }
-                      title={`내 권장가 대비 ${priceDelta > 0 ? '+' : ''}${priceDelta.toLocaleString('ko-KR')}원`}
+                    <Tooltip
+                      content={`내 권장가 대비 ${priceDelta > 0 ? '+' : ''}${priceDelta.toLocaleString('ko-KR')}원`}
                     >
-                      내 권장가 대비 {deltaPct > 0 ? '+' : ''}
-                      {deltaPct}%
-                    </span>
+                      <span
+                        tabIndex={0}
+                        className={
+                          priceDelta > 0
+                            ? 'rounded-full bg-emerald-50 px-1.5 py-0.5 text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-emerald-950/30 dark:text-emerald-300'
+                            : 'rounded-full bg-amber-50 px-1.5 py-0.5 text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-amber-950/30 dark:text-amber-300'
+                        }
+                      >
+                        내 권장가 대비 {deltaPct > 0 ? '+' : ''}
+                        {deltaPct}%
+                      </span>
+                    </Tooltip>
                   )}
                   <span className="text-slate-500 dark:text-slate-400">유사도 {similarityPct}%</span>
                 </div>
@@ -504,14 +516,16 @@ function MatchExternalLink({
   const safe = safeExternalHref(matchUrl);
   if (!safe) {
     return (
-      <span
-        className="inline-flex flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300"
-        title={matchUrl ? '유효하지 않은 URL' : '외부 링크 미제공'}
-        aria-label="외부 링크 없음"
-      >
-        <ExternalLink className="h-3 w-3" aria-hidden />
-        링크 없음
-      </span>
+      <Tooltip content={matchUrl ? '유효하지 않은 URL' : '외부 링크 미제공'}>
+        <span
+          tabIndex={0}
+          className="inline-flex flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          aria-label="외부 링크 없음"
+        >
+          <ExternalLink className="h-3 w-3" aria-hidden />
+          링크 없음
+        </span>
+      </Tooltip>
     );
   }
   return (

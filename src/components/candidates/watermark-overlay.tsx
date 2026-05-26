@@ -93,14 +93,14 @@ export function WatermarkOverlay({ regions, showLabel = true, confidence }: Prop
     >
       {regions.map((region, idx) => {
         const colors = getRegionColor(region.type);
-        const title = region.text
-          ? `${colors.label}: "${region.text}"`
-          : colors.label;
         // WCAG 1.3.1 + 4.1.2 — 각 region 의 의미 단위 정보 (type / text / confidence) SR 청취
         const regionAriaLabel = `워터마크 감지 영역 ${idx + 1}: ${colors.label}${
           region.text ? ` "${region.text}"` : ''
         } (신뢰도 ${confidencePct})`;
         return (
+          // R33-A (신예진 + 강유나 + 김하은) — title 제거.
+          //   `aria-label` 영속 (regionAriaLabel) — SR 청취 영역 보존.
+          //   시각 hover 보조는 외부 패널 (watermark-panel) 의 region.text 표시로 cover.
           <div
             key={`${region.type}-${region.x}-${region.y}-${idx}`}
             role="img"
@@ -112,7 +112,6 @@ export function WatermarkOverlay({ regions, showLabel = true, confidence }: Prop
               width: `${region.width * 100}%`,
               height: `${region.height * 100}%`,
             }}
-            title={title}
           >
             {showLabel && (
               <span

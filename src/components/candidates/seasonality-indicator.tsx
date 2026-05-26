@@ -26,6 +26,7 @@
  */
 import { useMemo } from 'react';
 import { TrendingUp } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { TrendSignal } from '@/types';
 
 /** 12개월 라벨 (한국어 단축). */
@@ -225,10 +226,15 @@ export function SeasonalityIndicator({ trends, categoryPath }: Props) {
                     : 'bg-slate-300';
                 return (
                   <li key={month} className="flex flex-1 flex-col items-center gap-1">
-                    <span
-                      className={`w-full rounded-t-sm ${heightClass} ${colorClass}`}
-                      title={`${month}월: 검색량 ${volume.toLocaleString('ko-KR')}${isCurrent ? ' (현재)' : isPeak ? ' (피크)' : ''}`}
-                    />
+                    <Tooltip
+                      content={`${month}월: 검색량 ${volume.toLocaleString('ko-KR')}${isCurrent ? ' (현재)' : isPeak ? ' (피크)' : ''}`}
+                    >
+                      <span
+                        tabIndex={0}
+                        className={`w-full rounded-t-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${heightClass} ${colorClass}`}
+                        aria-label={`${month}월 ${volume.toLocaleString('ko-KR')}회`}
+                      />
+                    </Tooltip>
                     <span
                       className={`text-[10px] tabular-nums ${
                         isCurrent

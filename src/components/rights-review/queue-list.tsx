@@ -22,6 +22,7 @@ import { useState } from 'react';
 import Image from 'next/image';
 import { ImageOff, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { ImageRightsBadge } from '@/components/candidates/image-rights-badge';
+import { Tooltip } from '@/components/ui/tooltip';
 import { safeImageSrc } from '@/lib/url';
 import type { CandidateProduct, RightsReviewItem } from '@/types';
 
@@ -134,13 +135,15 @@ function UnclearTargetBadge({ target }: { target: 'image' | 'description' | 'bot
         ? '이미지 검수 필요'
         : '카피 검수 필요';
   return (
-    <span
-      className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800"
-      title={label}
-    >
-      <ShieldAlert className="h-3 w-3" aria-hidden />
-      {label}
-    </span>
+    <Tooltip content={label}>
+      <span
+        tabIndex={0}
+        className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-amber-700 dark:bg-amber-950/30 dark:text-amber-200"
+      >
+        <ShieldAlert className="h-3 w-3" aria-hidden />
+        {label}
+      </span>
+    </Tooltip>
   );
 }
 

@@ -42,6 +42,7 @@ import {
 import { useCreativeFinderRecommend } from '@/hooks/use-creative-finder';
 import { useInspireAd } from '@/hooks/use-ads-spy';
 import { toErrorMessage } from '@/lib/error-message';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { AdChannel, CreativeFinderMatchedAd } from '@/types';
 
 interface Props {
@@ -246,19 +247,23 @@ export function CreativeFinderModal({
                           </p>
                           {/* similarity + aiScore 메트릭 */}
                           <div className="flex items-center gap-2 text-[10px]">
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-primary"
-                              title={`후보 ↔ 광고 유사도 ${ad.similarity.toFixed(3)}`}
-                            >
-                              <Target className="h-3 w-3" aria-hidden />
-                              유사도 {(ad.similarity * 100).toFixed(1)}%
-                            </span>
-                            <span
-                              className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-200"
-                              title={`AI Success Score ${ad.aiScore}/100`}
-                            >
-                              AI {ad.aiScore}
-                            </span>
+                            <Tooltip content={`후보 ↔ 광고 유사도 ${ad.similarity.toFixed(3)}`}>
+                              <span
+                                tabIndex={0}
+                                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              >
+                                <Target className="h-3 w-3" aria-hidden />
+                                유사도 {(ad.similarity * 100).toFixed(1)}%
+                              </span>
+                            </Tooltip>
+                            <Tooltip content={`AI Success Score ${ad.aiScore}/100`}>
+                              <span
+                                tabIndex={0}
+                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                              >
+                                AI {ad.aiScore}
+                              </span>
+                            </Tooltip>
                           </div>
                           {/* 영감 매핑 버튼 */}
                           <button

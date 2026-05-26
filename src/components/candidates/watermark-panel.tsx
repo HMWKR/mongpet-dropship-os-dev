@@ -22,6 +22,7 @@ import { useState } from 'react';
 import { ShieldAlert, ShieldCheck, ScanSearch, Loader2 } from 'lucide-react';
 import { useWatermarkDetect, useWatermarkDetections } from '@/hooks/use-watermark-detect';
 import { toErrorMessage } from '@/lib/error-message';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { WatermarkDetectionRegion, WatermarkDetectionResult } from '@/types';
 
 interface Props {
@@ -309,9 +310,14 @@ function RegionList({ regions }: { regions: WatermarkDetectionRegion[] }) {
               <span className="text-slate-700 dark:text-slate-200">{labelForType(region.type)}</span>
             </span>
             {region.text && (
-              <span className="ml-2 max-w-[140px] truncate text-slate-500 dark:text-slate-400" title={region.text}>
-                {region.text}
-              </span>
+              <Tooltip content={region.text}>
+                <span
+                  tabIndex={0}
+                  className="ml-2 max-w-[140px] truncate text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {region.text}
+                </span>
+              </Tooltip>
             )}
           </li>
         ))}

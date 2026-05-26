@@ -19,6 +19,7 @@
  */
 import { useEffect } from 'react';
 import { ExternalLink, Star, Truck, X } from 'lucide-react';
+import { Tooltip } from '@/components/ui/tooltip';
 import type { AlternativeSupplier, PriceStats } from '@/types';
 import { safeExternalHref } from '@/lib/url';
 
@@ -279,8 +280,18 @@ function SupplierRow({
               확인
               <ExternalLink className="h-3 w-3" aria-hidden />
             </a>
+          ) : sourceUrl ? (
+            <Tooltip content="유효하지 않은 URL">
+              <span
+                tabIndex={0}
+                className="text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                aria-label="유효하지 않은 URL"
+              >
+                —
+              </span>
+            </Tooltip>
           ) : (
-            <span className="text-slate-400" title={sourceUrl ? '유효하지 않은 URL' : ''}>—</span>
+            <span className="text-slate-400" aria-label="외부 링크 미제공">—</span>
           );
         })()}
       </td>
