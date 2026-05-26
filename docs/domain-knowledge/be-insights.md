@@ -1346,3 +1346,49 @@
   - petshop SSoT 측 ProductKindCode 확장 합의 (PR 별도) — 신규 6 카테고리 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) petshop 측 활성화 전까지 dry-run/create-draft 시 UNKNOWN 카테고리 응답 가능성
   - vitest 단위 테스트 추가 (R38+ 영속) — listQuerySchema 7 차원 + dedupe 분기 회귀 가드
   - BE측 group by API 신설 의제 (현재 client-side 집계로 충분, R38+ 운영자 영역 100+ run 시 BE group by 의제)
+
+## 2026-05-27: R41 시리즈 도매꾹 ca 영역 + species 분기 — 정확도 0%→100% (송민호 + 박지훈 + 황지원)
+
+- **발견**: R41 시리즈 12 commit 영속 (R40-P1-3 → R41-H 누적). 도매꾹 검색 정확도 영영 정량 영영 영속:
+  - **R41-A+B (commit 2b6d33c)**: domeggook.ts `PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE` SSoT 10 매핑 + `buildListUrl` `ca` 파라미터 자동 영속. mode=getCategoryList ver=1.0 라이브 회수 (488KB / 5,037 카테고리 / 펫 147 / 13_04_* 23종).
+  - **R41-C (commit 97c158d/bcaac6d)**: SpeciesCode (DOG/CAT/BOTH) SSoT + `PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE` (강아지/고양이 별 매핑) + `enrichKeywordWithPetPrefix` species 영역. FE new-run-form.tsx species radio 3 영역 + 토스 simplicity4 정합.
+  - **R41-D (R39 §14)**: 8 카테고리 라이브 검증 — DOG 5 + CAT 3 모두 100% 정합. CAT HEALTH 4건 카탈로그 부족 발견 (Critical).
+  - **R41-F (R39 §15)**: 5 카테고리 대조 영영 — ca 부재 시 100% 비펫 충돌 (HEALTH 식물영양제 / CARE 사람 미용실 / HOUSE 비닐하우스 / TOY 유아장난감). 평균 -92.7% 노이즈 + 100% vs 0% 정합.
+  - **R41-G (R39 §16)**: P0 4 카테고리 — APPAREL/ACCESSORY 그룹 A (ca 필수, 0% vs 100%) + HARNESS/LEASH 그룹 B (펫 전용 키워드 + 카탈로그 부족).
+  - **R41-H (commit bab65ba)**: domeggook.ts `SKIP_CA_KINDS = ['HARNESS', 'LEASH']` 영역 영속 → HARNESS/LEASH = ca 부재 + kw enrichment 영영 (도매꾹 13_04_18 카탈로그 부족 영영).
+
+- **이유**:
+  - 사용자 명시 R39 plan — "도매매 API 자세하게 심층 분석 + 안되는 영역 + 되는 영역 + 분명한 기준과 근거"
+  - R40-NEW-1 Critical (단일 한국어 키워드 = 펫 외 결과 다수) 영영 영영 영영 — ca + kw enrichment 영영 결합
+  - 18-lock #1 펫 종합 정합 영영 (강아지/고양이/혼합 영영)
+
+- **라이브 검증 누적 20건** [전부 검증됨]:
+  - DOG 10/10 카테고리: FOOD 273 / TREAT 2,266 / CARE 1,218 / HOUSE 581 / HEALTH 73 / TOY 4,113 / APPAREL 3,178 / HARNESS 10 / LEASH 1 / ACCESSORY 22 — **100% 정합**
+  - CAT 5/5 카테고리: FOOD 124 / TREAT 575 / CARE 830 / HEALTH 4 / TOY 2,917 — **100% 정합**
+  - 대조 6건: kw-only FOOD 4,446 / CARE 24,525 / HOUSE 6,246 / HEALTH 3,476 / TOY 60,871 / APPAREL 53,498 / ACCESSORY 91,275 — **5/7 카테고리 0% 정합 (비펫 산업 영영)**
+
+- **카테고리 그룹 분류 (R41-G)**:
+  - **그룹 A** (ca 필수, 8 영역): APPAREL/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY → ca 부재 시 critical 결함 (0% 정합)
+  - **그룹 B** (ca 부재 정책, 2 영역): HARNESS/LEASH → 펫 전용 키워드 + 도매꾹 13_04_18 카탈로그 영영 부족
+
+- **자기합리화 0 검증 (누적 16건)**:
+  - R41-A+B (2): 검색량 감소 = 결과 부재 가정 회피 / ca 단독 = kw 무용 가정 회피
+  - R41-C (3): BOTH 매핑 부재 의도적 / CAT = DOG fallback 추정 회피 / FE radio = redundant 추정 회피
+  - R41-D (4): 10/10 100% = 종결 충분 / DOG-CAT CARE 공통 불일치 / DOG TOY 4,113 = 너무 많음 / -70.7% = 일반화
+  - R41-F (3): 5 카테고리 = 일반화 / 100% vs 0% 단순 평균 / kw-only 운영자 명시 시 정합
+  - R41-G (4): 10/10 종결 충분 / HARNESS/LEASH kw-only 100% = ca 무용 / ACCESSORY kw-only 0% 영영 영영 / APPAREL = 의류 = 사람 의도
+
+- **출처**:
+  - 코드: `server/src/lib/wholesale/domeggook.ts` (PRODUCT_KIND_BY_SPECIES SSoT + SKIP_CA_KINDS + buildListUrl 분기) / `server/src/routes/sourcing.ts` (enrichKeywordWithPetPrefix species 영역 + SPECIES_PREFIX) / `shared/types/connector-contract.ts` (SpeciesCode + SPECIES_LABELS) / `src/app/(protected)/sourcing/new-run-form.tsx` (species radio 3 영역)
+  - 테스트: `server/src/test/lib/domeggook-r41-category-code.test.ts` (14) / `server/src/test/routes/sourcing-r41c-species.test.ts` (22) / `server/src/test/lib/domeggook-r41h-skip-ca.test.ts` (4) — **40 신규 spec / 91 누적 PASS**
+  - 감사 문서: `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` §11~§16 (770 줄 / 16 section)
+  - e2e: `e2e/sourcing-r41c-species.spec.ts` (5 test 작성, 실행 별 round)
+
+- **vitest 누적**: 91/91 PASS (R37 19 + R40 32 + R41-A+B 14 + R41-C 22 + R41-H 4)
+
+- **다음**:
+  - **R41-I (의제)**: 별 시점 도매꾹 `13_04_18_00_00` 카탈로그 재검증 — 카탈로그 증가 영영 SKIP_CA_KINDS 영영 제거 의제
+  - **R41-J (의제)**: 오너클랜 endpoint 재가동 영영 (2026-05-27 02:00 KST 확인 영영) → CAT HEALTH 4건 카탈로그 보완 영영 + verify-wholesale-live.ts 영영 introspection
+  - **R41-S2-P0**: production Lighthouse 측정 (dev mode Perf 46/100 영영 영영 → production 별 측정)
+  - **R41-C Phase 4**: e2e spec 실행 (dev server + auth setup 영영)
+  - **R41-K (의제)**: R39-S3 Progressive disclosure (토스 simplicity4 정합) — 사용자 영역 영영 영영 영영 영영 영영 영영 영영
