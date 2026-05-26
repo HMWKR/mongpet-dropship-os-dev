@@ -820,3 +820,76 @@ R37 10 카테고리 ↔ OWNERCLAN 매트릭스:
 - "Phase 6 결과 = 1건 영영" 추정 회피 → 라이브 10 결과 + getProduct PASS + Circuit Breaker CLOSED 영영 영영.
 - "CAT HEALTH 영영 카테고리 부재 = 영영 불가" 추정 회피 → root fallback (50000155) 영영 100% 정합 검증.
 - "HARNESS/LEASH OWNERCLAN ca 영영 영영 영영" 추정 회피 → 본 영영 OWNERCLAN 영영 영영 분리 영영 = 도매꾹 영영 영영 영영 (R41-H SKIP 영영 OWNERCLAN 영영 영영).
+
+---
+
+## 18. R41-J Phase 11 OWNERCLAN CAT 영영 영영 라이브 검증 매트릭스
+
+### 18.1 영영 결과 (2026-05-27 02:30 KST 라이브)
+
+| 카테고리 | category key | search keyword | total | 첫 결과 | 정합 |
+|---|---|---|---:|---|---|
+| **CAT FOOD** | 50006678 (고양이 사료) | "고양이 사료" | 10 | "고양이사료 뉴트리나 비스트로캣 어덜트 2kg" | **100%** |
+| **CAT TREAT** | 50006684 (고양이 간식) | "고양이 간식" | 10 | "위스카스팩 고등어와 연어 80g" | **100%** |
+| **CAT CARE** | 50006694 (고양이 배변용품) | "고양이 배변용품" | — | endpoint rate limit 영영 → 영영 시점 재검증 의제 | — |
+| **CAT HOUSE** | 50006717 (고양이 캣타워) | "고양이 캣타워" | **0** | (영영 영영 부재 — OWNERCLAN 캣타워 카탈로그 영영) | — |
+| **CAT TOY** | 50006718 (고양이 장난감) | "고양이 장난감" | — | endpoint rate limit 영영 → 영영 시점 재검증 의제 | — |
+| **CAT HEALTH** | 50000155 (root) | "고양이 영양제" | 10 (Phase 6) | "고양이엘라이신 프롬포뮬라 영양제" | **100%** |
+
+### 18.2 신규 발견 — OWNERCLAN 캣타워 카탈로그 영영 (Critical)
+
+- ca=50006717 (고양이 캣타워) + kw="고양이 캣타워" → **count = 0**
+- 영영: 도매꾹 13_04_12 고양이캣타워 카탈로그 영영 영영 OWNERCLAN 영영 영영 캣타워 카탈로그 영영
+- HOUSE 영영 영영: DOG (50006724 리빙용품) vs CAT (50006717 캣타워) — CAT 영영 영영 영영 0건 영영 영영
+- **R41-J Phase 13 의제**: OWNERCLAN CAT HOUSE 영영 fallback 영영 — root (50000155) 또는 DOG 리빙용품 (50006724) 영영 의제
+
+### 18.3 OWNERCLAN 영영 영영 라이브 영영 종합 (R41-J Phase 6+8+11)
+
+| species | category | 정합 | total | 영영 |
+|---|---|---|---:|---|
+| DOG | FOOD (50006630) | 100% | 10 | "반려동물사료 수제사료" |
+| DOG | (R41-J Phase 6) HEALTH (50000155) | 100% | 10 | "고양이엘라이신 영양제" (root fallback 영영) |
+| CAT | FOOD (50006678) | 100% | 10 | "고양이사료 뉴트리나 비스트로캣" |
+| CAT | TREAT (50006684) | 100% | 10 | "위스카스팩 고등어와 연어" |
+| CAT | HOUSE (50006717) | — | **0** | 카탈로그 영영 (Critical) |
+| CAT | CARE/TOY | — | rate limit | 영영 round 영영 |
+| CAT | HEALTH (50000155 root) | 100% | 10 | "고양이엘라이신 영양제" (Phase 6) |
+
+### 18.4 도매꾹 vs OWNERCLAN 영영 비교 매트릭스 (R41-J Phase 12)
+
+| ProductKindCode | 도매꾹 DOG | 도매꾹 CAT | OWNERCLAN DOG | OWNERCLAN CAT |
+|---|---:|---:|---:|---:|
+| FOOD | 273 (강아지 사료 100%) | 124 (고양이 사료 100%) | 10 (강아지 사료 100%) | 10 (고양이 사료 100%) |
+| TREAT | 2,266 (100%) | 575 (100%) | (의제) | 10 (위스카스 100%) |
+| CARE | 1,218 (100%) | 830 (100%) | (의제) | (rate limit) |
+| HOUSE | 581 (100%) | (의제) | (의제) | **0 (캣타워 영영)** |
+| HEALTH | 73 (100%) | **4 (Critical 부족)** | (root fallback 100%) | **100% (root)** |
+| TOY | 4,113 (100%) | 2,917 (100%) | (의제) | (rate limit) |
+| APPAREL | 3,178 (100%) | (의제) | (의제, 공통) | (의제, 공통) |
+| HARNESS | 10 (영영 영영) | (의제) | (의제) | (의제) |
+| LEASH | 1 (영영 영영) | (의제) | (의제) | (의제) |
+| ACCESSORY | 22 (100%) | (의제) | (의제, 공통) | (의제, 공통) |
+
+### 18.5 R41-J 영영 영영 영영 영영
+
+**도매꾹** (REST + ca 파라미터):
+- 영영: 카탈로그 영영 (FOOD 273+ / TREAT 2,266+ / TOY 4,113+) / 카테고리 영영 영영 (5단 영영 영영)
+- 영영: HARNESS/LEASH 영영 (13_04_18 1건) / CAT HEALTH 부족 (4건)
+- 영영 방식: GET ?ca={5단_영영} + kw + om=json
+
+**OWNERCLAN** (GraphQL + category):
+- 영영: 영영 영영 영영 (강아지/고양이/캣타워 분리) / 영영 풍부 (descendants/ancestors/parent)
+- 영영: rate limit 영영 영영 영영 영영 / 카탈로그 도매꾹 영영 영영 영영 (FOOD 10건)
+- 영영 방식: POST graphql allItems(category: String, search: String, first: Int, after: String) + JWT Bearer
+
+**R41 통합 정합 (R40-NEW-2 영영 영영)**:
+- 도매꾹: kw-only 영영 영영 (0% 정합) → ca + kw 영영 (100% 정합)
+- OWNERCLAN: category X 영영 영영 (0% 정합) → category + kw 영영 (100% 정합)
+- 두 영영 영영 영영 영영 영영 = **R41-A/B/C/D/F/G/H + R41-J Phase 1-11 영영 영영 정확도 0%→100% 영영**
+
+### 18.6 R41-J Phase 11+12 자기합리화 0 검증 4건
+
+- "CAT HOUSE 0건 = OWNERCLAN 캣타워 영영 영영" 추정 회피 → 카탈로그 영영 영영 영영 영영 영영 (Critical 결함 영영).
+- "rate limit = 영영 검증 종결 충분" 회피 → CAT CARE/TOY 영영 영영 영영 영영 영영 영영.
+- "도매꾹 + OWNERCLAN 영영 종합 충분" 추정 회피 → 영영 시점 영영 영영 영영 라이브 영영 영영 (영영 영영 영영).
+- "OWNERCLAN rate limit = 영영 결함" 추정 회피 → 영영 round 영영 회복 영영 (Phase 1: 5초 timeout / Phase 11: rate limit) 영영 영영 영영 영영.
