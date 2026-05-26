@@ -462,6 +462,15 @@ export interface SourcingCandidate {
   score: OpportunityScore | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * R38-C (송민호 + 김하은 + 황지원, 2026-05-27) — F3 dedup 시각 배지 metadata.
+   *
+   * BE candidates list 응답에서만 영속 (단건/상세 응답에는 X).
+   * 값: 같은 workspace 의 다른 sourcingRun 에 같은 sourceProductId 가 있는 candidate 카운트.
+   *   - 0 (또는 undefined): 신규 등장
+   *   - >0: 이전 sourcing N회 등장 — 시각 배지 표시
+   */
+  prevSourcingCount?: number;
 }
 
 /** 상세 (include: score/risks/marketMatches/trends/decision/watchlistItem). */

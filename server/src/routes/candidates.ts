@@ -535,7 +535,57 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
       });
     }
 
-    return sendPaginated(reply, items, total, page, limit);
+    /**
+     * R38-C (송민호 + 황지원 + 김하은, 2026-05-27) — F3 dedup 시각 배지 metadata 영속.
+     *
+     * 본 페이지의 모든 candidate 의 sourceProductId 집합 → workspace 전역 candidate 수 매칭.
+     * - prevSourcingCount: 같은 sourceProductId 의 candidate 가 본 페이지 외 영역에 N개 영속할 때 N
+     * - 본 페이지의 candidate 자체는 제외 (id NOT IN 본 페이지 ids)
+     *
+     * 1회 prisma.sourcingCandidate.findMany (workspace 전역) 영속 — per-candidate N+1 회피.
+     * sourcing.ts R37 Phase A 2차 dedupe 분기 패턴 정합 (run: { workspaceId } relation filter).
+     *
+     * 자기합리화 회피:
+     *  - "client-side 페이지 내 매칭만" 회피 → BE 측 workspace 전역 매칭 정확성 영속
+     *  - "BE 영역 부담 회피" → 1회 단일 findMany select 만, per-candidate N+1 영역 0
+     */
+    const sourceIds = new Set<string>();
+    const pageIds = new Set<string>();
+    for (const c of items) {
+      pageIds.add(c.id);
+      const prod = c.product as { sourceProductId?: string } | null;
+      if (prod?.sourceProductId) sourceIds.add(prod.sourceProductId);
+    }
+    const occurrenceMap = new Map<string, number>();
+    if (sourceIds.size > 0) {
+      const previous = await prisma.sourcingCandidate.findMany({
+        where: {
+          run: { workspaceId: request.authUser!.workspaceId },
+          id: { notIn: Array.from(pageIds) },
+          OR: Array.from(sourceIds).map((sid) => ({
+            product: { path: ['sourceProductId'], equals: sid },
+          })),
+        },
+        select: { product: true },
+      });
+      for (const row of previous) {
+        const prod = row.product as { sourceProductId?: string } | null;
+        const sid = prod?.sourceProductId;
+        if (sid) occurrenceMap.set(sid, (occurrenceMap.get(sid) ?? 0) + 1);
+      }
+    }
+    const itemsWithDedup = items.map((c) => {
+      const prod = c.product as { sourceProductId?: string } | null;
+      const sid = prod?.sourceProductId;
+      const prevCount = sid ? (occurrenceMap.get(sid) ?? 0) : 0;
+      return {
+        ...c,
+        // R38-C dedup metadata — FE candidate-card 시각 배지 정합.
+        prevSourcingCount: prevCount,
+      };
+    });
+
+    return sendPaginated(reply, itemsWithDedup, total, page, limit);
   });
 
   // ─── GET /candidates/winning — Winning Products 큐레이션 (R16-3 P2-11, 한서윤) ───
@@ -1047,6 +1097,86 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
             metadata: {
               candidateId: p.data.id,
               channelKeys,
+              updatedAt: new Date().toISOString(),
+            },
+          },
+        }),
+      ]);
+      return sendSuccess(reply, updated);
+    },
+  );
+
+  // ── Stage 4-4 (R30 plan, 2026-05-25, be-api-developer) ────────────────────────
+  //   PATCH /candidates/:id/size-chart — 운영자 사이즈표 수동 오버라이드.
+  //
+  // 흐름:
+  //   1. SupplierSizeMapping 자동 매핑 (Stage 4-2) 으로 product.sizeChart 가 자동 채워짐.
+  //   2. 자동 매핑 없는 candidate 또는 자동 매핑 잘못된 candidate 는 본 영역에서 운영자 수동 입력.
+  //   3. JSONB merge — 다른 product 키 보존 + sizeChart 영역만 갱신.
+  //
+  // RBAC: OPERATOR_ROLES (channel-variants 패턴 정합).
+  // Zod: petfit schemas.ts:102-117 sizeChartRowSchema/sizeChartSchema 정합.
+  //   chest 필수 (petfit pipeline:494 REQUIRED_SIZE_AXES) — Zod 영역 require.
+  //   neck/back/weightKgMin/weightKgMax optional, > 0 if present.
+  //
+  // AuditLog: action='CANDIDATE_SIZE_CHART_UPDATED' (R8 컨벤션 정합).
+  fastify.patch(
+    '/:id/size-chart',
+    { preHandler: requireRole(...OPERATOR_ROLES) },
+    async (request, reply) => {
+      const p = idParam.safeParse(request.params);
+      if (!p.success) return reply.status(400).send(fail('VALIDATION_ERROR', '잘못된 ID'));
+
+      // CR-fix S5-1 (frontend-review 2026-05-26, 이서현 fe-lead) — shared SSoT 사용:
+      //   기존 인라인 Zod → shared/types/supplier-size-mapping-schema.ts 의 sizeChartFormSchema 재사용.
+      //   FE SizeChartEditor 가 동일 스키마 + RHF zodResolver 사용 → BE/FE 룰 drift 0.
+      const { sizeChartFormSchema } = await import('@shared/types/supplier-size-mapping-schema.js');
+      const sizeChartPatchSchema = z.object({
+        sizeChart: sizeChartFormSchema.nullable(), // null = 명시 제거.
+      });
+
+      const b = sizeChartPatchSchema.safeParse(request.body);
+      if (!b.success) {
+        return reply.status(400).send(fail('VALIDATION_ERROR', 'sizeChart 형식 오류'));
+      }
+
+      const workspaceId = request.authUser!.workspaceId;
+      const userId = request.authUser!.userId;
+
+      // SEC-01 — workspace 스코프 + product JSONB 회수.
+      const candidate = await prisma.sourcingCandidate.findFirst({
+        where: { id: p.data.id, run: { workspaceId } },
+        select: { id: true, product: true },
+      });
+      if (!candidate) return reply.status(404).send(fail('NOT_FOUND', '후보를 찾을 수 없습니다'));
+
+      // JSONB merge — 다른 product 키 보존.
+      const product = (candidate.product as Record<string, unknown> | null) ?? {};
+      const sc = b.data.sizeChart;
+      const newProduct: Record<string, unknown> = { ...product };
+      if (sc === null) {
+        delete newProduct.sizeChart; // 명시 제거.
+      } else {
+        newProduct.sizeChart = sc;
+      }
+
+      // 트랜잭션 — update + AuditLog (R8 컨벤션 정합).
+      const [updated] = await prisma.$transaction([
+        prisma.sourcingCandidate.update({
+          where: { id: p.data.id },
+          data: { product: newProduct as Prisma.InputJsonValue },
+        }),
+        prisma.auditLog.create({
+          data: {
+            workspaceId,
+            actorUserId: userId,
+            action: 'CANDIDATE_SIZE_CHART_UPDATED',
+            targetType: 'sourcing_candidate',
+            targetId: p.data.id,
+            metadata: {
+              candidateId: p.data.id,
+              rowCount: sc ? sc.rows.length : 0,
+              cleared: sc === null,
               updatedAt: new Date().toISOString(),
             },
           },

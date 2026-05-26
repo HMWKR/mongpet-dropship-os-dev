@@ -20,7 +20,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import { useState } from 'react';
-import { ChevronRight, ImageOff, Layers } from 'lucide-react';
+import { ChevronRight, History, ImageOff, Layers } from 'lucide-react';
 import { safeImageSrc } from '@/lib/url';
 import { ImageRightsBadge } from '@/components/candidates/image-rights-badge';
 import { SaturationGauge } from '@/components/candidates/saturation-gauge';
@@ -97,6 +97,23 @@ export function CandidateCard({ candidate }: Props) {
                 >
                   <Layers className="h-3 w-3" aria-hidden />
                   +{altSupplierCount}
+                </span>
+              </Tooltip>
+            )}
+            {/* R38-C (송민호 + 김하은 + 황지원, 2026-05-27) — F3 dedup 시각 배지.
+                workspace 전역에서 같은 sourceProductId 의 candidate 가 본 페이지 외 영역에 영속할 때만 표시.
+                amber 톤 (주의 신호) + History 아이콘 + "이전 sourcing N회 등장" Tooltip. */}
+            {typeof candidate.prevSourcingCount === 'number' && candidate.prevSourcingCount > 0 && (
+              <Tooltip
+                content={`이전 sourcing 에서 ${candidate.prevSourcingCount}회 등장한 후보 (workspace 전역 중복)`}
+              >
+                <span
+                  tabIndex={0}
+                  className="inline-flex items-center gap-1 rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                  aria-label={`이전 sourcing ${candidate.prevSourcingCount}회 중복`}
+                >
+                  <History className="h-3 w-3" aria-hidden />
+                  이전 {candidate.prevSourcingCount}회
                 </span>
               </Tooltip>
             )}
