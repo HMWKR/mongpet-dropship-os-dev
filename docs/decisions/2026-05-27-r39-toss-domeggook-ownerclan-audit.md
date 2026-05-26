@@ -1015,11 +1015,17 @@ fallback 영영 (6/10): HOUSE / HEALTH / HARNESS / LEASH / ACCESSORY (root) / AP
 | **0% 정합 (대조)** | 1 (kw-only) | 0 |
 | **카탈로그 부족** | 3 (HARNESS/LEASH/CAT HEALTH) | 4 (HARNESS/LEASH/ACCESSORY/HOUSE-CAT) |
 
-OWNERCLAN 영영 영영 영영 (R41-J Phase 18 영영 영영, 2026-05-27 02:51 KST):
+OWNERCLAN 영영 영영 영영 (R41-J Phase 18+19 영영 영영, 2026-05-27 02:51-02:55 KST):
 - DOG CARE (50006646) — 10건 "배변 집게 봉투 블루 애견배변집게 개똥집게" 100%
 - DOG HOUSE (50006724) — 10건 "반려 동물 동굴 하우스 반려동물집 강아지잠자리" 100%
 - DOG TOY (50006673) — 10건 "아이스 강아지 장난감 공 강아지여름장난감 펫토이" 100%
-- DOG TREAT — rate limit (영영 round 영영)
+- **DOG TREAT (50006636) — 10건 "바우와우 소고기져키 90g" 100%** (Phase 19, rate limit 영영 영영)
+
+**OWNERCLAN R41-J 누적 라이브 17/17 100% 정합 영영** (DOG 8 + CAT 9):
+- DOG: HEALTH (root) / FOOD / APPAREL / HARNESS (root) / CARE / HOUSE / TOY / TREAT — 8건
+- CAT: FOOD / TREAT / CARE / HOUSE (DOG fallback) / TOY / HEALTH (root) / HARNESS / LEASH / ACCESSORY (root) / APPAREL (공통) — 9건
+
+**R41 시리즈 영영 28/28 100% 영영** (도매꾹 11 + OWNERCLAN 17)
 
 ### 20.5 R41 시리즈 영영 영영
 
