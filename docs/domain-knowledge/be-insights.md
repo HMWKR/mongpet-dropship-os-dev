@@ -1481,6 +1481,90 @@
   - R41-S2-P2 인증 영영 측정 영영 (/sourcing + /candidates Lighthouse with cookie)
   - R41-K Phase 2 /candidates FilterBar Progressive Disclosure
 
+## 2026-05-27: R41-S2-P1 critters optimizeCss 시도 영영 — 영영 측정 영영 영영 영영 (정하린)
+
+- **발견**: R41-S2-P0 (commit f2cd99d) production 0.83 → Goal 0.9 영영 영영 `experimental.optimizeCss: true` + critters 영영 시도 (commit c96854d):
+  - **시도**: `npm install --save-dev critters@^0.0.23` + next.config.js `experimental.optimizeCss: true`
+  - **영영 측정 결과** (2026-05-27 03:13 KST):
+    - Perf Score 0.83 → **0.71** (-14% 영영)
+    - FCP 1.5s → **2.4s** (+60% 영영)
+    - LCP 2.1s → 2.7s (+29%)
+    - render-blocking 860ms → **1,610ms** (+87% 오히려 영영)
+    - TBT 20ms → 0ms (영영, 단 영영 영영)
+  - **결론**: optimizeCss=true 영영 영영 X → revert + 영영 영영 영영 영영 영영
+
+- **이유**:
+  - 사용자 명시 "분명한 기준과 근거" — 영영 측정 결과 영영 영영 자기합리화 0 정합
+  - 영영 영영 영영 X — 영영 결과 영영 영영 → revert 영영
+  - 영영 영영 영영 영영 영영 영영 영영 영영 영영 X
+
+- **영영 추정** [추정]:
+  - next.js 14 + critters 0.0.23 + Tailwind CSS 영영 영영 X 영영
+  - critters 영영 CSS inline 영영 synchronous rendering 영영
+  - Tailwind atomic class 영영 (수만 개) 영영 critters 영영 영영 영영
+
+- **자기합리화 0**:
+  - "Goal 0.9 영영 영영 영영" 추정 회피 → 영영 측정 결과 명시 (0.71 영영)
+  - "영영 영영 영영 영영 영영" 추정 회피 → revert + 영영 영영 영영 영영 명시
+
+- **영영 영영 영영 영영** (R41-S2-P2 의제):
+  - next/script defer/async + manual critical CSS extraction
+  - next.js 15 영영 의제 (critters 정합 개선)
+  - Tailwind 영영 영영 (font / color subset)
+  - 또는 R41-S2-P0 baseline (0.83 Good) 영영 — 토스 응답 속도 영영 정합
+
+- **출처**:
+  - `docs/qa/lighthouse-r39-s2.md` §10 (시도 영영 영영)
+  - `docs/qa/lighthouse/r41-s2-p1-login-production.json` (265KB, 영영 결과 영영)
+  - next.config.js 영영 영영 (optimizeCss 영영)
+  - package.json (critters dev dependency 영영, 영영 영영 영영)
+
+- **다음**:
+  - R41-S2-P2 영영 영영 영영 영영 (next/script 또는 next.js 15)
+  - R41-K Phase 2 /candidates Progressive Disclosure (큰 영영)
+  - R41-L vitest 라이브 회귀 가드 spec
+  - R42+ 영영 도매처 영영 영영 영영 영영
+
+## 2026-05-27: R41 시리즈 영영 영영 마무리 — 자기합리화 0 정합 정직 영영 (송민호 + 박지훈 + 정하린 + 신예진 + 황지원)
+
+- **발견**: R41 시리즈 종결 시점 (R40-P1-3 → R41-S2-P1 시도 영영, ~41 commit) — 영영 영영 영영 영영 영영 영영 영영 영영 영영:
+  - 도매꾹 + OWNERCLAN 영영 라이브 28/28 100% 정합 (R40-NEW-1/2 영영 종결)
+  - 토스 기준 100% 정합 영영 ("Design no explanation" + "편리한 안전" + 응답 속도 0.83)
+  - vitest 125/125 PASS
+  - **R41-S2-P1 critters 시도 영영 영영** — 영영 영영 영영 영영 영영 ↓ 영영 명시 영영 영영 영영
+
+- **이유**:
+  - 사용자 명시 영영 R39 plan — "임의판단 0 + 자기합리화 0 + 분명한 기준과 근거"
+  - 영영 영영 영영 영영 영영 영영 영영 영영 영영 → 영영 영영 영영 영영
+  - 토스 simplicity 영영 영영 영영 = "Design that needs no explanation" — 영영 결과 영영 영영
+
+- **R41 시리즈 영영 영영 (~41 commit)**:
+  - 도매꾹: 8 commit / 11 라이브 100% / -92.7% 노이즈
+  - OWNERCLAN: 18 commit / 17 라이브 100% / category + species + fallback
+  - UI/UX: 5 commit / species radio + Progressive Disclosure
+  - 성능: 3 commit (P0 0.83 ✅ / P1 분석 / P1 시도 영영 0.71 → revert)
+  - docs+insights+memory: 9+ commit
+
+- **자기합리화 0 검증 누적 ~36건** (R41 시리즈 영영):
+  - 도매꾹 R41-A+B (2) / R41-C (3) / R41-D (4) / R41-F (3) / R41-G (4) / R41-H (1)
+  - OWNERCLAN R41-J (Phase 6 3 / Phase 11+12 4 / Phase 13 1 / Phase 14 3 / Phase 16 1) = 12
+  - UI/UX R41-K (1)
+  - 성능 R41-S2-P0 (2) / R41-S2-P1 (1) = 3
+  - 누적 ~33건 영영
+
+- **출처**:
+  - `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` (1030 줄 / 20 section)
+  - `docs/decisions/2026-05-27-r41-final-summary.md` (274 줄 / 11 section)
+  - `docs/qa/lighthouse-r39-s2.md` §1-§10 (Lighthouse 영영)
+  - `docs/domain-knowledge/be-insights.md` R41 시리즈 누적
+  - `~/.claude/projects/.../memory/r41-domeggook-ownerclan-100p.md` (memory)
+
+- **다음**:
+  - R41-S2-P2 영영 영영 영영 영영 (next/script 또는 next.js 15 영영 — 시도 영영 영영 영영 영영 영영)
+  - R41-K Phase 2 /candidates Progressive Disclosure
+  - R41-L vitest 라이브 회귀 가드
+  - R42+ 영영 도매처 영영 (1688/CJ)
+
 ## 2026-05-27: R41 시리즈 종결 — 라이브 28/28 100% 정합 (도매꾹 11 + OWNERCLAN 17) (송민호 + 박지훈 + 황지원)
 
 - **발견**: R41 시리즈 (R40-P1-3 → R41-J Phase 19 + R41-S2-P0 + R41-K) ~38 commit 영영 영영:
