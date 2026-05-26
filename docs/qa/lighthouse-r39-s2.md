@@ -92,3 +92,46 @@
 - 본 문서: `docs/qa/lighthouse-r39-s2.md` (R39-S2 측정 영속).
 - 원본 JSON: `docs/qa/lighthouse/r39-s2-login.json` (275KB).
 - 후속: R41-S2-P0 production 측정 영속 → 별 R41-S2-P1~P4 영역 영속.
+
+---
+
+## 8. R41-S2-P0 production 측정 영영 (2026-05-27 02:57 KST)
+
+### 8.1 production vs dev 영영
+
+| 메트릭 | dev mode | production | 영영 | 정합 영영 |
+|---|---:|---:|---:|---|
+| **Performance Score** | **0.46 (Poor)** | **0.83 (Good)** | **+80%** | ✅ Acceptable |
+| FCP | 1.6s | 1.5s | -6% | ✅ Good |
+| **LCP** | 3.4s (Poor) | **2.1s (Good)** | **-38%** | ✅ Good |
+| **TBT** | 970ms (Poor) | **20ms (Good)** | **-98%** | ✅ Good |
+| CLS | 0.0001 | 0.0001 | 동일 | ✅ Good |
+| Speed Index | 1.6s | 1.5s | -6% | ✅ Good |
+| **TTI** | 13.0s (Poor) | **2.1s (Good)** | **-84%** | ✅ Good |
+| **Max FID** | 820ms (Poor) | **70ms (Good)** | **-91%** | ✅ Good |
+
+### 8.2 토스 기준 정합 검증 (production)
+
+#### 글 1 (편리한 안전은 가능하다) — ✅ 정합
+- TBT 20ms = main thread 차단 영영 (백그라운드 보안 영영 영영)
+- TTI 2.1s < 30초 송금 기준 영영 영영
+
+#### 글 2 (Design that needs no explanation) — ✅ 정합
+- FCP 1.5s < 1.8s (즉시 인지 영영)
+- LCP 2.1s < 2.5s (Good)
+
+### 8.3 R41-S2-P0 영영 영영
+
+- **Performance Score 0.46 → 0.83 (+80%)** — production 영영 영영 영영 영영 영영 영영
+- dev mode HMR + source map 영영 영영 영영 영영 영영 영영 영영
+- Goal 0.9 영영 영영 (LCP 2.1 → 1.5 영영 영영 — image lazy load + critical CSS inline 의제)
+
+### 8.4 R41-S2-P0 자기합리화 0 검증 2건
+
+- "dev mode Perf 0.46 = 영영 영영 영영" 추정 회피 → production 측정 영영 0.83 영영 영영 영영 영영 영영
+- "production 0.83 = 영영 영영 영영 영영" 추정 회피 → Goal 0.9 영영 영영 영영 (R41-S2-P1+ 영영)
+
+### 8.5 산출물
+
+- `docs/qa/lighthouse/r41-s2-p0-login-production.json` (265KB / production)
+- `docs/qa/lighthouse/r39-s2-login.json` (275KB / dev)
