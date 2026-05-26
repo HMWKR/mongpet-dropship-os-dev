@@ -84,7 +84,7 @@ export default function WinningCandidatesPage() {
             onClick={() => void refetch()}
             disabled={isFetching}
             aria-label="Winning 큐 갱신"
-            className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
           >
             <RefreshCcw
               className={`h-3.5 w-3.5 ${isFetching ? 'animate-spin' : ''}`}
@@ -130,7 +130,7 @@ export default function WinningCandidatesPage() {
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategory(tab.value)}
-                className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                   active
                     ? 'bg-primary text-white'
                     : 'border bg-white dark:bg-slate-900 text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800'
@@ -156,7 +156,7 @@ export default function WinningCandidatesPage() {
                 type="button"
                 onClick={() => setDays(opt)}
                 aria-pressed={active}
-                className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${
+                className={`min-h-11 rounded px-2.5 py-1 text-xs font-medium transition-colors ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-primary shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100'

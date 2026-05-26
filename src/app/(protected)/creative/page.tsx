@@ -31,7 +31,7 @@ export default function CreativePage() {
             <button
               type="button"
               onClick={() => setShowForm((v) => !v)}
-              className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              className="min-h-11 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
             >
               {showForm ? '폼 닫기' : 'New Brief'}
             </button>
@@ -122,13 +122,13 @@ function BriefForm({ workspaceId, onDone }: { workspaceId: string; onDone: () =>
         </p>
       )}
       <div className="flex justify-end gap-2">
-        <button type="button" onClick={onDone} className="rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
+        <button type="button" onClick={onDone} className="min-h-11 rounded-md border px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800">
           취소
         </button>
         <button
           type="submit"
           disabled={create.isPending}
-          className="flex items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
+          className="flex min-h-11 items-center gap-2 rounded-md bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-60"
         >
           {create.isPending && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
           생성

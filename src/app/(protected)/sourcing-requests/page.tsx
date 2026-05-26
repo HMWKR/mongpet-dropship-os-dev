@@ -62,7 +62,7 @@ export default function SourcingRequestsPage() {
           canCreate ? (
             <Link
               href="/sourcing-requests/new"
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
               aria-label="신규 소싱 요청 작성"
             >
               <Plus className="h-4 w-4" aria-hidden />
@@ -93,7 +93,7 @@ export default function SourcingRequestsPage() {
                 setPage(1);
               }}
               aria-pressed={active}
-              className={`whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors ${
+              className={`min-h-11 whitespace-nowrap rounded-full border px-2.5 py-1 text-xs transition-colors ${
                 active
                   ? 'border-primary bg-primary text-white'
                   : 'border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
