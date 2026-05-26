@@ -149,7 +149,7 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
   );
 
   const inputCls =
-    'w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
+    'w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary';
   const errCls = 'text-xs text-red-700 mt-1';
 
   return (
