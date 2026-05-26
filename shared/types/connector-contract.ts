@@ -7,10 +7,38 @@
  * BE(server) + FE(src) 양쪽에서 import (@shared/types/connector-contract).
  */
 
-export const MONGPET_SCHEMA_VERSION = '2026-05-22';
-// R23-NEW-5 도입 시 2026-06-15 갱신 권고 (의제, 별 PR — petshop 측 동시 변경 후 변경).
-//   본 turn 에서는 channelVariants 필드만 *선택적* 추가 — 미설정 시 petshop default 발행 (회귀 0).
-//   schemaVersion 갱신은 petshop ImportRequest 측이 channelVariants 정식 인지 후 양측 동시 변경.
+/**
+ * 현재 권장 schemaVersion (신규 발번 — `X-MongPet-Schema-Version` 헤더 기본값).
+ *
+ * R30 plan steady-booping-sutton 사용자 결정 옵션 C 적용 (2026-05-25):
+ *   - 신규 발번 = '2026-06-15' (R23-NEW-5 channelVariants 정식 지원).
+ *   - SUPPORTED_SCHEMA_VERSIONS 배열로 deprecated 30일 윈도우 병행 (petshop-mirror-2026-05-24.ts 패턴 정합).
+ *   - '2026-05-22' 는 deprecated 영역으로 일시 수용 (petshop 측 channelVariants 인지 못해도 forward-compatible).
+ *   - petshop ImportRequest 측이 channelVariants 정식 인지 후 양측 동시 변경 — 합의 시점에 '2026-05-22' 제거.
+ *
+ * ⚠ CR-fix #4 (2026-05-26) — 배포 조율 의제:
+ *   본 상수가 outbound `X-MongPet-Schema-Version` / `body.schemaVersion` 기본값이라
+ *   real petshop production 이 아직 SUPPORTED_SCHEMA_VERSIONS 도입 전이면 dry-run/create-draft 가 400 SCHEMA_VERSION_UNSUPPORTED 반환.
+ *   배포 전 점검:
+ *     1. petshop staging 에 `2026-06-15` 헤더 호출 → 200 OK 확인 (실 endpoint 또는 contract-test PR 합의).
+ *     2. 미배포 상태면 `MONGPET_SCHEMA_VERSION` env override 로 일시 '2026-05-22' 송신 + petshop 갱신 후 env 제거.
+ *     3. docs/integration/external-connector-contract.md 의 §7.3 합의 시점 인용 유지.
+ */
+export const MONGPET_SCHEMA_VERSION = '2026-06-15';
+
+/**
+ * 수용 가능 schemaVersion 배열 (deprecated 30일 윈도우 병행).
+ *
+ * petshop ImportGateway / CIG OS connector 양쪽이 본 배열을 검증 룰의 SSoT 로 사용.
+ * 외부가 선언한 `schemaVersion` 이 배열에 포함되지 않으면 SCHEMA_VERSION_UNSUPPORTED 에러로 거부.
+ *
+ * 갱신 정책:
+ *   - 신규 schemaVersion 발번 시 배열 *앞* 에 추가 (가장 최신을 0번 인덱스).
+ *   - deprecated 30일 경과 시 배열 *뒤* 에서 제거.
+ *   - petshop 사본 SSoT (`petshop-mirror-2026-05-24.ts`) 와 양측 동시 갱신.
+ */
+export const SUPPORTED_SCHEMA_VERSIONS = ['2026-06-15', '2026-05-22'] as const;
+export type SupportedSchemaVersion = (typeof SUPPORTED_SCHEMA_VERSIONS)[number];
 
 // ─── Channel Variants (R23-NEW-5 옵션 B — petshop이 다채널 발행 책임) ───
 //
@@ -87,7 +115,73 @@ export const CHANNEL_FEE_RATES: Record<SalesChannelCode, number> = {
 } as const;
 
 export type SourcePlatformCode = 'DOMEGGOOK' | 'OWNERCLAN' | 'ONCH' | 'DIRECT' | 'OTHER';
-export type ProductKindCode = 'APPAREL' | 'HARNESS' | 'LEASH' | 'ACCESSORY';
+
+/**
+ * ProductKindCode — R37 (송민호 + 황지원 + 박소연, 2026-05-26) 펫 종합 도메인 10 카테고리 확장.
+ *
+ * 18-lock #1 변경 (사용자 명시 옵션 a, 2026-05-26): "펫 의류 중심" → "펫 종합".
+ *   PRD §18 #1 본문 동기 갱신 + CLAUDE.md "핵심 모듈" 정합.
+ *
+ * 카테고리 매트릭스 (한국 펫 시장 정합, 사장 명시 결정):
+ *   - P0 (기존 4): APPAREL(의류) / HARNESS(하네스) / LEASH(리드줄) / ACCESSORY(악세서리)
+ *   - P1 (신규 3): FOOD(사료) / TREAT(간식) / CARE(케어용품)
+ *   - P2 (신규 3): HOUSE(하우스) / HEALTH(헬스) / TOY(장난감)
+ *
+ * petshop SSoT 정합 의제: petshop 측 ProductKindCode 확장 별 PR 영속 (R29 사용자 명시
+ *   "petshop 이 SSoT" 정합 — CIG OS 측 우선 확장 + petshop 동기 의제).
+ *   현 단계 CIG OS 측 dry-run/create-draft 시 신규 카테고리 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY)
+ *   는 petshop 측에서 UNKNOWN 카테고리로 reject 가능성 — Phase D 시점 petshop 합의 후 활성 권장.
+ */
+export type ProductKindCode =
+  | 'APPAREL'
+  | 'HARNESS'
+  | 'LEASH'
+  | 'ACCESSORY'
+  | 'FOOD'
+  | 'TREAT'
+  | 'CARE'
+  | 'HOUSE'
+  | 'HEALTH'
+  | 'TOY';
+
+/**
+ * R37 (송민호 + 김하은 + 황지원) — 펫 종합 카테고리 라벨 매핑 SSoT.
+ *
+ * FE FilterBar / new-run-form / candidate-card 모두 본 SSoT 참조하여 한국어 라벨 표시.
+ * 새 카테고리 추가 시 본 SSoT 단일 변경으로 광역 cover.
+ */
+export const PRODUCT_KIND_LABELS: Record<ProductKindCode, string> = {
+  APPAREL: '의류',
+  HARNESS: '하네스',
+  LEASH: '리드줄',
+  ACCESSORY: '악세서리',
+  FOOD: '사료',
+  TREAT: '간식',
+  CARE: '케어용품',
+  HOUSE: '하우스',
+  HEALTH: '헬스',
+  TOY: '장난감',
+} as const;
+
+/**
+ * R37 (송민호 + 황지원) — 카테고리 우선순위 매핑 (사장 명시 결정).
+ *
+ * P0: 18-lock 변경 전 기존 4 (의류 중심), petshop 영속 정합.
+ * P1/P2: R37 신규 6 — petshop SSoT 합의 후 활성.
+ */
+export const PRODUCT_KIND_TIER: Record<ProductKindCode, 'P0' | 'P1' | 'P2'> = {
+  APPAREL: 'P0',
+  HARNESS: 'P0',
+  LEASH: 'P0',
+  ACCESSORY: 'P0',
+  FOOD: 'P1',
+  TREAT: 'P1',
+  CARE: 'P1',
+  HOUSE: 'P2',
+  HEALTH: 'P2',
+  TOY: 'P2',
+} as const;
+
 export type SourcingConfidence = 'LOW' | 'MEDIUM' | 'HIGH';
 
 // ─── Inbound: Export Package (petshop POST /api/admin/import/product-drafts item) ───
@@ -99,6 +193,22 @@ export interface ExportPackageSizeChartRow {
   back?: number;
   weightKgMin?: number;
   weightKgMax?: number;
+}
+
+/**
+ * 사이즈표 SSoT — petshop ExportPackageItem.sizeChart 의 NonNull 본문 타입.
+ *
+ * CR-fix MEGA-4 (frontend-review 2026-05-26, fe-lead) — 본 라운드까지 컴포넌트별 흩어져있던
+ * `SizeChartView` (size-chart-editor.tsx) / 인라인 단언 (candidates/[id]/page.tsx) / use-candidates
+ * `SizeChartInput` 을 본 SSoT 로 통합. petshop 정합 1:1 mirror 유지.
+ *
+ * candidate.product.sizeChart 영속 JSONB 가 본 타입과 형상 일치 (sourcing.ts buildSizeChart 정합).
+ * BE 응답 shape 변경 시 본 타입만 갱신 → FE 컴파일러가 모든 사용처 회귀 감지.
+ */
+export interface SizeChart {
+  unit: string;
+  rows: ExportPackageSizeChartRow[];
+  sourceConfidence?: number;
 }
 
 export interface ExportPackageItem {
@@ -144,11 +254,7 @@ export interface ExportPackageItem {
     expectedMarginRate?: number;
   };
   /** 펫 의류(APPAREL/HARNESS)는 petshop이 사이즈표 필수 요구. */
-  sizeChart?: {
-    unit: string;
-    rows: ExportPackageSizeChartRow[];
-    sourceConfidence?: number;
-  };
+  sizeChart?: SizeChart;
   compliance?: {
     kcRequired?: boolean;
     kcNumber?: string | null;

@@ -44,6 +44,15 @@ import {
 import { isWatermarkDetectionEnabled } from '../lib/cv/watermark-factory.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import type { ProductKindCode, SourcePlatformCode } from '@shared/types/connector-contract.js';
+import type { SupplierSizeMapping, SourcePlatform } from '@prisma/client';
+
+/**
+ * F13 (R30 code-review max, 2026-05-26) — SupplierSizeMapping prefetch 캐시.
+ *
+ * 구조: platform → (label lowercase → mapping row).
+ * F3 정합: 매칭 룩업은 라벨 lowercase trim 후 일치 검사 (Prisma `in` 절은 case-sensitive 이라 메모리에서 처리).
+ */
+type SupplierMappingCache = Map<SourcePlatform, Map<string, SupplierSizeMapping>>;
 
 /**
  * **R15-3 (2026-05-24, 송민호)** — Enrichment 활성화 분기 (회귀 회피 옵션).
@@ -98,6 +107,9 @@ const createRunSchema = z.object({
     .object({
       keyword: z.string().optional(),
       categoryPath: z.array(z.string()).optional(),
+      // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
+      //   default 50 (어댑터 default 정합), max 200 (1 sourcing run 부하 상한).
+      limit: z.number().int().positive().max(200).default(50).optional(),
     })
     .passthrough(),
   businessConditions: z
@@ -116,16 +128,80 @@ const createRunSchema = z.object({
    * - 'image_similarity': NEW-7 Magic Search 어댑터 (cosine 0.85+) — 향후 활성화.
    */
   deduplicateBy: z.enum(['title', 'sku', 'image_similarity']).default('title'),
+  /**
+   * **R37 (송민호 + 황지원 + 김하은, 2026-05-26)** — 이전 sourcing 결과 중복 자동 제외 옵션.
+   *
+   * - false (default): 시각 배지로 운영자 수동 결정 (F3 시각 배지)
+   * - true: 신규 sourcing 시 이전 sourceProductId 매칭되는 후보 자동 제외
+   *
+   * dedup 매칭 방식 (R37 Phase A 확정):
+   *   - workspaceId + sourceProductId + sourcePlatform 3 키로 sourcing_candidates 조회
+   *   - 매칭되는 후보 존재 시 createCandidateFromProduct skip + log 'DEDUP_SKIP'
+   *   - 이전 sourcing 의 sourcingRunId 와 무관 (workspace 전역 검사)
+   */
+  dedupe: z.boolean().default(false),
 });
 
 const listQuerySchema = z.object({
   page: z.coerce.number().int().positive().default(1),
   limit: z.coerce.number().int().positive().max(100).default(20),
+  /**
+   * **R37 (송민호 + 황지원, 2026-05-26)** — 7 차원 다차원 필터 + 다중 정렬.
+   *
+   * 모든 필드 optional. URL query string 으로 받아 동적 where/orderBy 빌드.
+   * /candidates listQuerySchema 패턴 정합 (16 차원 중 SourcingRun 메타에 의미 있는 차원만).
+   */
+  // F1-1 키워드 검색 — searchIntent.keyword JSONB ILIKE 매칭
+  keyword: z.string().optional(),
+  // F1-2 상태 (multi-select, comma-separated → array)
+  status: z
+    .string()
+    .optional()
+    .transform((s) => (s ? (s.split(',').filter(Boolean) as string[]) : undefined)),
+  // F1-3 도매 플랫폼 (multi-select, comma-separated → array). DOMEGGOOK/OWNERCLAN
+  platforms: z
+    .string()
+    .optional()
+    .transform((s) => (s ? (s.split(',').filter(Boolean) as string[]) : undefined)),
+  // F1-4 카테고리 (단일, ProductKindCode 10 종 중 하나)
+  category: z.string().optional(),
+  // F1-5 후보 수 min/max 범위
+  totalCandidatesMin: z.coerce.number().int().nonnegative().optional(),
+  totalCandidatesMax: z.coerce.number().int().nonnegative().optional(),
+  // F1-6 생성일 from/to 범위 (ISO 8601 datetime)
+  dateFrom: z.string().datetime().optional(),
+  dateTo: z.string().datetime().optional(),
+  // F1-7 정렬 (F2 — 4 옵션: 날짜 ↑↓ / 후보수 ↑↓ / 키워드 alpha / 카테고리 alpha)
+  sortBy: z
+    .enum([
+      'createdAt_desc',
+      'createdAt_asc',
+      'totalCandidates_desc',
+      'totalCandidates_asc',
+      'keyword_asc',
+      'category_asc',
+    ])
+    .default('createdAt_desc'),
 });
 
-/** categoryPath → ProductKind (펫 의류 1차, 18 lock #1). */
+/**
+ * categoryPath → ProductKind 매칭.
+ *
+ * R37 (송민호 + 황지원, 2026-05-26) — 펫 종합 10 카테고리 확장 (18-lock #1 변경 정합).
+ *   기존 4 (APPAREL/HARNESS/LEASH/ACCESSORY) + R37 신규 6 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY).
+ *   매칭 우선순위: P1/P2 신규 카테고리 → P0 기존 4 → fallback APPAREL.
+ *   default APPAREL 영속 — 18-lock 변경 전 기존 의류 sourcing 흐름 회귀 0 (categoryPath 미명시 시).
+ */
 function deriveKind(categoryPath: string[]): ProductKindCode {
   const upper = categoryPath.map((c) => c.toUpperCase());
+  // P1/P2 신규 우선 (구체 카테고리)
+  if (upper.includes('FOOD')) return 'FOOD';
+  if (upper.includes('TREAT')) return 'TREAT';
+  if (upper.includes('CARE')) return 'CARE';
+  if (upper.includes('HOUSE')) return 'HOUSE';
+  if (upper.includes('HEALTH')) return 'HEALTH';
+  if (upper.includes('TOY')) return 'TOY';
+  // P0 기존 4
   if (upper.includes('HARNESS')) return 'HARNESS';
   if (upper.includes('LEASH')) return 'LEASH';
   if (upper.includes('ACCESSORY')) return 'ACCESSORY';
@@ -161,15 +237,66 @@ async function runSourcingInBackground(ctx: {
       categoryPath: searchIntent.categoryPath,
       minSupplyPrice: businessConditions.minSupplyPrice,
       maxSupplyPrice: businessConditions.maxSupplyPrice,
+      // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 limit 전달.
+      limit: searchIntent.limit,
       platforms,
       deduplicateBy,
     });
+
+    // F13 (R30 code-review max, 2026-05-26) — SupplierSizeMapping prefetch 1회 (per-candidate N+1 회피).
+    //   런 안에서 등장하는 supplier_platform 집합 전체에 대해 한 번만 findMany.
+    //   per-candidate 매칭은 메모리 캐시에서 case-insensitive 룩업 (F3 정합).
+    //
+    // CR-fix #5 (2026-05-26) — N+1 regression 차단:
+    //   매핑 row 가 0건인 platform 도 빈 Map() 으로 seed → createCandidateFromProduct 에서
+    //   `cache.get(platform) === undefined` 분기가 fallback DB findMany 를 매번 재호출하던 결함 제거.
+    //   호출자가 cache 를 주입했다는 사실 자체가 prefetch 완료 신호.
+    // CR-fix #7 (2026-05-26) — case-conflation 경고:
+    //   DB unique 제약은 (workspace, platform, sizeLabel) case-sensitive 이지만 lookup 은 lowercase.
+    //   동일 lowercase 라벨의 다중 row 가 존재하면 last-write-wins 로 한 행이 silent drop —
+    //   감지 시 log.warn 으로 운영자에게 통일 요구.
+    const platformsInRun = Array.from(new Set(groups.map((g) => g.product.platform)));
+    let supplierMappingsCache: SupplierMappingCache | undefined;
+    if (platformsInRun.length > 0) {
+      const rows = await prisma.supplierSizeMapping.findMany({
+        where: { workspaceId, supplierPlatform: { in: platformsInRun } },
+      });
+      // platform → (lowercase label → mapping row) 2단 Map.
+      supplierMappingsCache = new Map();
+      // CR-fix #5 — 매핑 0건 platform 도 빈 Map() seed (fallback findMany 재호출 차단).
+      for (const platform of platformsInRun) {
+        supplierMappingsCache.set(platform, new Map());
+      }
+      for (const row of rows) {
+        const inner = supplierMappingsCache.get(row.supplierPlatform);
+        if (!inner) continue;
+        const lowerKey = row.sizeLabel.trim().toLowerCase();
+        // CR-fix #7 — case-conflation 감지 (예: 'S' + 's' 양쪽 영속 시 last-write-wins).
+        const existing = inner.get(lowerKey);
+        if (existing && existing.id !== row.id) {
+          log.warn(
+            {
+              workspaceId,
+              platform: row.supplierPlatform,
+              lowerKey,
+              keptId: row.id,
+              keptLabel: row.sizeLabel,
+              droppedId: existing.id,
+              droppedLabel: existing.sizeLabel,
+            },
+            'SupplierSizeMapping case-conflation 감지 — 동일 lowercase 라벨 다중 row 존재 (운영자에게 라벨 통일 요구)',
+          );
+        }
+        inner.set(lowerKey, row);
+      }
+    }
 
     let total = 0;
     for (const group of groups) {
       await createCandidateFromProduct(runId, group, targetMarginRate, {
         workspaceId,
         logger: log,
+        supplierMappingsCache,
       });
       total += 1;
     }
@@ -212,11 +339,129 @@ async function createCandidateFromProduct(
    * 옵셔널 — 미주입 시 자동 인덱싱 skip (호출자가 환경 분기). 본 함수 시그니처가
    * candidate-image-search 정합 외부 모듈에서도 호출 가능하도록 옵션화.
    */
-  autoIndexCtx?: { workspaceId: string; logger?: FastifyInstance['log'] },
+  autoIndexCtx?: {
+    workspaceId: string;
+    logger?: FastifyInstance['log'];
+    /** F13 (R30 code-review max, 2026-05-26) — prefetch 캐시. 미주입 시 fallback DB 조회. */
+    supplierMappingsCache?: SupplierMappingCache;
+  },
 ): Promise<void> {
   const p = group.product; // primary (최저가 공급자)
   const snapshotHash = crypto.createHash('sha256').update(JSON.stringify(p)).digest('hex');
 
+  const recommendedSalePrice = Math.round((p.supplyPrice + p.shippingFee) * (1 + targetMarginRate));
+
+  // ── Stage 4-2 (R30 plan, 2026-05-25) + F3/F4/F13 정합 (R30 code-review max, 2026-05-26) ───
+  //   SupplierSizeMapping 자동 매핑 — petfit pipeline:494-499 SIZE_AXIS_INSUFFICIENT BLOCKER 근본 fix.
+  //
+  // 흐름 (F3/F4/F13 정합):
+  //   1. autoIndexCtx.supplierMappingsCache 우선 — runSourcingInBackground 가 1회 prefetch (N+1 회피).
+  //      fallback: autoIndexCtx.workspaceId 또는 sourcingRun.findUnique 로 workspaceId 확보 후 즉석 findMany.
+  //   2. options 사이즈 라벨 추출 (중복 제거, trim, lowercase normalize) — F3 case-insensitive.
+  //   3. 캐시 / 결과에서 lowercase 라벨로 매칭.
+  //   4. F4 — 매칭된 mapping rows 의 unit 이 모두 동일하지 않으면 매핑 skip + log.
+  //      혼용 단위 (cm/inch 혼재) 시 silent corruption 방지.
+  //   5. **scoring 정합 (sweep finding #1)** — hasSizeChart 는 mapping 매칭 성공 여부 반영.
+  //      mapping 매칭 0건이면 false, 1건 이상 매칭이면 true.
+  //
+  // **F13 트랜잭션 정합** — 본 매핑 조회는 snapshot.create 이전으로 이동.
+  //   조회 실패 throw 시 snapshot 미생성 → orphan 회피.
+  let sizeChartForProduct:
+    | { unit: string; rows: Array<{ label: string; chest?: number; neck?: number; back?: number; weightKgMin?: number; weightKgMax?: number }>; sourceConfidence: number }
+    | undefined;
+  const sizeLabelsRaw = Array.from(
+    new Set(p.options.map((o) => o.size).filter((s): s is string => typeof s === 'string' && s.trim().length > 0)),
+  );
+  const sizeLabels = sizeLabelsRaw.map((s) => s.trim());
+  if (sizeLabels.length > 0) {
+    // CR-fix #5 (2026-05-26) — cache 주입 여부로 분기.
+    //   cache 가 있다면 platform 별 빈 Map() 이라도 trust → fallback DB 미호출 (호출자가 prefetch 책임).
+    //   cache 자체가 없을 때만 외부 호출자로 간주하여 즉석 findMany.
+    let platformBucket: Map<string, SupplierSizeMapping> | undefined;
+    if (autoIndexCtx?.supplierMappingsCache !== undefined) {
+      platformBucket = autoIndexCtx.supplierMappingsCache.get(p.platform);
+      // cache 에 platform 키 자체가 없다면 (외부 추가 platform) skip — log 로 가시화.
+      if (platformBucket === undefined) {
+        autoIndexCtx.logger?.warn(
+          { runId, platform: p.platform },
+          'SupplierSizeMapping 자동 매핑 skip — cache 에 등록되지 않은 platform (prefetch 누락 의제)',
+        );
+      }
+    } else {
+      // 캐시 미주입 (외부 호출자) — workspaceId 확보 후 즉석 findMany.
+      const workspaceId =
+        autoIndexCtx?.workspaceId ??
+        (await prisma.sourcingRun.findUnique({ where: { id: runId }, select: { workspaceId: true } }))?.workspaceId;
+      if (!workspaceId) {
+        // F14 정합 + 사일런트 스킵 차단 (B7) — 워크스페이스 확보 실패 시 명시 로그.
+        autoIndexCtx?.logger?.warn(
+          { runId, platform: p.platform },
+          'SupplierSizeMapping 자동 매핑 skip — workspaceId 확보 실패 (sourcingRun 미존재 또는 autoIndexCtx 미주입)',
+        );
+      } else {
+        const rows =
+          (await prisma.supplierSizeMapping.findMany({
+            where: { workspaceId, supplierPlatform: p.platform },
+          })) ?? [];
+        platformBucket = new Map();
+        for (const row of rows) {
+          platformBucket.set(row.sizeLabel.trim().toLowerCase(), row);
+        }
+      }
+    }
+
+    if (platformBucket && platformBucket.size > 0) {
+      // F3 — lowercase 기반 매칭.
+      const matched: Array<{ label: string; mapping: SupplierSizeMapping }> = [];
+      for (const label of sizeLabels) {
+        const m = platformBucket.get(label.toLowerCase());
+        if (m) matched.push({ label, mapping: m });
+      }
+
+      if (matched.length > 0) {
+        // F4 — 매칭된 모든 mapping 의 unit 일관성 검증.
+        const units = new Set(matched.map((x) => x.mapping.unit));
+        if (units.size > 1) {
+          // 혼용 단위 — silent corruption 회피. 매핑 skip + 운영자 알림 로그.
+          autoIndexCtx?.logger?.warn(
+            {
+              runId,
+              platform: p.platform,
+              sourceProductId: p.sourceProductId,
+              units: Array.from(units),
+              labels: matched.map((x) => x.label),
+            },
+            'SupplierSizeMapping unit 혼용 감지 — 자동 매핑 skip (운영자에게 단위 통일 요구)',
+          );
+        } else {
+          const unit = matched[0].mapping.unit;
+          const rows = sizeLabels.map((label) => {
+            const found = matched.find((x) => x.label === label);
+            if (!found) return { label };
+            const m = found.mapping;
+            return {
+              label,
+              chest: m.chest,
+              ...(m.neck !== null ? { neck: m.neck } : {}),
+              ...(m.back !== null ? { back: m.back } : {}),
+              ...(m.weightKgMin !== null ? { weightKgMin: m.weightKgMin } : {}),
+              ...(m.weightKgMax !== null ? { weightKgMax: m.weightKgMax } : {}),
+            };
+          });
+          // 매핑이 1건이라도 있으면 sizeChart 영속 (없는 label 은 label only — petfit 측 partial BLOCKER 가능).
+          // CR-fix #10 (2026-05-26) — partial 매핑 sourceConfidence 강등:
+          //   모든 label 이 매칭됐을 때만 0.8 (운영자 default 자료 신뢰도).
+          //   일부만 매칭된 partial → 0.5 로 강등 (chest 없는 row 가 섞인 상태를 confidence 로 정직히 반영).
+          const allMatched = matched.length === sizeLabels.length;
+          const partialConfidence = allMatched ? 0.8 : 0.5;
+          sizeChartForProduct = { unit, rows, sourceConfidence: partialConfidence };
+        }
+      }
+    }
+  }
+  // ─────────────────────────────────────────────────────────────────────────────────
+
+  // F13 정합 — snapshot.create 는 매핑 조회 이후로 이동. 매핑 throw 시 orphan snapshot 회피.
   const snapshot = await prisma.wholesaleSkuSnapshot.create({
     data: {
       runId,
@@ -229,8 +474,13 @@ async function createCandidateFromProduct(
     },
   });
 
-  const recommendedSalePrice = Math.round((p.supplyPrice + p.shippingFee) * (1 + targetMarginRate));
-  const hasSizeChart = p.options.some((o) => Boolean(o.size));
+  // sweep finding #1 — hasSizeChart 는 mapping 매칭 결과만 반영.
+  //   CR-fix #1 (2026-05-26): 이전 `|| p.options.some(...)` OR 결합은 dead-fix —
+  //     options 에 size 라벨이 1건이라도 있으면 항상 true 가 되어 sizeChartForProduct 분기가 무효화.
+  //     사이즈 라벨만 있는 옵션은 chest 미영속 → opportunity score 거짓 양성 (의도된 fix 의 정반대).
+  //   진짜 sizeChart 확보 (mapping 매칭 성공으로 chest 영속) 시에만 true.
+  const hasSizeChart = sizeChartForProduct !== undefined;
+
 
   // 후보 검증 채널 강화 (2026-05-24, 송민호) — 사용자 요구사항:
   //   "후보 상세에서 상품 이미지(여러 장) + 원본 URL + 권리 메타 확인 가능해야 한다"
@@ -307,6 +557,11 @@ async function createCandidateFromProduct(
         priceStats: group.priceStats,
         cheapestPlatform: group.cheapestPlatform,
         options: p.options,
+        // Stage 4-2 (R30 plan, 2026-05-25) — SupplierSizeMapping 자동 매핑 결과 영속.
+        //   매핑 1건 이상 매칭 시 sizeChart 객체 영속, 없으면 키 자체 누락 (JSONB 직렬화 시 undefined).
+        //   connector.ts buildSizeChart 가 product.sizeChart 우선 사용 (Stage 4-2 후속 Edit 의제).
+        //   PATCH /api/candidates/:id/size-chart 수동 오버라이드 (Stage 4-4) 도 본 키 갱신.
+        ...(sizeChartForProduct !== undefined ? { sizeChart: sizeChartForProduct } : {}),
       } as unknown as Prisma.InputJsonValue,
       pricing: {
         supplyPrice: p.supplyPrice,
@@ -612,15 +867,102 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
   });
 
   // GET /sourcing-runs — 목록 (SEC-01 — 호출자 workspace 스코프)
+  //
+  // **R37 (송민호 + 황지원, 2026-05-26)** — 7 차원 다차원 필터 + 6 정렬 옵션 확장 (F1+F2).
+  //   기존: workspace + page/limit + createdAt DESC 단일.
+  //   확장: keyword (JSONB ILIKE) / status array / platforms JSONB array / category / totalCandidates range / date range / sortBy 6 옵션.
+  //   회귀 안전: 모든 필터 optional, default 모두 미적용 시 기존 흐름과 동일.
   fastify.get('/', async (request, reply) => {
     const q = listQuerySchema.safeParse(request.query);
     if (!q.success) return reply.status(400).send(fail('VALIDATION_ERROR', '쿼리가 올바르지 않습니다'));
-    const { page, limit } = q.data;
-    const where = { workspaceId: request.authUser!.workspaceId };
+    const { page, limit, keyword, status, platforms, category, totalCandidatesMin, totalCandidatesMax, dateFrom, dateTo, sortBy } = q.data;
+
+    // 동적 where 빌드 — workspaceId 는 SEC-01 영속 고정.
+    const where: Prisma.SourcingRunWhereInput = {
+      workspaceId: request.authUser!.workspaceId,
+    };
+
+    // F1-2 status (enum array IN)
+    if (status && status.length > 0) {
+      where.status = { in: status as Prisma.SourcingRunWhereInput['status'] extends { in: infer T } ? T : never };
+    }
+
+    // F1-5 totalCandidates 범위
+    if (totalCandidatesMin !== undefined || totalCandidatesMax !== undefined) {
+      where.totalCandidates = {
+        ...(totalCandidatesMin !== undefined ? { gte: totalCandidatesMin } : {}),
+        ...(totalCandidatesMax !== undefined ? { lte: totalCandidatesMax } : {}),
+      };
+    }
+
+    // F1-6 createdAt 범위
+    if (dateFrom || dateTo) {
+      where.createdAt = {
+        ...(dateFrom ? { gte: new Date(dateFrom) } : {}),
+        ...(dateTo ? { lte: new Date(dateTo) } : {}),
+      };
+    }
+
+    // F1-1 keyword + F1-3 platforms + F1-4 category — JSONB path 매칭 (Prisma `path` filter)
+    //   searchIntent JSONB 구조: { keyword: string?, categoryPath: string[]?, ... }
+    //   Prisma JSONB filter: { path: ['keyword'], string_contains: '...' } 또는 array_contains.
+    //   회귀 안전: AND 결합 (모든 필터 충족) — searchIntent OR 분리는 PostgreSQL JSONB 단일 컬럼 한계.
+    const jsonbAnd: Prisma.SourcingRunWhereInput[] = [];
+    if (keyword && keyword.trim().length > 0) {
+      jsonbAnd.push({
+        searchIntent: {
+          path: ['keyword'],
+          string_contains: keyword.trim(),
+        },
+      });
+    }
+    if (platforms && platforms.length > 0) {
+      // platforms JSONB array — array_contains 1개 이상 매칭 (OR within field)
+      // Prisma JSONB array_contains 는 single value 만 지원 → OR 합성.
+      jsonbAnd.push({
+        OR: platforms.map((p) => ({
+          searchIntent: { path: ['platforms'], array_contains: p },
+        })),
+      });
+    }
+    if (category) {
+      // category 가 categoryPath array 에 포함 (단일 카테고리 prefix 매칭)
+      jsonbAnd.push({
+        searchIntent: { path: ['categoryPath'], array_contains: category },
+      });
+    }
+    if (jsonbAnd.length > 0) {
+      where.AND = jsonbAnd;
+    }
+
+    // F1-7 / F2 동적 orderBy 빌드 — 6 옵션
+    //   keyword/category 정렬은 JSONB path orderBy 미지원 → Prisma raw 또는 후처리 필요.
+    //   본 라운드: createdAt / totalCandidates 4 옵션만 Prisma 직접 지원,
+    //   keyword/category alpha 는 createdAt fallback + FE 측 후처리 정렬 영속.
+    let orderBy: Prisma.SourcingRunOrderByWithRelationInput = { createdAt: 'desc' };
+    switch (sortBy) {
+      case 'createdAt_asc':
+        orderBy = { createdAt: 'asc' };
+        break;
+      case 'totalCandidates_desc':
+        orderBy = { totalCandidates: 'desc' };
+        break;
+      case 'totalCandidates_asc':
+        orderBy = { totalCandidates: 'asc' };
+        break;
+      case 'keyword_asc':
+      case 'category_asc':
+        // JSONB orderBy Prisma 미지원 — createdAt fallback + FE 후처리 영속.
+        orderBy = { createdAt: 'desc' };
+        break;
+      default:
+        orderBy = { createdAt: 'desc' };
+    }
+
     const [items, total] = await Promise.all([
       prisma.sourcingRun.findMany({
         where,
-        orderBy: { createdAt: 'desc' },
+        orderBy,
         skip: (page - 1) * limit,
         take: limit,
       }),
