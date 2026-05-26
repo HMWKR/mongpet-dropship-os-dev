@@ -279,7 +279,7 @@ export function RightsEvidenceForm({ candidateId, onAttached }: Props) {
           placeholder="예: 도매처 김 부장 2026-05-20 이메일 캡처"
           maxLength={MAX_NOTES_LENGTH}
           rows={2}
-          className="w-full rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+          className="w-full min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1.5 text-xs focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
         />
         <p className="mt-0.5 text-right text-[10px] text-slate-400">
           {notes.length} / {MAX_NOTES_LENGTH}

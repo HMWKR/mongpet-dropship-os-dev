@@ -279,7 +279,7 @@ function CommentItem({ comment, candidateId, currentUserId }: CommentItemProps) 
             rows={3}
             maxLength={MAX_COMMENT_BODY}
             disabled={updateMutation.isPending}
-            className="w-full rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
+            className="w-full min-h-11 rounded-md border border-slate-300 dark:border-slate-600 px-2 py-1.5 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary disabled:bg-slate-50 dark:bg-slate-800"
             aria-label="댓글 수정 본문"
           />
           <div className="flex items-center gap-2">
