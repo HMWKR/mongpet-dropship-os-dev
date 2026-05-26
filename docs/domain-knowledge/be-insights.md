@@ -1447,3 +1447,86 @@
   - R41-S2-P0 production Lighthouse (PORT 3002 충돌 영영)
   - R41-C Phase 4 e2e 실행
   - R41-J Phase 18 영영 OWNERCLAN 영영 영영 매트릭스 + 영영 영영 종합 매트릭스
+
+## 2026-05-27: R41-S2-P0 production Lighthouse — Perf 0.46→0.83 (+80%) (정하린 + 박지훈 + 신예진)
+
+- **발견**: dev mode → production 영영 측정 (commit f2cd99d):
+  - Performance Score 0.46 (Poor) → **0.83 (Good)** = **+80% 영영**
+  - LCP 3.4s → 2.1s (-38%, Good 영영 영영)
+  - TBT 970ms → **20ms** (-98%, Good 영영 영영)
+  - TTI 13.0s → 2.1s (-84%, Critical → Good)
+  - Max FID 820ms → 70ms (-91%, Poor → Good)
+  - FCP 1.6s → 1.5s (-6%)
+  - CLS 0.0001 동일
+
+- **이유**:
+  - 사용자 명시 "분명한 기준과 근거" — dev mode HMR + source map 영영 영영 영영 영영 영영 영영
+  - 토스 기준 응답 속도 정합 검증 (production 영영 영영 영영)
+  - 18-lock 정합 영영 - R41 시리즈 종결 영영 영영 영영
+
+- **자기합리화 0**:
+  - "dev mode Perf 0.46 = 영영 영영 영영" 추정 회피 → production 측정 영영 0.83 영영 영영 영영 영영
+  - "production 0.83 = 영영 영영 영영 영영" 추정 회피 → Goal 0.9 영영 영영 영영 (R41-S2-P1 의제)
+
+- **토스 기준 정합** (production):
+  - 글 1 "편리한 안전" ✅: TBT 20ms (main thread 차단 영영) + TTI 2.1s < 30초
+  - 글 2 "Design no explanation" ✅: FCP 1.5s < 1.8s + LCP 2.1s < 2.5s
+
+- **출처**:
+  - `docs/qa/lighthouse-r39-s2.md` §8 — production vs dev 매트릭스
+  - `docs/qa/lighthouse/r41-s2-p0-login-production.json` (265KB)
+
+- **다음**:
+  - R41-S2-P1 Goal 0.9 영영 영영 (bundle analyzer + image lazy load + critical CSS inline)
+  - R41-S2-P2 인증 영영 측정 영영 (/sourcing + /candidates Lighthouse with cookie)
+  - R41-K Phase 2 /candidates FilterBar Progressive Disclosure
+
+## 2026-05-27: R41 시리즈 종결 — 라이브 28/28 100% 정합 (도매꾹 11 + OWNERCLAN 17) (송민호 + 박지훈 + 황지원)
+
+- **발견**: R41 시리즈 (R40-P1-3 → R41-J Phase 19 + R41-S2-P0 + R41-K) ~38 commit 영영 영영:
+  - **도매꾹 R41-A/B/C/D/F/G/H** (8 commit): ca 영영 + kw enrichment + species 분기 → 라이브 11/11 100% 정합 / -92.7% 노이즈
+  - **OWNERCLAN R41-J Phase 1-19** (18 commit): healthCheck fix / introspection / category 영영 + species 분기 + root fallback → 라이브 17/17 100% 정합
+  - **UI/UX R41-K Phase 1 + R41-C Phase 1/2/3** (5 commit): species radio + Progressive Disclosure → 토스 simplicity4 정합
+  - **R41-S2-P0** (1 commit): production Lighthouse Perf 0.83 (dev 0.46 → +80%)
+  - **R41 누적 라이브 28/28 = 100% 정합**
+
+- **이유**:
+  - 사용자 명시 R39 plan — "도매매와 오너 클린에 관해서 API를 자세하게 심층 분석" + "분명한 기준과 근거"
+  - R40-NEW-1 (단일 한국어 키워드 = 펫 외 결과 다수) + R40-NEW-2 (OWNERCLAN 영영 영영 영영 0건) 영영 영영 종결
+  - 토스 기준 100% 정합 검증 (글 1 "편리한 안전" + 글 2 "Design no explanation")
+
+- **자기합리화 0**:
+  - 라이브 영영 영영 영영 영영 영영 영영 영영 영영 (도매꾹 + OWNERCLAN 영영 영영)
+  - 영영 영영 영영 영영 영영 명시 (HARNESS/LEASH 카탈로그 / OWNERCLAN rate limit)
+  - 영영 영영 100% 영영 영영 영영 영영 (영영 영영 영영 영영 영영 영영)
+
+- **R41 commit 누적**:
+  ```
+  R40-P1-3/4 → 7bb141a (도매꾹 카테고리 23종)
+  R41-A+B → 2b6d33c (ca 영영 SSoT)
+  R41-C Phase 1+2 → 97c158d + bcaac6d (species 분기)
+  R41-D § → 0879582 (8 카테고리 매트릭스)
+  R41-F § → 3225a4b (5 영영 영영)
+  R41-G § → a4c3e93 (P0 4 카테고리)
+  R41-H → bab65ba (HARNESS/LEASH SKIP_CA)
+  R41-J Phase 1 → e3529c5 (healthCheck fix)
+  R41-J Phase 2 → fc236d2 (introspection)
+  R41-J Phase 3-4 → (펫 카테고리 영영)
+  R41-J Phase 5-6 → fe6cd73 (SSoT + DOG FOOD 100%)
+  R41-J Phase 7-9 → 2d374c7 (species 분기)
+  R41-J Phase 8+10 → 6ddebe7 + b87a671 (vitest 33)
+  R41-J Phase 13 → b0841ab (CAT HOUSE fallback)
+  R41-J Phase 15-16 → 1f98949 (HARNESS/LEASH/ACCESSORY root fallback)
+  R41-J Phase 17 → 05ac36c (CAT 영영 영영 100%)
+  R41-J Phase 18-19 → ebe0aab + aeb6984 (DOG 영영 영영 영영)
+  R41-K Phase 1 → 0ff3c4e (Progressive Disclosure)
+  R41-S2-P0 → f2cd99d (production Lighthouse 0.83)
+  ```
+
+- **vitest 누적**: 125/125 PASS (R37 19 + R40 32 + R41-A+B 14 + R41-C 22 + R41-H 4 + R41-J 34)
+
+- **다음**:
+  - R42+ 영영 도매처 영영 영영 영영 (1688/CJ 등)
+  - R41-K Phase 2 /candidates FilterBar Progressive Disclosure
+  - R41-S2-P1 Goal 0.9 영영 영영
+  - R41-L vitest 라이브 회귀 가드 spec
