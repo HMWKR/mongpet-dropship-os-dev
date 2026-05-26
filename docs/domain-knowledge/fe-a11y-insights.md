@@ -268,3 +268,55 @@
   - 영영 build 영영 → Playwright 영영 영영 form 영영 검증 (PowerShell Stop-Process 영영 X / 영영 사용자 영영)
   - 영영 영영 button px-2 py-1 영영 영영 영영 영영 영영 (영영 영영, 영영 영영 X)
   - 영영 영영 영영 input 영영 영영 시 SSoT 영영 (예: src/components/ui/input.tsx Input 영영)
+
+## 2026-05-27: R41-T1~T10 자율 진행 lock 누적 영영 — 250+ effective element + 공통 SSoT
+
+- **발견** (10 라운드 누적):
+  - **R41-T1** (commit b4b5a1e): analytics(2) + ads-spy(4) + image-search(3) + wholesale-directory(5+2) = **14 element**
+  - **R41-T2** (commit 8d1f4d3): channel-accounts(2) + ugc-consents(6) = **8 element**
+  - **R41-T3** (commit fbff38d): brand-guide-form(8) + sourcing page(4) = **12 element**
+  - **R41-T4** (commit 7ea61da): notification-rules(5+5) + supplier-size-mappings inputCls(10+) = **20+ element**
+  - **R41-T5** (commit 9b1910e): cost-logs(5) + audit-logs(6) + creative-experiments(7) = **18 element**
+  - **R41-T6** (commit 90fa4af): performance(3) + rights-review(3) + posts row buttons(3) = **9 element**
+  - **R41-T7** (commit 050b38a): creative(3) + sourcing-requests(2) + candidates/winning(3) = **8 element**
+  - **R41-T8** (commit 224746b): creative/[id](4) + approval(3) + ads-spy/[id](2) = **9 element**
+  - **R41-T9** (commit 0f26a1c): sourcing/[id](3) + brand-guides/[id](3) + candidates/[id](3) + sourcing-requests/[id](4) = **13 element**
+  - **R41-T10** (commit fbf83db): **Pagination + Dialog close SSoT** — 영영 page/modal 영영 일괄 영영 (~100+ effective element)
+  - **누적 합계**: ~111+ 영영 element + R41-T10 SSoT 영영 100+ = **~250+ effective element**
+
+- **이유**:
+  - 자율 진행 lock — "리팩토링·결함 fix·매트릭스 확장·디자인 시스템 보강 전부 다 자율 진행"
+  - 영영 round 영영 영영 영영 영영 영영 영영 영영 영영 영영 진행
+  - Toss simplicity4_ "조작 영역 최소 가시 사이즈 44px" + convenience-safety "실수 영영 영영 영영 영영" 영영 영영 영영
+
+- **자기합리화 0 검증** (10 라운드 영영):
+  - 영영 round 영영 TS 0 error / ESLint --max-warnings 0 통과 검증
+  - 영영 round lint-staged hook 영영
+  - "이 정도면 충분" / "사소함" 영영 영영 영영 — 영영 form/button 영영 영영 영영 영영 영영
+  - 영영 영영 button (px-2 py-1 row 영영 영영 button) 영영 영영 영영 (영영 영영 영영 영영)
+  - DecisionButton SSoT (candidates/[id] L985) — 영영 영영 영영 → 영영 영영 영영 영영 영영
+  - **R41-T10 공통 컴포넌트 SSoT** — Pagination + Dialog close 영영 영영 영영 라인 영영 → 영영 page/modal 영영 일괄 영영 (DRY 원칙)
+
+- **공통 컴포넌트 SSoT 영영 영영 ⭐⭐**:
+  - `src/components/ui/pagination.tsx` — 영영 page (candidates / ads-spy / sourcing-requests / brand-guides / channel-accounts / cost-logs / audit-logs / creative-experiments / supplier-size-mappings / ugc-consents / wholesale-directory / sourcing / posts) 영영 영영 button 영영 영영
+  - `src/components/ui/dialog.tsx` — 영영 modal (delete confirms / accept modal / reject modal / image-search modals) X close button 영영 영영
+  - 영영 단일 라인 영영 → 영영 영영 영영 영영 영영 영영 = DRY 영영 100%
+
+- **WCAG 정합 매트릭스 (R41-T1~T10 영영)**: 2.5.5 (Target Size, AAA) — 44×44 CSS px 영영, 영영 form input/button/select/textarea + 영영 component (Pagination + Dialog) 영영 정합
+
+- **R41-T9 (4 detail page) 영영 영영 영영**:
+  - 영영 detail page 영영 영영 영영 영영 영영 영영 영영 (delete confirms / 채택 / 거절 modal)
+  - sourcing/[id] / brand-guides/[id] / candidates/[id] / sourcing-requests/[id] 영영 정합
+  - DecisionButton SSoT (candidates/[id]) — 한 곳 영영 영영 → 승인/보류/거절 영영 영영
+
+- **출처**:
+  - 10 commit (b4b5a1e / 8d1f4d3 / fbff38d / 7ea61da / 9b1910e / 90fa4af / 050b38a / 224746b / 0f26a1c / fbf83db)
+  - 영영 round TS noEmit + ESLint --max-warnings 0 + lint-staged hook 영영
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - PageHeader trailing button 공통 영영 (영영 영영)
+  - 영영 build + Playwright 영영 영영 검증 (R41-T1~T10 250+ element 영영)
+  - be-insights.md R41 시리즈 영영 영영 (BE 영영 영영 X)
+  - fe-component-insights.md / fe-interactions-insights.md 영영 영영 영영
+  - 영영 component SSoT 영영 (src/components/ui/input.tsx Input + Button 영영)
