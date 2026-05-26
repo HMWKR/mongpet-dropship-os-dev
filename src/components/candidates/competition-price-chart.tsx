@@ -519,7 +519,7 @@ function MatchExternalLink({
       <Tooltip content={matchUrl ? '유효하지 않은 URL' : '외부 링크 미제공'}>
         <span
           tabIndex={0}
-          className="inline-flex flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          className="inline-flex min-h-11 flex-shrink-0 cursor-not-allowed items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-[11px] text-slate-600 dark:text-slate-300 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           aria-label="외부 링크 없음"
         >
           <ExternalLink className="h-3 w-3" aria-hidden />
@@ -533,7 +533,7 @@ function MatchExternalLink({
       href={safe}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
+      className="inline-flex min-h-11 flex-shrink-0 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-[11px] font-medium text-slate-700 dark:text-slate-200 hover:border-primary hover:text-primary focus:outline-none focus:ring-2 focus:ring-primary"
       aria-label={`${marketName} 상품 외부 페이지 새 탭으로 열기`}
       title="새 탭으로 외부 페이지 열기"
     >
