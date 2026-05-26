@@ -32,7 +32,9 @@ export default function SourcingPage() {
   const { data: user } = useMe();
   const [page, setPage] = useState(1);
   const [showForm, setShowForm] = useState(false);
-  const { data, isLoading, isError, error, refetch } = useSourcingRuns(page, 20);
+  // R37 Phase B (김하은) — useSourcingRuns 시그니처 확장 (page, limit 2 인자 → filter 객체).
+  //   본 라운드는 페이지네이션만 유지 (FilterBar 마운트는 Phase B 후속 영역).
+  const { data, isLoading, isError, error, refetch } = useSourcingRuns({ page, limit: 20 });
 
   // 같은 한 행만 확정 패널 노출. null = 어떤 행도 확정 단계 아님.
   const [confirmingId, setConfirmingId] = useState<string | null>(null);

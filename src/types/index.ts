@@ -6,8 +6,14 @@
  */
 import type {
   ProductKindCode,
+  SizeChart,
+  SourcePlatformCode,
   SourcingConfidence,
 } from '@shared/types/connector-contract';
+
+// CR-fix MEGA-4 (frontend-review 2026-05-26, fe-lead) — petshop SSoT 1:1 mirror 재export.
+//   FE 컴포넌트가 별도 별칭 타입 생성하지 않고 본 모듈만 import.
+export type { SizeChart, SourcePlatformCode };
 
 // ─── 공통 ────────────────────────────────────────────────────────────────────
 
@@ -63,13 +69,57 @@ export interface SourcingRun {
 /** POST /api/sourcing-runs 요청 본문 (createRunSchema 정합). */
 export interface CreateSourcingRunInput {
   workspaceId: string;
-  searchIntent: { keyword?: string; categoryPath?: string[] };
+  /**
+   * Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
+   *   default 50, max 200 (BE schema 정합).
+   */
+  searchIntent: { keyword?: string; categoryPath?: string[]; limit?: number };
   businessConditions: {
     targetMarginRate?: number;
     minSupplyPrice?: number;
     maxSupplyPrice?: number;
   };
   platforms?: Array<'DOMEGGOOK' | 'OWNERCLAN'>;
+  /**
+   * R37 Phase A (송민호 + 황지원, 2026-05-27) — F3 dedupe 옵션.
+   *
+   * - false (default): 시각 배지로 운영자 수동 결정 (F3 시각 배지)
+   * - true: 신규 sourcing 시 이전 sourceProductId 매칭 후보 자동 제외 (workspace 전역)
+   */
+  dedupe?: boolean;
+}
+
+/**
+ * R37 Phase B (김하은 + 황지원, 2026-05-27) — /sourcing FilterBar 16 차원 정합 (실 7 차원).
+ *
+ * /candidates CandidateFilter 패턴 정합 — URL query string ↔ state 동기.
+ * BE listQuerySchema (sourcing.ts) 와 1:1 정합.
+ */
+export interface SourcingRunFilter {
+  page?: number;
+  limit?: number;
+  // F1-1 키워드 (searchIntent.keyword JSONB ILIKE)
+  keyword?: string;
+  // F1-2 상태 (multi-select, comma-separated)
+  status?: SourcingRunStatus[];
+  // F1-3 도매 플랫폼 (multi-select)
+  platforms?: Array<'DOMEGGOOK' | 'OWNERCLAN'>;
+  // F1-4 카테고리 (단일, ProductKindCode 10 종)
+  category?: string;
+  // F1-5 후보 수 범위
+  totalCandidatesMin?: number;
+  totalCandidatesMax?: number;
+  // F1-6 생성일 범위 (ISO 8601 datetime)
+  dateFrom?: string;
+  dateTo?: string;
+  // F1-7 정렬 (6 옵션 — BE sortBy 정합)
+  sortBy?:
+    | 'createdAt_desc'
+    | 'createdAt_asc'
+    | 'totalCandidates_desc'
+    | 'totalCandidates_asc'
+    | 'keyword_asc'
+    | 'category_asc';
 }
 
 /** GET /api/sourcing-runs/:id/summary 응답. */
@@ -192,6 +242,17 @@ export interface CandidateProduct {
   priceStats?: PriceStats;
   /** R14-4 NEW-2 — 최저가 공급자 플랫폼 (편의 표면, = primary.platform). */
   cheapestPlatform?: 'DOMEGGOOK' | 'OWNERCLAN' | 'DIRECT' | string;
+  /**
+   * 사이즈표 (R30 Stage 4-2 자동 매핑 또는 Stage 4-4 PATCH 수동 오버라이드 영속분).
+   *
+   * CR-fix MEGA-4 (frontend-review 2026-05-26, fe-lead) — candidates/[id]/page.tsx 의
+   * 인라인 타입 단언 (`(product as { sizeChart?: ... })`) 을 정식 필드로 흡수하여 strict 가드 복원.
+   * petshop ExportPackageItem.sizeChart 형상 1:1 mirror (SizeChart SSoT) — BE drift 시 컴파일러 감지.
+   *
+   * `null` = 운영자가 PATCH /size-chart 로 명시 제거 (BE candidates.ts:1129 정합).
+   * `undefined` = legacy 또는 SupplierSizeMapping 매칭 0건 — SizeChartEditor amber 안내 표시.
+   */
+  sizeChart?: SizeChart | null;
 }
 
 /**
@@ -546,6 +607,7 @@ export type ExportJobStatus =
   | 'DRY_RUN_OK'
   | 'DRY_RUN_FAILED'
   | 'DRAFT_CREATED'
+  | 'PARTIAL'
   | 'FAILED';
 
 export interface ExportJob {
@@ -557,6 +619,12 @@ export interface ExportJob {
   mongpetDraftId: string | null;
   createdAt: string;
   updatedAt: string;
+  /**
+   * D-Z-CIG-048 fix (2026-05-26, Z-9 HIGH) — Connector 실패 row drill-down 표시 영역.
+   *   BE prisma.exportJob.findMany 가 모든 field 반환 — exportPackage 는 JSONB.
+   *   FE drill-down panel 이 JSON.stringify 로 직접 표시 (loose `unknown` — 형상 추정 없음).
+   */
+  exportPackage?: unknown;
 }
 
 // ─── Creative (creative.ts / creative-posts.ts) ──────────────────────────────────
