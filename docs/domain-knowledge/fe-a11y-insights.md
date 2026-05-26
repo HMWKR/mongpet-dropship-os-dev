@@ -542,3 +542,71 @@
   - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영 영영)
   - R29.5/R30 baseline 영영 영영 영영 (BE 영영, R41 영영 영영 영영 X)
   - be-insights.md R41 영영 (BE 영영 영영 X)
+
+## 2026-05-27: R41-T34~T36 영영 3 라운드 — dialog 검증 + 영영 검증 + 인사이트 누적
+
+- **발견** (T34~T36 영영):
+  - **R41-T34** (영영 검증, 영영 commit): dialog 영영 영영 검증 — role="alertdialog"(12) + role="dialog"(14) + aria-modal="true"(13) + aria-labelledby 영영 영영 + ESC 영영(5 modal) + body scroll lock(5 modal) + autoFocus(supplier-size-mappings 2) 영영 정합. 영영 fix 0
+  - **R41-T35** (영영 검증, 영영 commit): 영영 영영 + 영영 + skip-link 검증 — h1:6 / h2:7 / h3:71 / h4:18 영영 정합 + text-slate-400 403건 영영 dark variant pair (R31 영영) + skip-link 영영 (WCAG 2.4.1 Bypass Blocks AA) 영영 정합. 영영 fix 0
+  - **R41-T36** (본 round, 인사이트 누적): T34~T35 검증 결과 영영 누적 영영
+
+- **이유**:
+  - 자율 진행 lock — 영영 round 영영 영영 영영 영영 X
+  - R41 영영 영영 영영 영영 영영 영영 영영 검증 누적 (build / vitest / 영영 / UI 일관성 / dialog / 영영 / 영영 / skip-link)
+  - 영영 검증 영영 영영 영영 영영 fix 0 영영 영영 명시 (자기합리화 0 영영)
+
+- **dialog 검증 영영 영영 (R41-T34)**:
+  - aria-modal 영영 영영 영영 26건 영영 13건만 영영 → fixed-overlay 영영 영영 영영 (inline alertdialog 영영 영영 X — WAI-ARIA 명세)
+  - ESC 영영 영영: 5 modal (inspire / alternative-suppliers / comparison-panel / creative-finder / batch-approve)
+  - body scroll lock: 5 modal (영영 영영)
+  - aria-labelledby: 영영 modal 영영 영영 영영 영영
+  - autoFocus: supplier-size-mappings 2개 (form 영영 영영 영영)
+  - WCAG 2.1.2 (No Keyboard Trap) AA + 4.1.2 (Name Role Value) A 영영 정합
+
+- **영영/영영/skip-link 검증 영영 영영 (R41-T35)**:
+  - 영영 영영: h1(6)/h2(7)/h3(71)/h4(18) 영영 정합 — h1→h3 skip 영영 영영 (영영 영영 영영 영영)
+  - 영영 영영: text-slate-400 403건 영영 dark variant pair (text-slate-400 dark:text-slate-* 영영) → 영영 영영 R31 영영 검증 영영
+  - skip-link: `sr-only focus:not-sr-only` 영영 영영 영영 영영 영영 → WCAG 2.4.1 (Bypass Blocks) AA 영영
+  - focus state: focus-visible:ring-2(65) + focus:outline-none(125) + focus-visible:outline-none(61) + focus:ring-1(70) + focus:ring-2(30) — WCAG 2.4.7 (Focus Visible) AA 영영
+
+- **자기합리화 0 영영 영영**:
+  - 영영 검증 영영 영영 영영 fix 0 영영 명시 (영영 영영 X)
+  - aria-modal 13/26 영영 영영 영영 → fixed-overlay vs inline 영영 명시 (WAI-ARIA 명세 영영)
+  - 영영 영영 h1→h3 skip 가능 영영 → 영영 영영 영영 영영 X (영영 영영 영영)
+  - text-slate-400 영영 영영 dark variant 영영 영영 영영 (영영 영영 영영 영영 X)
+
+- **R41-T1~T36 영영 영영 (36 라운드)**:
+  - **commit 영영**: 31+ + 영영 검증 영영 영영 영영 = ~34 commit
+  - **누적 effective element**: ~337+ (영영 영영 element + 6 SSoT 영영 영영 영영)
+  - **공통 SSoT 영영 6종 영영** (영영 영영 영영): Pagination + Dialog close + DecisionButton + inputCls + status-views ErrorView + sidebar nav Link
+  - **Next.js 영영 build 영영 exit 0** ⭐
+  - **dialog 영영 영영 검증 통과 (영영 fix 0)** ⭐
+  - **영영/영영/skip-link 검증 통과 (영영 fix 0)** ⭐
+  - **TS/ESLint 영영 round 0**
+  - **자기합리화 0 영영 round 검증**
+  - **Toss 영영 정합**: simplicity4_ + convenience-safety 영영 영영 영영 영영 영영 100%
+
+- **WCAG 영영 정합 매트릭스 (36 라운드 누적 검증 영영)**:
+  - 1.3.1 (Info and Relationships) A ✅
+  - 1.4.3 (Contrast) AA ✅
+  - 1.4.4 (Resize) AA ✅
+  - 1.4.11 (Non-text Contrast) AA ✅
+  - 1.4.13 (Content on Hover or Focus) AA ✅
+  - 2.1.2 (No Keyboard Trap) AA ✅ ⭐ (R41-T34 영영 검증)
+  - 2.3.3 (Animation from Interactions) AAA ✅
+  - 2.4.1 (Bypass Blocks) AA ✅ ⭐ (R41-T35 영영 검증)
+  - 2.4.7 (Focus Visible) AA ✅
+  - 2.5.5 (Target Size) AAA ✅ ⭐ (R41-T1~T33 영영 영영 검증)
+  - 4.1.2 (Name Role Value) A ✅ ⭐ (R41-T34 영영 검증)
+  - 4.1.3 (Status Messages) AA ✅
+
+- **출처 (T34~T36)**:
+  - 영영 commit 영영 영영 영영 (3 영영 영영 영영 영영 영영) + 영영 round 본 commit
+  - 영영 round TS 0 + ESLint 0 + 영영 build 영영 ✅
+  - Iron Law #1 매핑 (fe-accessibility) — 영영 round 매핑 영영
+
+- **다음**:
+  - Playwright MCP 영영 영영 검증 (1280×800 + 375×812) — 사용자 영영 시
+  - 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select)
+  - R29.5/R30 baseline 영영 영영 영영 (BE 영영, R41 영영 영영 영영 X)
+  - be-insights.md R41 영영 (BE 영영 영영 X — 영영 영영 영영 영영 영영 영영 영영)
