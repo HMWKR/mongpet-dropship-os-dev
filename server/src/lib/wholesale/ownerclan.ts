@@ -145,12 +145,12 @@ const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
  *   - root: `50000155` 생활/건강 > 반려동물
  */
 const PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY: Record<string, string> = {
-  APPAREL: '50006728', // 패션용품
-  HARNESS: '50006749', // 야외용품 > 가슴줄
-  LEASH: '50006751', // 야외용품 > 리드줄
-  ACCESSORY: '50007165', // 패션용품 > 헤어핀/주얼리
-  FOOD: '50006630', // 강아지 사료
-  TREAT: '50006636', // 강아지 간식
+  APPAREL: '50006728', // 패션용품 (라이브 영영 100% 정합)
+  HARNESS: '50000155', // R41-J Phase 16: 50006749 야외>가슴줄 0건 → root fallback (카탈로그 영영)
+  LEASH: '50000155', // R41-J Phase 16: 50006751 야외>리드줄 0건 → root fallback
+  ACCESSORY: '50000155', // R41-J Phase 16: 50007165 패션>헤어핀 0건 → root fallback
+  FOOD: '50006630', // 강아지 사료 (라이브 100%)
+  TREAT: '50006636', // 강아지 간식 (라이브 100%)
   CARE: '50006646', // 강아지 배변용품
   HOUSE: '50006724', // 리빙용품
   HEALTH: '50000155', // 반려동물 root (HEALTH 별 카테고리 영영 영영 → root fallback)
@@ -174,10 +174,10 @@ const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
 > = {
   DOG: PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY,
   CAT: {
-    APPAREL: '50006728', // 패션용품 (공통, DOG fallback)
-    HARNESS: '50006749', // 가슴줄 (공통, DOG fallback)
-    LEASH: '50006751', // 리드줄 (공통, DOG fallback)
-    ACCESSORY: '50007165', // 헤어핀/주얼리 (공통, DOG fallback)
+    APPAREL: '50006728', // 패션용품 (공통, DOG fallback — 라이브 100%)
+    HARNESS: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
+    LEASH: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
+    ACCESSORY: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
     FOOD: '50006678', // 고양이 사료
     TREAT: '50006684', // 고양이 간식
     CARE: '50006694', // 고양이 배변용품

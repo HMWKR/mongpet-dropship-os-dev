@@ -58,16 +58,16 @@ describe('R41-J Phase 8 PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY SSoT', () => {
       expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.APPAREL).toBe('50006728');
     });
 
-    it('HARNESS → 50006749 야외용품 > 가슴줄', () => {
-      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HARNESS).toBe('50006749');
+    it('HARNESS → 50000155 root fallback (R41-J Phase 16, 50006749 카탈로그 영영)', () => {
+      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HARNESS).toBe('50000155');
     });
 
-    it('LEASH → 50006751 야외용품 > 리드줄', () => {
-      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.LEASH).toBe('50006751');
+    it('LEASH → 50000155 root fallback (R41-J Phase 16, 50006751 카탈로그 영영)', () => {
+      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.LEASH).toBe('50000155');
     });
 
-    it('ACCESSORY → 50007165 패션용품 > 헤어핀/주얼리', () => {
-      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.ACCESSORY).toBe('50007165');
+    it('ACCESSORY → 50000155 root fallback (R41-J Phase 16, 50007165 카탈로그 영영)', () => {
+      expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.ACCESSORY).toBe('50000155');
     });
   });
 });
@@ -80,13 +80,13 @@ describe('R41-J Phase 8 자기합리화 0 검증', () => {
     expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HEALTH).toBe('50000155');
   });
 
-  it('HARNESS/LEASH 영영 OWNERCLAN 영영 영영 분리 영영 영영 (도매꾹 13_04_18 영영 영영)', () => {
-    // R41-G: 도매꾹 13_04_18 (이동장/외출용품) 카탈로그 부족 (HARNESS 10 / LEASH 1)
-    // R41-J Phase 4 라이브: OWNERCLAN 영영 영영 분리 (50006749 가슴줄 / 50006751 리드줄)
-    // → 도매꾹 SKIP_CA_KINDS (R41-H) 영영 OWNERCLAN 영영 영영 영영
-    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HARNESS).not.toBe(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.LEASH);
-    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HARNESS).toBe('50006749');
-    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.LEASH).toBe('50006751');
+  it('HARNESS/LEASH/ACCESSORY 영영 root fallback 영영 (R41-J Phase 16 영영 영영)', () => {
+    // R41-J Phase 4 영영: OWNERCLAN 영영 영영 분리 (50006749/50006751/50007165)
+    // R41-J Phase 15 라이브: 영영 영영 모두 0건 → root fallback 영영 (R41-J Phase 16)
+    // 도매꾹 R41-H SKIP_CA_KINDS 영영 정합 — OWNERCLAN 영영 영영 영영 영영
+    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.HARNESS).toBe('50000155');
+    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.LEASH).toBe('50000155');
+    expect(PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY.ACCESSORY).toBe('50000155');
   });
 
   it('강아지 default 정책 영영 영영 (R41-J Phase 7 별 species 의제 영영)', () => {

@@ -55,10 +55,10 @@ describe('R41-J Phase 10 PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY SSoT'
 
   describe('CAT 영영 영영 X — DOG/공통 fallback (5/10)', () => {
     it.each([
-      ['APPAREL', '50006728', '패션용품 (공통)'],
-      ['HARNESS', '50006749', '가슴줄 (공통)'],
-      ['LEASH', '50006751', '리드줄 (공통)'],
-      ['ACCESSORY', '50007165', '헤어핀/주얼리 (공통)'],
+      ['APPAREL', '50006728', '패션용품 (공통, 라이브 100%)'],
+      ['HARNESS', '50000155', 'root fallback (R41-J Phase 16, 50006749 카탈로그 영영)'],
+      ['LEASH', '50000155', 'root fallback (R41-J Phase 16, 50006751 카탈로그 영영)'],
+      ['ACCESSORY', '50000155', 'root fallback (R41-J Phase 16, 50007165 카탈로그 영영)'],
       ['HEALTH', '50000155', '반려동물 root (별 영영 영영 X)'],
       ['HOUSE', '50006724', '리빙용품 (R41-J Phase 13 fallback)'],
     ] as const)('%s: DOG=CAT=%s (%s)', (kind, expected, _label) => {
