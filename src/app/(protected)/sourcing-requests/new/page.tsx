@@ -172,7 +172,7 @@ export default function NewSourcingRequestPage() {
             maxLength={TITLE_MAX}
             placeholder="예: 강아지 한복 (시즌 추석 한정)"
             required
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p
             className="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums"
@@ -195,7 +195,7 @@ export default function NewSourcingRequestPage() {
             rows={5}
             placeholder="원하는 디자인/소재/색상/사이즈 등 상세 스펙. 참고 이미지/URL 도 함께 안내."
             required
-            className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+            className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <p
             className="mt-1 text-right text-[11px] text-slate-500 dark:text-slate-400 tabular-nums"
@@ -259,7 +259,7 @@ export default function NewSourcingRequestPage() {
               onChange={(e) => setMinPrice(e.target.value)}
               min={0}
               placeholder="0"
-              className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <div>
@@ -273,7 +273,7 @@ export default function NewSourcingRequestPage() {
               onChange={(e) => setMaxPrice(e.target.value)}
               min={0}
               placeholder="0"
-              className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
           <div>
@@ -287,7 +287,7 @@ export default function NewSourcingRequestPage() {
               onChange={(e) => setMoq(e.target.value)}
               min={1}
               placeholder="예: 10"
-              className="w-full rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+              className="w-full min-h-11 rounded-md border px-3 py-2 text-sm focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
             />
           </div>
         </div>
