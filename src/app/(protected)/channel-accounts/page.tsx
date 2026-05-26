@@ -328,14 +328,14 @@ function AccountForm({
         <button
           type="submit"
           disabled={isPending}
-          className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
+          className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:bg-slate-300"
         >
           {isPending ? '저장 중…' : isEdit ? '수정' : '추가'}
         </button>
         <button
           type="button"
           onClick={onClose}
-          className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           취소
         </button>
@@ -370,7 +370,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={onClose}
             disabled={del.isPending}
-            className="rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="min-h-11 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             취소
           </button>
@@ -378,7 +378,7 @@ function DeleteConfirm({ id, onClose }: { id: string; onClose: () => void }) {
             type="button"
             onClick={() => del.mutate({ id }, { onSuccess: () => onClose() })}
             disabled={del.isPending}
-            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
+            className="min-h-11 rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:bg-slate-300"
           >
             {del.isPending ? '삭제 중…' : '삭제 확정'}
           </button>

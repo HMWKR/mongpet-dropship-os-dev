@@ -134,7 +134,7 @@ export default function AnalyticsPage() {
             type="button"
             onClick={refetchAll}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:opacity-50"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:opacity-50"
             aria-label="모든 KPI 갱신"
           >
             <RefreshCcw

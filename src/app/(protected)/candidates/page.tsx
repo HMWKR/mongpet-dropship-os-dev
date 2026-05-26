@@ -124,7 +124,7 @@ function CandidatesInner() {
               type="button"
               disabled={!canCompare}
               onClick={() => setShowComparison(true)}
-              className="inline-flex items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 focus:outline-none focus:ring-2 focus:ring-primary disabled:cursor-not-allowed disabled:opacity-50"
               aria-label={`선택한 ${selectedIds.size}건 비교`}
             >
               <GitCompare className="h-3.5 w-3.5" aria-hidden />
@@ -134,7 +134,7 @@ function CandidatesInner() {
               type="button"
               disabled={!data?.items || data.items.length === 0}
               onClick={onExportCsv}
-              className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
               aria-label="현재 필터 결과 CSV 내보내기"
             >
               <Download className="h-3.5 w-3.5" aria-hidden />
