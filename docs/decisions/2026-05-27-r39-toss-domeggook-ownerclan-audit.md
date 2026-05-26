@@ -466,3 +466,62 @@ query Item($key: ID!) {
 
 - "검색량 감소 = 결과 부재 가정" 회피 → 273 회수 + 5/5 펫 사료 정합 라이브 검증.
 - "ca 단독 영속 = kw 무용 가정" 회피 → ca + kw 결합 영속 (정확도 ↑ + 운영자 검색 의도 보존).
+
+---
+
+## 13. R41-C species 분기 영역 영속 라이브 정확도 검증 (2026-05-27, 송민호 + 김하은 + 신예진)
+
+### 13.1 코드 영속
+
+#### Phase 1 BE (commit 97c158d)
+- `shared/types/connector-contract.ts` — `SpeciesCode` SSoT (DOG/CAT/BOTH) + `SPECIES_LABELS`.
+- `server/src/routes/sourcing.ts` — `createRunSchema.searchIntent.species` + `enrichKeywordWithPetPrefix(keyword, categoryPath, species)` + `SPECIES_PREFIX` (강아지/고양이/반려).
+- `server/src/lib/wholesale/types.ts` — `WholesaleSearchQuery.species` 영역 영속.
+- `server/src/lib/wholesale/domeggook.ts` — `PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE` SSoT (DOG + CAT 영역).
+- `buildListUrl` species 분기 영속 (BOTH 영속 시 ca 부재 + kw 영역만 영속).
+- vitest `sourcing-r41c-species.test.ts` 22/22 PASS.
+
+#### Phase 2 FE (commit bcaac6d)
+- `src/app/(protected)/sourcing/new-run-form.tsx` — species radio 3 영역 (강아지/고양이/반려 (전체)).
+- `src/types/index.ts` — `CreateSourcingRunInput.searchIntent.species` 영역 영속.
+
+### 13.2 R41-C CAT 라이브 정확도 검증
+
+| 영역 | ca + kw | total | top-5 정합 |
+|---|---|---:|---|
+| **CAT FOOD** | `ca=13_04_10_00_00` + `kw=고양이 사료` | **124** | **5/5 고양이 사료 (100%)** |
+| **CAT TOY** | `ca=13_04_11_00_00` + `kw=고양이 장난감` | **2,917** | **5/5 고양이 장난감 (100%)** |
+
+### 13.3 DOG vs CAT 영역 비교 정합
+
+| ProductKindCode | DOG ca + kw | total | CAT ca + kw | total |
+|---|---|---:|---|---:|
+| FOOD | `13_04_04` + 강아지 사료 | 273 | `13_04_10` + 고양이 사료 | 124 |
+| TOY | `13_04_05` + 강아지 장난감 | (별 측정 의제) | `13_04_11` + 고양이 장난감 | 2,917 |
+
+**효과 영속**:
+- DOG + CAT 영역 분리 영속 → species 영역 100% 정합 영속.
+- BOTH 영역 영속 시 ca 부재 + kw 영역만 영속 (도매꾹 single category 영역 제약 영속).
+
+### 13.4 토스 "Design that needs no explanation" 정합
+
+- radio 3 영역: 강아지 / 고양이 / 반려 (전체) — label 자체로 직관 영역 영속.
+- helper text 부재 (option 자체로 영역 정합).
+- `has-[:checked]` 영역 시각 영역 영속 (border + bg).
+
+### 13.5 vitest 누적 영역
+
+| Round | 신규 spec | 누적 |
+|---|---:|---:|
+| R37 | 19 | 19 |
+| R40 | 32 | 51 |
+| R41-A+B | 14 | 65 |
+| **R41-C** | **22** | **87** |
+
+**87 / 87 PASS** 영속.
+
+### 13.6 R41-C 자기합리화 0 검증 3건
+
+- "BOTH 영역 = 도매꾹 single category 제약" 회피 → ca 부재 + kw enrichment 만 영속 정책 명시 영속.
+- "CAT 영역 = DOG default fallback" 추정 회피 → CAT 별 매핑 영역 영속 + 라이브 100% 검증.
+- "FE 영역 radio 3 영역 = redundant" 회피 → 토스 정합 영역 영속 (label 자체 직관 + helper 부재).
