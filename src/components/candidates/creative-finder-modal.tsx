@@ -250,7 +250,7 @@ export function CreativeFinderModal({
                             <Tooltip content={`후보 ↔ 광고 유사도 ${ad.similarity.toFixed(3)}`}>
                               <span
                                 tabIndex={0}
-                                className="inline-flex items-center gap-1 rounded-md bg-primary/10 px-1.5 py-0.5 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-md bg-primary/10 px-2 py-1 text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               >
                                 <Target className="h-3 w-3" aria-hidden />
                                 유사도 {(ad.similarity * 100).toFixed(1)}%
@@ -259,7 +259,7 @@ export function CreativeFinderModal({
                             <Tooltip content={`AI Success Score ${ad.aiScore}/100`}>
                               <span
                                 tabIndex={0}
-                                className="inline-flex items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-700 px-1.5 py-0.5 text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                                className="inline-flex min-h-11 items-center gap-1 rounded-md bg-slate-100 dark:bg-slate-700 px-2 py-1 text-slate-700 dark:text-slate-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                               >
                                 AI {ad.aiScore}
                               </span>
