@@ -204,7 +204,7 @@ export default function AdsSpyDetailPage() {
                       href={safe}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       랜딩 페이지 열기
                       <ExternalLink className="h-3 w-3" aria-hidden />
@@ -227,7 +227,7 @@ export default function AdsSpyDetailPage() {
                       href={safeVideo}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+                      className="inline-flex min-h-11 items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-3 py-1.5 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
                     >
                       비디오 보기
                       <ExternalLink className="h-3 w-3" aria-hidden />
