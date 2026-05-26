@@ -242,7 +242,7 @@ export function EngagementHistoryChart({ adSnapshotId, isNewEntry }: Props) {
                 type="button"
                 onClick={() => setDays(opt)}
                 aria-pressed={active}
-                className={`rounded px-2 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+                className={`inline-flex min-h-11 items-center justify-center rounded px-3 py-1 text-xs font-medium transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   active
                     ? 'bg-white dark:bg-slate-900 text-primary shadow-sm'
                     : 'text-slate-600 dark:text-slate-300 hover:text-slate-800 dark:hover:text-slate-100'
