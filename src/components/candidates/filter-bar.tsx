@@ -396,7 +396,7 @@ export function FilterBar({ onChange, runId }: Props) {
             type="button"
             onClick={reset}
             aria-label="모든 필터 초기화"
-            className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+            className="inline-flex min-h-11 items-center gap-1 rounded-md border px-3 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
           >
             <RotateCcw className="h-3 w-3" aria-hidden />
             초기화
@@ -413,7 +413,7 @@ export function FilterBar({ onChange, runId }: Props) {
           aria-expanded={expanded}
           aria-controls="filter-bar-detail"
           aria-label={expanded ? '고급 옵션 접기' : '고급 옵션 펼치기'}
-          className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
+          className="inline-flex min-h-11 items-center gap-1 rounded-md border px-3 py-1 text-xs text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800"
         >
           {expanded ? (
             <>
