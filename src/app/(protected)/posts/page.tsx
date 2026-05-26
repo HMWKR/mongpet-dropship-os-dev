@@ -31,6 +31,7 @@ import { safeExternalHref } from '@/lib/url';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Tooltip } from '@/components/ui/tooltip';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/status-views';
 import type { CreativePost, CreativePostStatus } from '@/types';
 
@@ -332,7 +333,20 @@ function PostRow({ post, selected, onSelect, canAct }: PostRowProps) {
               열기 ↗
             </a>
           ) : (
-            <span className="text-slate-400" title={post.externalUrl ? '유효하지 않은 URL' : ''}>—</span>
+            // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip (URL 영속 시만).
+            post.externalUrl ? (
+              <Tooltip content="유효하지 않은 URL">
+                <span
+                  tabIndex={0}
+                  className="text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  aria-label="유효하지 않은 URL"
+                >
+                  —
+                </span>
+              </Tooltip>
+            ) : (
+              <span className="text-slate-400" aria-label="외부 링크 미제공">—</span>
+            )
           );
         })()}
       </td>

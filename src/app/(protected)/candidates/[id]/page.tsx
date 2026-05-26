@@ -105,6 +105,7 @@ const WatermarkOverlay = dynamic(
 );
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
+import { Tooltip } from '@/components/ui/tooltip';
 import { ErrorView, LoadingView } from '@/components/ui/status-views';
 import { MarginSimulator } from '@/components/candidates/margin-simulator';
 import { SeasonalityIndicator } from '@/components/candidates/seasonality-indicator';
@@ -865,14 +866,17 @@ const RIGHTS_BADGE: Record<ImageRightsStatus, { label: string; tone: string; Ico
 function ImageRightsBadge({ status }: { status: ImageRightsStatus }) {
   const entry = RIGHTS_BADGE[status];
   const { Icon } = entry;
+  // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${entry.tone}`}
-      title={`이미지/카피 권리: ${entry.label}`}
-    >
-      <Icon className="h-3 w-3" aria-hidden />
-      {entry.label}
-    </span>
+    <Tooltip content={`이미지/카피 권리: ${entry.label}`}>
+      <span
+        tabIndex={0}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${entry.tone}`}
+      >
+        <Icon className="h-3 w-3" aria-hidden />
+        {entry.label}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -896,13 +900,16 @@ function PlatformBadge({ platform }: { platform: string }) {
     label: platform,
     tone: 'bg-slate-100 dark:bg-slate-700 text-slate-700 dark:text-slate-200 border border-slate-200 dark:border-slate-700',
   };
+  // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
   return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium ${entry.tone}`}
-      title={`도매 플랫폼: ${entry.label}`}
-    >
-      {entry.label}
-    </span>
+    <Tooltip content={`도매 플랫폼: ${entry.label}`}>
+      <span
+        tabIndex={0}
+        className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-xs font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${entry.tone}`}
+      >
+        {entry.label}
+      </span>
+    </Tooltip>
   );
 }
 
@@ -1029,17 +1036,19 @@ function ImageSearchActions({
   };
   return (
     <div className="flex flex-wrap items-center gap-1.5">
-      <button
-        type="button"
-        onClick={onIndex}
-        disabled={!hasImages || indexMutation.isPending}
-        aria-label="이 후보의 이미지 임베딩 인덱싱"
-        title={hasImages ? '이미지 임베딩 인덱싱' : '이미지가 없어 인덱싱 불가'}
-        className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
-      >
-        <Database className="h-3 w-3" aria-hidden />
-        {indexMutation.isPending ? '인덱싱 중…' : '이 후보 인덱싱'}
-      </button>
+      {/* R34-A (신예진 + 강유나 + 김하은) — title → Tooltip. button 자체가 focusable 영속. */}
+      <Tooltip content={hasImages ? '이미지 임베딩 인덱싱' : '이미지가 없어 인덱싱 불가'}>
+        <button
+          type="button"
+          onClick={onIndex}
+          disabled={!hasImages || indexMutation.isPending}
+          aria-label="이 후보의 이미지 임베딩 인덱싱"
+          className="inline-flex items-center gap-1 rounded-md border border-slate-200 dark:border-slate-700 px-2 py-1 text-xs font-medium text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          <Database className="h-3 w-3" aria-hidden />
+          {indexMutation.isPending ? '인덱싱 중…' : '이 후보 인덱싱'}
+        </button>
+      </Tooltip>
       <Link
         href={`/image-search?candidateId=${encodeURIComponent(candidateId)}`}
         aria-label="이 후보와 유사한 상품 찾기"

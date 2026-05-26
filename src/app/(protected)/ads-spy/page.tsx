@@ -51,6 +51,7 @@ import { toErrorMessage } from '@/lib/error-message';
 import { safeExternalHref, safeImageSrc } from '@/lib/url';
 import Image from 'next/image';
 import { PageHeader } from '@/components/ui/page-header';
+import { Tooltip } from '@/components/ui/tooltip';
 import { Pagination } from '@/components/ui/pagination';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/status-views';
 import { AdScoreGauge } from '@/components/ads-spy/ad-score-gauge';
@@ -831,17 +832,20 @@ function VelocityChip({ score }: { score: number }) {
   const trend = classifyVelocity(score);
   const meta = VELOCITY_META[trend];
   const { Icon } = meta;
+  // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
   return (
-    <span
-      className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ${meta.tone}`}
-      role="status"
-      aria-label={`Engagement Velocity ${meta.label} (${score.toFixed(2)})`}
-      title={`Velocity ${score.toFixed(2)} — ${meta.label}세`}
-    >
-      <Icon className="h-3 w-3" aria-hidden />
-      Velocity {meta.label}
-      <span className="tabular-nums text-slate-500 dark:text-slate-400">· {score.toFixed(2)}</span>
-    </span>
+    <Tooltip content={`Velocity ${score.toFixed(2)} — ${meta.label}세`}>
+      <span
+        tabIndex={0}
+        className={`inline-flex w-fit items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${meta.tone}`}
+        role="status"
+        aria-label={`Engagement Velocity ${meta.label} (${score.toFixed(2)})`}
+      >
+        <Icon className="h-3 w-3" aria-hidden />
+        Velocity {meta.label}
+        <span className="tabular-nums text-slate-500 dark:text-slate-400">· {score.toFixed(2)}</span>
+      </span>
+    </Tooltip>
   );
 }
 

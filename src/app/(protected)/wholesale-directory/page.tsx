@@ -38,6 +38,7 @@ import { toErrorMessage } from '@/lib/error-message';
 import { safeExternalHref } from '@/lib/url';
 import { PageHeader } from '@/components/ui/page-header';
 import { Pagination } from '@/components/ui/pagination';
+import { Tooltip } from '@/components/ui/tooltip';
 import { EmptyView, ErrorView, LoadingView } from '@/components/ui/status-views';
 import type {
   WholesaleDirectoryEntry,
@@ -299,13 +300,16 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
       <div className="flex items-start justify-between gap-2">
         <h3 className="break-words text-sm font-semibold text-slate-800 dark:text-slate-100">{entry.name}</h3>
         {isVerified ? (
-          <span
-            className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700"
-            title={`검증 완료 ${new Date(entry.verifiedAt!).toLocaleDateString('ko-KR')}`}
-          >
-            <ShieldCheck className="h-3 w-3" aria-hidden />
-            검증
-          </span>
+          // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
+          <Tooltip content={`검증 완료 ${new Date(entry.verifiedAt!).toLocaleDateString('ko-KR')}`}>
+            <span
+              tabIndex={0}
+              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-medium text-emerald-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-emerald-950/30 dark:text-emerald-300"
+            >
+              <ShieldCheck className="h-3 w-3" aria-hidden />
+              검증
+            </span>
+          </Tooltip>
         ) : (
           <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] font-medium text-slate-600 dark:text-slate-300">
             미검증
@@ -319,13 +323,16 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
           {countryLabel}
         </span>
         {entry.workspaceId === null && (
-          <span
-            className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-700"
-            title="전역 시드 (모든 워크스페이스 공통)"
-          >
-            <Sparkles className="h-3 w-3" aria-hidden />
-            전역
-          </span>
+          // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
+          <Tooltip content="전역 시드 (모든 워크스페이스 공통)">
+            <span
+              tabIndex={0}
+              className="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-2 py-0.5 text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:bg-indigo-950/30 dark:text-indigo-300"
+            >
+              <Sparkles className="h-3 w-3" aria-hidden />
+              전역
+            </span>
+          </Tooltip>
         )}
       </div>
 
@@ -340,12 +347,15 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
             </span>
           ))}
           {categoryFlat.length > 3 && (
-            <span
-              className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400"
-              title={categoryFlat.slice(3).join(' · ')}
-            >
-              +{categoryFlat.length - 3}
-            </span>
+            // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
+            <Tooltip content={categoryFlat.slice(3).join(' · ')}>
+              <span
+                tabIndex={0}
+                className="rounded-full bg-slate-100 dark:bg-slate-700 px-2 py-0.5 text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+              >
+                +{categoryFlat.length - 3}
+              </span>
+            </Tooltip>
           )}
         </div>
       )}
@@ -359,10 +369,16 @@ function DirectoryCard({ entry }: { entry: WholesaleDirectoryEntry }) {
 
       {/* CR-fix B6-1 (조현우) — safeExternalHref scheme 가드 (wholesale entry website 는 운영자 수동 입력 영역 = 가장 위험). */}
       <div className="mt-auto flex items-center justify-between border-t pt-3">
-        <p className="break-all text-[10px] text-slate-500 dark:text-slate-400" title={entry.website}>
-          {entry.website.replace(/^https?:\/\//, '').slice(0, 30)}
-          {entry.website.length > 38 ? '…' : ''}
-        </p>
+        {/* R34-A (신예진 + 강유나 + 김하은) — title → Tooltip. */}
+        <Tooltip content={entry.website}>
+          <p
+            tabIndex={0}
+            className="break-all text-[10px] text-slate-500 dark:text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            {entry.website.replace(/^https?:\/\//, '').slice(0, 30)}
+            {entry.website.length > 38 ? '…' : ''}
+          </p>
+        </Tooltip>
         {(() => {
           const safe = safeExternalHref(entry.website);
           return safe ? (

@@ -45,6 +45,7 @@ import { useImageSearch, useImageSearchUpload } from '@/hooks/use-image-search';
 import { canOperate } from '@/lib/auth';
 import { toErrorMessage } from '@/lib/error-message';
 import { PageHeader } from '@/components/ui/page-header';
+import { Tooltip } from '@/components/ui/tooltip';
 import { ImageDropzone } from '@/components/image-search/dropzone';
 import type {
   ImageSearchResultRow,
@@ -476,9 +477,15 @@ function ResultsPanel({
                 KB
               </p>
             ) : (
-              <p className="break-all text-[11px] text-slate-400" title={seedImageUrl}>
-                {seedImageUrl}
-              </p>
+              // R34-A (신예진 + 강유나 + 김하은) — title → Tooltip.
+              <Tooltip content={seedImageUrl ?? ''}>
+                <p
+                  tabIndex={0}
+                  className="break-all text-[11px] text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                >
+                  {seedImageUrl}
+                </p>
+              </Tooltip>
             )}
           </div>
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -554,9 +561,15 @@ function ResultCard({ result }: { result: ImageSearchResultRow }) {
           <div className={`h-full ${barColor}`} style={{ width: `${pct}%` }} />
         </div>
 
-        <p className="break-all text-[11px] text-slate-400" title={targetId}>
-          ID: {targetId.slice(0, 8)}…
-        </p>
+        {/* R34-A (신예진 + 강유나 + 김하은) — title → Tooltip. */}
+        <Tooltip content={targetId}>
+          <p
+            tabIndex={0}
+            className="break-all text-[11px] text-slate-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+          >
+            ID: {targetId.slice(0, 8)}…
+          </p>
+        </Tooltip>
 
         <div className="mt-auto flex items-center gap-1.5">
           {detailHref ? (

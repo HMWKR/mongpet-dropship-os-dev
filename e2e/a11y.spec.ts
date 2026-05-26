@@ -39,12 +39,32 @@ interface PageTarget {
 const TARGETS: PageTarget[] = [
   // 무인증 — 로그인 페이지(스토리지 비움). h1 "MongPet CIG OS".
   { path: '/login', authenticated: false, readyHeading: 'MongPet CIG OS' },
-  // 인증 — 보호 페이지 5종 (랜딩 대시보드 + 4 모듈).
+  // 인증 — 보호 페이지 18종 (R34-B 박지훈 + 윤지아, 2026-05-26 — 5 → 18 페이지 확장).
+  //   사이드바 6 도메인 그룹 전 영역 cover — 워크플로우 / AI·Spy / 콘텐츠 / 데이터·분석 / 운영 / 관리.
+  //   각 페이지의 readyHeading 은 실 PageHeader title prop 과 1:1 정합 (Z-23 한국어 통일 후 검증).
+  //   axe scan 1 페이지 ~ 5-10초 → 총 18 페이지 약 90-180초. CI 메인 영향 0 (`--project=a11y` 명시 실행만).
   { path: '/', authenticated: true, readyHeading: '운영자 대시보드' },
+  // 워크플로우 그룹 6
   { path: '/sourcing', authenticated: true, readyHeading: '소싱 실행' },
+  { path: '/sourcing-requests', authenticated: true, readyHeading: '소싱 요청' },
   { path: '/candidates', authenticated: true, readyHeading: '소싱 후보' },
-  { path: '/creative', authenticated: true, readyHeading: 'Creative Studio' },
+  { path: '/candidates/winning', authenticated: true, readyHeading: '위닝 큐' },
+  { path: '/wholesale-directory', authenticated: true, readyHeading: '도매 디렉토리' },
+  { path: '/supplier-size-mappings', authenticated: true, readyHeading: '사이즈 매핑' },
+  // AI/Spy 그룹 2 (rights-review APPROVER 가시 — owner 영속)
+  { path: '/ads-spy', authenticated: true, readyHeading: '광고 인사이트' },
+  { path: '/image-search', authenticated: true, readyHeading: '이미지 검색' },
+  // 콘텐츠 그룹 3
+  { path: '/creative', authenticated: true, readyHeading: '콘텐츠 제작' },
+  { path: '/brand-guides', authenticated: true, readyHeading: '브랜드 가이드' },
   { path: '/approval', authenticated: true, readyHeading: '승인 대기' },
+  { path: '/posts', authenticated: true, readyHeading: '발행' },
+  // 데이터/분석 그룹 1
+  { path: '/analytics', authenticated: true, readyHeading: 'KPI 대시보드' },
+  // 운영 그룹 3
+  { path: '/performance', authenticated: true, readyHeading: '성과' },
+  { path: '/notification-rules', authenticated: true, readyHeading: '알림 규칙' },
+  { path: '/ugc-consents', authenticated: true, readyHeading: 'UGC 동의' },
 ];
 
 type AxeImpact = 'minor' | 'moderate' | 'serious' | 'critical';
