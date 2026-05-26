@@ -110,6 +110,13 @@ const createRunSchema = z.object({
       // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 (limit) 신규.
       //   default 50 (어댑터 default 정합), max 200 (1 sourcing run 부하 상한).
       limit: z.number().int().positive().max(200).default(50).optional(),
+      /**
+       * R41-C (송민호, 2026-05-27) — 강아지/고양이/혼합 species 분기 영역.
+       * - DOG (default): 도매꾹 강아지 카테고리 (13_04_04 사료 등) + "강아지" prefix.
+       * - CAT: 도매꾹 고양이 카테고리 (13_04_10 사료 등) + "고양이" prefix.
+       * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 영속 제약).
+       */
+      species: z.enum(['DOG', 'CAT', 'BOTH']).default('DOG').optional(),
     })
     .passthrough(),
   businessConditions: z
@@ -229,9 +236,20 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
  */
 export const PET_KEYWORDS = ['강아지', '고양이', '펫', '반려', '댕댕이', '냥이', 'dog', 'cat', 'pet'] as const;
 
+/**
+ * R41-C (송민호, 2026-05-27) — species 영역 prefix 매핑.
+ * DOG → "강아지" / CAT → "고양이" / BOTH → "반려"
+ */
+const SPECIES_PREFIX: Record<'DOG' | 'CAT' | 'BOTH', string> = {
+  DOG: '강아지',
+  CAT: '고양이',
+  BOTH: '반려',
+};
+
 export function enrichKeywordWithPetPrefix(
   keyword: string | undefined,
   categoryPath: string[] | undefined,
+  species: 'DOG' | 'CAT' | 'BOTH' = 'DOG',
 ): { enriched: string | undefined; prefixed: boolean } {
   // categoryPath 부재 → enrich 무관
   if (!categoryPath || categoryPath.length === 0) {
@@ -261,9 +279,12 @@ export function enrichKeywordWithPetPrefix(
   };
   const categoryLabel = kindLabelMap[kind];
 
-  // keyword 영속 → "강아지 ${keyword}" / keyword 부재 → "강아지 ${categoryLabel}"
+  // R41-C: species 영역 prefix 영속 (default DOG)
+  const prefix = SPECIES_PREFIX[species];
+
+  // keyword 영속 → "${prefix} ${keyword}" / keyword 부재 → "${prefix} ${categoryLabel}"
   const base = keyword?.trim() && keyword.trim().length > 0 ? keyword.trim() : categoryLabel;
-  return { enriched: `강아지 ${base}`, prefixed: true };
+  return { enriched: `${prefix} ${base}`, prefixed: true };
 }
 
 /**
@@ -302,9 +323,12 @@ async function runSourcingInBackground(ctx: {
      * 라이브 검증 (commit 3788a12) 결과 단일 한국어 키워드 = 펫 외 결과 다수 → enrichKeywordWithPetPrefix 영속.
      * categoryPath 영속 + 펫 키워드 부재 시 자동 "강아지 " prefix + log 'AUTO_PET_PREFIX' 영속.
      */
+    // R41-C (2026-05-27): species 영역 영속 (default DOG, BE 영역).
+    const species = (searchIntent as { species?: 'DOG' | 'CAT' | 'BOTH' }).species ?? 'DOG';
     const { enriched: enrichedKeyword, prefixed } = enrichKeywordWithPetPrefix(
       searchIntent.keyword,
       searchIntent.categoryPath,
+      species,
     );
     if (prefixed) {
       log.info(
@@ -313,14 +337,16 @@ async function runSourcingInBackground(ctx: {
           original: searchIntent.keyword,
           enriched: enrichedKeyword,
           categoryPath: searchIntent.categoryPath,
+          species,
         },
-        'AUTO_PET_PREFIX — 카테고리 영속 + 펫 키워드 부재 → 강아지 prefix 자동 영속',
+        'AUTO_PET_PREFIX — 카테고리 영속 + 펫 키워드 부재 → species prefix 자동 영속',
       );
     }
 
     const groupsRaw = await multiSupplierSearch({
       keyword: enrichedKeyword,
       categoryPath: searchIntent.categoryPath,
+      species,
       minSupplyPrice: businessConditions.minSupplyPrice,
       maxSupplyPrice: businessConditions.maxSupplyPrice,
       // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 limit 전달.

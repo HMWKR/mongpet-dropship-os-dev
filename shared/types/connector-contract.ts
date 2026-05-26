@@ -184,6 +184,29 @@ export const PRODUCT_KIND_TIER: Record<ProductKindCode, 'P0' | 'P1' | 'P2'> = {
 
 export type SourcingConfidence = 'LOW' | 'MEDIUM' | 'HIGH';
 
+/**
+ * SpeciesCode — R41-C (송민호 be-api-developer, 2026-05-27) 강아지/고양이/혼합 분기 영역.
+ *
+ * **출처**: 도매꾹 `mode=getCategoryList` 라이브 회수 — 반려동물 23 카테고리에서
+ * 강아지/고양이 별 카테고리 코드 분리 영속 (예: 13_04_04 강아지사료 ↔ 13_04_10 고양이사료).
+ *
+ * **매핑 영역 (domeggook.ts PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE)**:
+ *   - DOG (default): 13_04_04 강아지사료 / 13_04_01 강아지간식 / 13_04_05 강아지장난감 ...
+ *   - CAT: 13_04_10 고양이사료 / 13_04_07 고양이간식 / 13_04_11 고양이장난감 ...
+ *   - BOTH: ca 파라미터 부재 + kw enrichment 만 영속 (도매꾹 single category 영속 제약)
+ *
+ * **enrichKeywordWithPetPrefix 정합**: species=DOG → "강아지 X" / species=CAT → "고양이 X" / species=BOTH → "반려 X"
+ *
+ * **default 정책**: DOG — 18-lock #1 펫 종합 영역 중 강아지 영역 우선 (R37 정합).
+ */
+export type SpeciesCode = 'DOG' | 'CAT' | 'BOTH';
+
+export const SPECIES_LABELS: Record<SpeciesCode, string> = {
+  DOG: '강아지',
+  CAT: '고양이',
+  BOTH: '반려',
+} as const;
+
 // ─── Inbound: Export Package (petshop POST /api/admin/import/product-drafts item) ───
 
 export interface ExportPackageSizeChartRow {

@@ -257,6 +257,13 @@ export interface WholesaleRawProduct {
 export interface WholesaleSearchQuery {
   keyword?: string;
   categoryPath?: string[];
+  /**
+   * R41-C (송민호, 2026-05-27) — species 영역 (강아지/고양이/혼합).
+   * - DOG (default): 도매꾹 강아지 카테고리 (13_04_04 사료 등).
+   * - CAT: 도매꾹 고양이 카테고리 (13_04_10 사료 등).
+   * - BOTH: ca 부재 + 키워드 영역만 영속 (도매꾹 single category 영속 제약).
+   */
+  species?: 'DOG' | 'CAT' | 'BOTH';
   minSupplyPrice?: number;
   maxSupplyPrice?: number;
   limit?: number;
