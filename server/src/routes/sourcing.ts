@@ -228,11 +228,17 @@ async function runSourcingInBackground(ctx: {
   platforms: SourcePlatformCode[];
   deduplicateBy: DeduplicateMethod;
   targetMarginRate: number;
+  /**
+   * R37 Phase A 2차 (송민호 + 황지원, 2026-05-27) — dedupe 옵션 ctx 전달.
+   *   true 시 multiSupplierSearch 결과 후 이전 sourceProductId 매칭 후보 제외.
+   *   false (default) 시 전체 영속 (F3 시각 배지로 FE 측 표시).
+   */
+  dedupe: boolean;
   log: FastifyInstance['log'];
 }): Promise<void> {
-  const { runId, workspaceId, searchIntent, businessConditions, platforms, deduplicateBy, targetMarginRate, log } = ctx;
+  const { runId, workspaceId, searchIntent, businessConditions, platforms, deduplicateBy, targetMarginRate, dedupe, log } = ctx;
   try {
-    const groups = await multiSupplierSearch({
+    const groupsRaw = await multiSupplierSearch({
       keyword: searchIntent.keyword,
       categoryPath: searchIntent.categoryPath,
       minSupplyPrice: businessConditions.minSupplyPrice,
@@ -242,6 +248,69 @@ async function runSourcingInBackground(ctx: {
       platforms,
       deduplicateBy,
     });
+
+    /**
+     * R37 Phase A 2차 (송민호 + 황지원, 2026-05-27) — dedupe 분기 실 로직.
+     *
+     * 매칭 정책 (3-key 조회):
+     *   - workspaceId 영속 고정 (SEC-01)
+     *   - product JSONB sourceProductId + platform 매칭
+     *   - 이전 sourcingRun 의 candidate 영역과 무관 (workspace 전역 검사)
+     *
+     * 회귀 안전:
+     *   - dedupe=false (default) 시 groups 그대로 사용 — 기존 흐름 영향 0
+     *   - dedupe=true 시 1회 prisma.sourcingCandidate.findMany (per-run, N+1 회피)
+     *   - 결과: 매칭되는 sourceProductId 의 group 제외, log.info 'DEDUP_SKIP' 영속
+     *
+     * 자기합리화 회피:
+     *   - "candidate.product JSONB sourceProductId 직접 매칭 안전" 영속 — JSONB path 매칭은 Prisma `path` filter 지원
+     *   - "workspace 전역 검사가 너무 광범" 회피 — 사용자 명시 "전에 소싱했던 제품들은 나오게끔 진행 X" 정합
+     */
+    let groups = groupsRaw;
+    if (dedupe && groupsRaw.length > 0) {
+      // 신규 sourcing 결과의 sourceProductId 집합 수집
+      const incomingSourceIds = new Set<string>();
+      for (const g of groupsRaw) {
+        const sourceId = g.product.sourceProductId;
+        if (sourceId) incomingSourceIds.add(sourceId);
+      }
+
+      if (incomingSourceIds.size > 0) {
+        // 이전 sourcing 의 candidate 영역에서 매칭되는 sourceProductId 조회 (workspace 전역).
+        // sourcingCandidate 는 workspaceId 직접 컬럼 X — sourcingRun.workspaceId 영속 via runId.
+        // Prisma relation filter: { run: { workspaceId } } 영속 (다른 workspace candidate 검색 차단).
+        const existing = await prisma.sourcingCandidate.findMany({
+          where: {
+            run: { workspaceId },
+            // product JSONB sourceProductId IN
+            OR: Array.from(incomingSourceIds).map((sid) => ({
+              product: { path: ['sourceProductId'], equals: sid },
+            })),
+          },
+          select: { product: true },
+        });
+
+        // 기존 sourceProductId 집합 영속
+        const existingSourceIds = new Set<string>();
+        for (const row of existing) {
+          const prod = row.product as { sourceProductId?: string } | null;
+          if (prod?.sourceProductId) existingSourceIds.add(prod.sourceProductId);
+        }
+
+        // groupsRaw 에서 매칭되는 sourceProductId 제외
+        const filtered = groupsRaw.filter((g) => {
+          const sourceId = g.product.sourceProductId;
+          return !sourceId || !existingSourceIds.has(sourceId);
+        });
+
+        const skipped = groupsRaw.length - filtered.length;
+        log.info(
+          { runId, dedupe: true, incoming: groupsRaw.length, existing: existingSourceIds.size, skipped, retained: filtered.length },
+          'DEDUP_SKIP — 이전 sourcing sourceProductId 매칭 후보 제외',
+        );
+        groups = filtered;
+      }
+    }
 
     // F13 (R30 code-review max, 2026-05-26) — SupplierSizeMapping prefetch 1회 (per-candidate N+1 회피).
     //   런 안에서 등장하는 supplier_platform 집합 전체에 대해 한 번만 findMany.
@@ -821,7 +890,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
     if (!parsed.success) {
       return reply.status(400).send(fail('VALIDATION_ERROR', '요청 형식이 올바르지 않습니다'));
     }
-    const { searchIntent, businessConditions, platforms, deduplicateBy } = parsed.data;
+    const { searchIntent, businessConditions, platforms, deduplicateBy, dedupe } = parsed.data;
     const workspaceId = request.authUser!.workspaceId; // SEC-02 — JWT 고정 (body 무시)
     const targetMarginRate = businessConditions.targetMarginRate ?? 0.4;
 
@@ -840,6 +909,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
     //   - 비동기 영영영 = 응답 영영영 → polling 영영영 영영영 영영영 = test 영영영 영영영 영영영 영영영 X 영영영
     //   - test 영영영 = 동기 처리 + 응답 영영영 candidates 영영영 영영영 영영영 (이전 영영영 영영영 회귀 영영영)
     //   - production 영영영 (`NODE_ENV='production'` 또는 `development`) = 비동기 백그라운드 영영영 영영영 정합
+    // R37 Phase A 2차 (송민호 + 황지원, 2026-05-27): dedupe ctx 전달.
     const ctx = {
       runId: run.id,
       workspaceId,
@@ -848,6 +918,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       platforms: platforms as SourcePlatformCode[],
       deduplicateBy: deduplicateBy as DeduplicateMethod,
       targetMarginRate,
+      dedupe,
       log: fastify.log,
     };
 
