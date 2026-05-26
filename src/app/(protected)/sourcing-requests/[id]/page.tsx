@@ -332,7 +332,7 @@ function QuoteCard({ quote, index, canAccept, onAccept }: QuoteCardProps) {
         <button
           type="button"
           onClick={onAccept}
-          className="rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+          className="min-h-11 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
           aria-label={`견적 ${index + 1} (${quote.supplier}) 채택`}
         >
           채택
@@ -451,7 +451,7 @@ function AcceptQuoteModal({
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             취소
           </button>
@@ -459,7 +459,7 @@ function AcceptQuoteModal({
             type="button"
             onClick={onSubmit}
             disabled={!urlValid || isPending}
-            className="rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md bg-primary px-4 py-1.5 text-sm font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? '채택 중…' : '채택 확정'}
           </button>
@@ -526,7 +526,7 @@ function RejectModal({ reason, setReason, isPending, error, onSubmit, onClose }:
             type="button"
             onClick={onClose}
             disabled={isPending}
-            className="rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
+            className="min-h-11 rounded-md border bg-white dark:bg-slate-900 px-4 py-1.5 text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-50"
           >
             취소
           </button>
@@ -534,7 +534,7 @@ function RejectModal({ reason, setReason, isPending, error, onSubmit, onClose }:
             type="button"
             onClick={onSubmit}
             disabled={!valid || isPending}
-            className="rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
+            className="min-h-11 rounded-md bg-red-600 px-4 py-1.5 text-sm font-medium text-white hover:bg-red-700 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-1 disabled:cursor-not-allowed disabled:opacity-50"
           >
             {isPending ? '거절 중…' : '전체 거절 확정'}
           </button>

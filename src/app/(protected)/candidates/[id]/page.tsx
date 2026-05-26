@@ -210,7 +210,7 @@ export default function CandidateDetailPage() {
                 type="button"
                 onClick={() => setShowCreativeFinder(true)}
                 aria-label="AI 크리에이티브 추천 모달 열기"
-                className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1"
               >
                 <Sparkles className="h-3.5 w-3.5" aria-hidden />
                 AI 크리에이티브 추천
@@ -446,7 +446,7 @@ export default function CandidateDetailPage() {
                 <button
                   type="button"
                   onClick={() => setShowAltSuppliers(true)}
-                  className="rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
+                  className="min-h-11 rounded-md bg-emerald-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 focus:ring-offset-1"
                   aria-label={`다른 도매처 ${alternativeSuppliers.length}건 비교`}
                 >
                   비교
@@ -986,7 +986,7 @@ function DecisionButton({
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className={`rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${TONE_BTN[tone]}`}
+      className={`min-h-11 rounded-md px-3 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${TONE_BTN[tone]}`}
     >
       {label}
     </button>

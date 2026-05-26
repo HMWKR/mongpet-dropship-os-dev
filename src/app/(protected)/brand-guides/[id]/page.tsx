@@ -95,7 +95,7 @@ export default function BrandGuideDetailPage() {
               type="button"
               onClick={() => setConfirmingDelete(true)}
               disabled={del.isPending}
-              className="inline-flex items-center gap-1.5 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
+              className="inline-flex min-h-11 items-center gap-1.5 rounded-md border border-red-300 bg-white dark:bg-slate-900 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-100 disabled:opacity-60"
             >
               <Trash2 className="h-4 w-4" aria-hidden />
               삭제
@@ -114,7 +114,7 @@ export default function BrandGuideDetailPage() {
                   type="button"
                   onClick={handleDelete}
                   disabled={del.isPending}
-                  className="flex items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
+                  className="flex min-h-11 items-center gap-1.5 rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700 disabled:opacity-60"
                 >
                   {del.isPending && <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden />}
                   삭제 확정
@@ -123,7 +123,7 @@ export default function BrandGuideDetailPage() {
                   type="button"
                   onClick={() => setConfirmingDelete(false)}
                   disabled={del.isPending}
-                  className="rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
+                  className="min-h-11 rounded-md border px-3 py-1.5 text-sm text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800 disabled:opacity-60"
                 >
                   취소
                 </button>
