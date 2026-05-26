@@ -135,3 +135,44 @@
 
 - `docs/qa/lighthouse/r41-s2-p0-login-production.json` (265KB / production)
 - `docs/qa/lighthouse/r39-s2-login.json` (275KB / dev)
+
+---
+
+## 9. R41-S2-P1 Goal 0.9 영영 영영 영영 (Lighthouse production 분석)
+
+### 9.1 분석 결과 — 영영 영영 영영 영영
+
+| 영영 | score | savings | items | 영영 |
+|---|---:|---:|---:|---|
+| **render-blocking-resources** | **0** | **860ms** | 2 | CSS/JS 영영 영영 영영 영영 (Critical) |
+| **unused-javascript** | **0** | **300ms (21 KiB)** | 1 | 영영 영영 JS 영영 영영 |
+| total-byte-weight | 1 | 304 KiB | — | ✅ OK |
+| unused-css-rules | 1 | 0 | — | ✅ OK |
+| unminified-javascript | 1 | 0 | — | ✅ OK |
+| unminified-css | 1 | 0 | — | ✅ OK |
+
+### 9.2 fix 우선순위
+
+#### Priority 0 — render-blocking-resources (860ms 영영, Critical)
+- 영영: CSS 영영 영영 영영 영영 영영 (LCP 영영)
+- fix: critical CSS inline (next.config.js `experimental.optimizeCss: true` 또는 `next-critical-css` 영영)
+- 영영 영영: LCP 2.1s → ~1.3s (Goal 0.9 영영 영영)
+
+#### Priority 1 — unused-javascript (300ms 영영, 21 KiB)
+- 영영: 영영 영영 JS 영영 영영 영영 영영 영영 영영
+- fix: tree-shaking 영영 + `modularizeImports` (lucide-react / @radix-ui 영영) + dynamic import
+- 영영 영영: TBT 20ms 영영 영영 / 영영 영영 영영
+
+### 9.3 R41-S2-P1 영영 영영 영영
+
+영영 영영 영영 (영영 round 영영):
+1. `npm install --save-dev @next/bundle-analyzer`
+2. next.config.js `experimental.optimizeCss: true` + modularizeImports
+3. `ANALYZE=true npm run build` → bundle 영영 영영
+4. critical CSS extraction + JS dynamic import 영영
+5. 영영 Lighthouse 영영 → Goal 0.9 영영 검증
+
+### 9.4 R41-S2-P1 자기합리화 0 검증 2건
+
+- "production 0.83 = 영영 영영 영영 영영" 추정 회피 → render-blocking 860ms 영영 영영 영영 영영 영영
+- "render-blocking 영영 영영 = next.js default" 영영 회피 → critical CSS inline + dynamic import 영영 영영 영영 영영
