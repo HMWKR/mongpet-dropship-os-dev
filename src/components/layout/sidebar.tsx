@@ -381,7 +381,7 @@ export function Sidebar() {
                 onClick={() => toggleGroup(heading)}
                 aria-expanded={mobileExpanded}
                 aria-controls={panelId}
-                className="mt-3 flex w-full items-center justify-between rounded-md px-3 pb-1 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 dark:text-slate-400 dark:hover:bg-slate-800"
+                className="mt-3 flex min-h-11 w-full items-center justify-between rounded-md px-3 pb-1 text-left text-xs font-semibold uppercase tracking-wider text-slate-600 transition-colors hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-1 dark:text-slate-400 dark:hover:bg-slate-800"
               >
                 <span>{heading}</span>
                 <ChevronDown

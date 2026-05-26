@@ -145,7 +145,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
             key={ch}
             type="button"
             onClick={() => setActiveTab(ch)}
-            className={`px-3 py-1 text-sm ${
+            className={`min-h-11 px-3 py-1 text-sm ${
               activeTab === ch ? 'border-b-2 border-blue-600 font-semibold' : 'text-slate-500 dark:text-slate-400'
             }`}
             disabled={variants[ch] === undefined}
@@ -162,7 +162,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
             <textarea
               value={current.copy}
               onChange={(e) => update('copy', e.target.value)}
-              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
+              className="w-full min-h-11 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
               rows={2}
               placeholder={CHANNEL_LABELS[activeTab] + ' 카피'}
             />
@@ -177,7 +177,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
                   e.target.value.split('\n').map((s) => s.trim()).filter(Boolean),
                 )
               }
-              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
+              className="w-full min-h-11 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
               rows={3}
               placeholder="https://cdn.example.com/a.jpg"
             />
@@ -188,7 +188,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
               type="text"
               value={current.utm}
               onChange={(e) => update('utm', e.target.value)}
-              className="w-full rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
+              className="w-full min-h-11 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm font-mono"
             />
           </Field>
 
@@ -200,7 +200,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
               max={0.2}
               value={current.pricing.feeRate}
               onChange={(e) => update('pricing', { feeRate: Number(e.target.value) })}
-              className="w-32 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
+              className="w-32 min-h-11 rounded border border-slate-300 dark:border-slate-600 px-2 py-1 text-sm"
             />
           </Field>
 
@@ -241,7 +241,7 @@ export function ChannelVariantsEditor({ candidateId, initial, onSuccess }: Props
           type="button"
           onClick={save}
           disabled={mutation.isPending}
-          className="rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
+          className="min-h-11 rounded bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 disabled:opacity-50"
         >
           {mutation.isPending ? '저장 중…' : '저장'}
         </button>
