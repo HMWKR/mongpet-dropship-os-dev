@@ -207,8 +207,9 @@ describe('R23-NEW-5 Phase A1 — channelVariants 직렬화 정합', () => {
 
     // channelVariants 키 자체가 body 에서 사라져야 함 (undefined → JSON.stringify skip)
     expect('channelVariants' in item).toBe(false);
-    // schemaVersion 은 변경 0 (2026-05-22 유지)
-    expect(sentBody.schemaVersion).toBe('2026-05-22');
+    // schemaVersion 은 R30 plan 옵션 C 적용으로 '2026-06-15' 신규 발번 (deprecated 30일 윈도우는 '2026-05-22' 도 수용).
+    // 본 단언은 client 측이 보내는 현 권장 schemaVersion 검증 — MONGPET_SCHEMA_VERSION 변경 시 자동 동기.
+    expect(sentBody.schemaVersion).toBe('2026-06-15');
   });
 
   // ── ⑤ 잘못된 feeRate (런타임 검증 부재 의제 등재) ───────────────────

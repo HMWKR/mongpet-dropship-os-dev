@@ -87,9 +87,13 @@ function makeCandidateRow(id: string, workspaceId = WS_A) {
       categoryPath: ['DOG', 'APPAREL', 'WINTER'],
       kind: 'APPAREL',
       options: [{ size: 'S', supplyPrice: 8000, stock: 10 }],
+      // P4-③ 광고 적격성 게이트 통과 조건 — 권리 양 차원 CLEAR (기본 적격 fixture).
+      imageRightsStatus: 'CLEAR',
+      descriptionRightsStatus: 'CLEAR',
     },
     pricing: { supplyPrice: 8000, shippingFee: 3000, recommendedSalePrice: 19900, targetMarginRate: 0.4 },
-    compliance: { kcNumber: null, material: 'PE', manufacturer: 'X', countryOfOrigin: 'KR' },
+    // P4-③ KC 인증번호 — 게이트 kcOk 통과 (기본 적격 fixture).
+    compliance: { kcNumber: 'KC-12345-67890', material: 'PE', manufacturer: 'X', countryOfOrigin: 'KR' },
     score: { score: 70, confidence: 'HIGH' },
     decision: { userId: 'u-1', decidedAt: new Date('2026-05-23T00:00:00Z') },
   };
@@ -126,6 +130,40 @@ describe('POST /api/export/mongpet/dry-run', () => {
     // dry-run 은 절대 ExportJob 영속/candidate.status 변경 없음.
     expect(prismaMock.exportJob.upsert).not.toHaveBeenCalled();
     expect(prismaMock.sourcingCandidate.update).not.toHaveBeenCalled();
+  });
+
+  // ─── P4-③ 광고 적격성 게이트 (권리/KC 미확인 export 차단) ───
+  it('P4-③ 권리 미확인(imageRightsStatus=UNKNOWN) → 422 AD_INELIGIBLE + connector 미호출', async () => {
+    const ineligible = makeCandidateRow(CAND_ID_1);
+    (ineligible.product as Record<string, unknown>).imageRightsStatus = 'UNKNOWN'; // fail-safe 기본값
+    prismaMock.sourcingCandidate.findFirst.mockResolvedValue(ineligible);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/export/mongpet/dry-run',
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: { candidateIds: [CAND_ID_1] },
+    });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('AD_INELIGIBLE');
+    expect(mockConnectorClient.dryRun).not.toHaveBeenCalled(); // 차단 → 권리 미확인 SKU petshop 미유입
+  });
+
+  it('P4-③ KC 미확인(kcNumber=null) → 422 AD_INELIGIBLE', async () => {
+    const ineligible = makeCandidateRow(CAND_ID_1);
+    (ineligible.compliance as Record<string, unknown>).kcNumber = null;
+    prismaMock.sourcingCandidate.findFirst.mockResolvedValue(ineligible);
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/api/export/mongpet/dry-run',
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: { candidateIds: [CAND_ID_1] },
+    });
+
+    expect(res.statusCode).toBe(422);
+    expect(res.json().error.code).toBe('AD_INELIGIBLE');
   });
 
   it('타 workspace candidate(스코프 무효) → 404, connector 미호출', async () => {
@@ -182,7 +220,8 @@ describe('POST /api/export/mongpet/dry-run', () => {
 
   it('connector dryRun 이 ConnectorError throw → 502 CONNECTOR_ERROR', async () => {
     prismaMock.sourcingCandidate.findFirst.mockResolvedValue(makeCandidateRow(CAND_ID_1));
-    mockConnectorClient.dryRun.mockRejectedValue(new ConnectorError(400, 'SCHEMA_VERSION_MISMATCH', 'bad'));
+    // CR-fix #8 (2026-05-26) — petshop-mock 갱신에 따라 mock 시그니처 정합.
+    mockConnectorClient.dryRun.mockRejectedValue(new ConnectorError(400, 'SCHEMA_VERSION_UNSUPPORTED', 'bad'));
     const res = await app.inject({
       method: 'POST',
       url: '/api/export/mongpet/dry-run',
@@ -191,7 +230,7 @@ describe('POST /api/export/mongpet/dry-run', () => {
     });
     expect(res.statusCode).toBe(502);
     expect(res.json().error.code).toBe('CONNECTOR_ERROR');
-    expect(res.json().error.message).toContain('SCHEMA_VERSION_MISMATCH');
+    expect(res.json().error.message).toContain('SCHEMA_VERSION_UNSUPPORTED');
   });
 });
 

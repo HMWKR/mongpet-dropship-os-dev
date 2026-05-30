@@ -70,6 +70,8 @@ const MODEL_NAMES = [
   'adEngagementHistory',
   // R24-2 (송민호, 2026-05-24) — SLI Snapshot (cron job 시계열).
   'sliSnapshot',
+  // Stage 4-3 (R30 plan, 2026-05-25) — Supplier Size Mapping (petfit SIZE_AXIS 근본 fix).
+  'supplierSizeMapping',
 ] as const;
 
 // 모델당 mock 으로 둘 메서드 (Prisma delegate API 부분집합).
@@ -107,7 +109,11 @@ export function createPrismaMock(): PrismaMock {
   for (const model of MODEL_NAMES) {
     const delegate: Record<string, ReturnType<typeof vi.fn>> = {};
     for (const method of METHOD_NAMES) {
-      delegate[method] = vi.fn().mockResolvedValue(undefined);
+      // Prisma 실제 동작 정합 기본값 (P4-② 회귀 fix): findMany→[] / count→0 / 그 외→undefined.
+      //   findMany 가 undefined 면 호출부 `for (const x of rows)` 가 throw → 미mock 테스트가 0 후보로 실패.
+      //   (SupplierSizeMapping prefetch sourcing.ts:418 등 — 신규 findMany 추가 시 구 테스트 회귀 차단.)
+      const defaultValue = method === 'findMany' ? [] : method === 'count' ? 0 : undefined;
+      delegate[method] = vi.fn().mockResolvedValue(defaultValue);
     }
     mock[model] = delegate;
   }

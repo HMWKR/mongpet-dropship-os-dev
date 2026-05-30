@@ -42,6 +42,7 @@
 import { runDailyRankingSnapshot } from '../candidate-ranking-scheduler.js';
 import { runDeadlineCheck } from '../sourcing-request-deadline-scheduler.js';
 import { runMetricsPull } from '../sync/petshop-metrics-puller.js';
+import { runHourlyPriceSync } from '../sync/price-sync-scheduler.js';
 
 /**
  * 스케줄러 어댑터 인터페이스 — node-cron / pg_cron / BullMQ 추상화.
@@ -172,16 +173,15 @@ export function registerAllSchedulers(options?: {
   const adapter = options?.adapter ?? createNoopSchedulerAdapter();
   const handles: Array<{ name: string; deregister: () => void }> = [];
 
-  // ─── 1) price-sync-hourly ───
-  //   syncBatchPrices 는 candidate input 배열 필요 — 본 PR 은 등록 메타데이터만,
-  //   실 candidate 조회 로직은 어댑터 채택 단계에서 추가 (별 PR).
-  //   noop 어댑터는 task 호출 X — 회귀 안전.
+  // ─── 1) price-sync-hourly (P4-① 실가동) ───
+  //   전 워크스페이스 watchlist 활성 candidate 가격을 도매처 재조회 → 변동 감지 → sync 추적 갱신
+  //   + 변동 시 pricing.supplyPrice 신선도 전파 + 임계 초과 PRICE_CHANGED 알림 payload.
+  //   throw 시 node-cron 어댑터가 SliSnapshot(FAILED) 자동 영속 + PRICE_SYNC_FAILED 추세 신호.
   const priceSyncMeta = CRON_JOB_REGISTRY.find((m) => m.name === 'price-sync-hourly')!;
   handles.push({
     name: priceSyncMeta.name,
     ...adapter.schedule(priceSyncMeta.spec, priceSyncMeta.name, async () => {
-      // 실 호출은 어댑터 채택 PR 에서 — 후보 fetch + syncBatchPrices.
-      // 현재는 placeholder (noop 어댑터가 task 호출 X 라 무해).
+      await runHourlyPriceSync();
     }),
   });
 

@@ -95,6 +95,9 @@ function makeCandidateRow(id: string) {
         { size: 'S', color: 'BEIGE', supplyPrice: 8000, stock: 10 },
         { size: 'M', color: 'BEIGE', supplyPrice: 8000, stock: 5 },
       ],
+      // P4-③ 광고 적격성 게이트 통과 — 권리 양 차원 CLEAR (export 적격 fixture).
+      imageRightsStatus: 'CLEAR',
+      descriptionRightsStatus: 'CLEAR',
     },
     pricing: {
       supplyPrice: 8000,
@@ -103,7 +106,7 @@ function makeCandidateRow(id: string) {
       targetMarginRate: 0.4,
     },
     compliance: {
-      kcNumber: null,
+      kcNumber: 'KC-12345-67890', // P4-③ KC 게이트 통과 (export 적격 fixture)
       material: '폴리에스터',
       manufacturer: 'MongPetCo',
       countryOfOrigin: 'KR',
@@ -282,9 +285,13 @@ describe('Connector E2E — 실패 케이스 graceful 처리', () => {
 
     expect(res.statusCode).toBe(502);
     expect(res.json().error.code).toBe('CONNECTOR_ERROR');
-    expect(res.json().error.message).toContain('SCHEMA_VERSION_MISMATCH');
+    // CR-fix #8 (2026-05-26) — petshop-mock 이 'SCHEMA_VERSION_UNSUPPORTED' 로 정렬됨 (계약 SSoT).
+    expect(res.json().error.message).toContain('SCHEMA_VERSION_UNSUPPORTED');
 
-    vi.stubEnv('MONGPET_SCHEMA_VERSION', '2026-05-22');
+    // F11 (R30 code-review max, 2026-05-26) — 정상값 복구.
+    //   MONGPET_SCHEMA_VERSION constant ('2026-06-15') 와 일치시켜 후속 테스트 회귀 차단.
+    //   이전 '2026-05-22' stub 은 deprecated 윈도우 안이긴 하나 strict-equal mock 영역에서 false 위반 위험.
+    vi.stubEnv('MONGPET_SCHEMA_VERSION', '2026-06-15');
   });
 
   it('candidate 없음 → 404 NOT_FOUND (mock 미호출)', async () => {

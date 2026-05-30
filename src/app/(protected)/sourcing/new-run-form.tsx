@@ -70,10 +70,10 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
   const router = useRouter();
   const create = useCreateSourcingRun();
 
-  // R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 영영.
+  // R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 적용.
   //   토스 simplicity4 "Design that needs no explanation" 정합:
-  //   1단계 (기본): keyword + category + species — 영영 영영 영영 영영 영영
-  //   2단계 (고급): 가격 + 플랫폼 + 결과 개수 + 중복 제외 — collapse 영영 영영
+  //   1단계 (기본): keyword + category + species — 처음부터 항상 노출
+  //   2단계 (고급): 가격 + 플랫폼 + 결과 개수 + 중복 제외 — collapse 로 숨김
   const [showAdvanced, setShowAdvanced] = useState(false);
 
   const {
@@ -220,11 +220,11 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
         </div>
       </div>
 
-      {/* R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 영영.
+      {/* R41-K (송민호 + 김하은 + 신예진, 2026-05-27) — Progressive Disclosure 적용.
           토스 simplicity4 "Design that needs no explanation" 정합:
-          1단계 영영 = keyword + category + species (영영 영영 영영 영영 영영).
-          2단계 영영 (advanced collapse) = 가격 + 플랫폼 + 결과 개수 + 중복 제외.
-          default 영영 영영 (showAdvanced=false) — 사용자 영영 영영 영영 영영 영영 영영. */}
+          1단계 기본 = keyword + category + species (항상 노출되는 필수 입력).
+          2단계 고급 (advanced collapse) = 가격 + 플랫폼 + 결과 개수 + 중복 제외.
+          default 접힘 상태 (showAdvanced=false) — 사용자가 필요 시에만 펼쳐서 사용. */}
       <button
         type="button"
         onClick={() => setShowAdvanced(!showAdvanced)}

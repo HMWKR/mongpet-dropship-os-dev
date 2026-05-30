@@ -40,9 +40,9 @@ async function main() {
     process.exit(2);
   }
   const platform = rawPlatform as Platform;
-  // R41-J Phase 6 — categoryPath 영영 영영 (옵션) — ProductKindCode 영영 영영 영영.
+  // R41-J Phase 6 — categoryPath 필터 추가 (옵션) — ProductKindCode 단일 값을 배열로 전달.
   const categoryPath = categoryKind ? [categoryKind] : undefined;
-  // R41-J Phase 11 — species 영영 영영 (옵션, default DOG) — DOG/CAT/BOTH.
+  // R41-J Phase 11 — species 필터 추가 (옵션, default DOG) — DOG/CAT/BOTH.
   const species = (rawSpecies as 'DOG' | 'CAT' | 'BOTH' | undefined) ?? 'DOG';
 
   // mode 자동 강제 — verify 의도 명시

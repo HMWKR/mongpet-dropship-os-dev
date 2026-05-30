@@ -1,10 +1,10 @@
 /**
- * R41-J Phase 7 (송민호, 2026-05-27) — OWNERCLAN 고양이 카테고리 영영 영영.
+ * R41-J Phase 7 (송민호, 2026-05-27) — OWNERCLAN 고양이 카테고리 조회 스크립트.
  *
  * 사용법:
  *   tsx --env-file=.env server/scripts/fetch-ownerclan-cat-categories.ts
  *
- * 출력: ProductKindCode 10 ↔ OWNERCLAN CAT 영영 영영 매트릭스
+ * 출력: ProductKindCode 10 ↔ OWNERCLAN CAT 카테고리 매핑 매트릭스
  */
 import { pino } from 'pino';
 
@@ -89,9 +89,9 @@ async function main() {
 
   // CAT 키워드 매칭
   const catCategories = allPet.filter((c) => /고양이|냥이|캣|cat/i.test(c.fullName) || /고양이|냥이|캣|cat/i.test(c.name));
-  log.info(`고양이 영영 영영 ${catCategories.length}건:`);
+  log.info(`고양이 매칭 카테고리 ${catCategories.length}건:`);
 
-  // R37 카테고리 영영 영영 영영
+  // R37 카테고리 매칭 패턴 정의
   const CAT_TARGETS: Record<string, RegExp[]> = {
     FOOD: [/사료/],
     TREAT: [/간식/],
@@ -105,18 +105,18 @@ async function main() {
     ACCESSORY: [/악세서리|머리|핀|리본/],
   };
 
-  log.info('--- OWNERCLAN CAT 영영 매핑 ---');
+  log.info('--- OWNERCLAN CAT 키 매핑 ---');
   const catMap: Record<string, string | null> = {};
   for (const [kind, patterns] of Object.entries(CAT_TARGETS)) {
     const matches = catCategories.filter((c) => patterns.some((re) => re.test(c.fullName) || re.test(c.name)));
-    // 가장 짧은 fullName (=직계 영영) 영영
+    // 가장 짧은 fullName (=직계 카테고리) 선택
     const best = matches.sort((a, b) => a.fullName.length - b.fullName.length)[0];
     catMap[kind] = best?.key ?? null;
-    log.info(`${kind}: ${matches.length}건 / 영영 = ${best ? `${best.key} ${best.fullName}` : '(부재)'}`);
+    log.info(`${kind}: ${matches.length}건 / 선택 = ${best ? `${best.key} ${best.fullName}` : '(부재)'}`);
   }
 
-  log.info('--- CAT 영영 매트릭스 (TypeScript const) ---');
-  log.info('CAT 영영 영영 영영:');
+  log.info('--- CAT 매핑 매트릭스 (TypeScript const) ---');
+  log.info('CAT 키 매핑 상수:');
   for (const [kind, key] of Object.entries(catMap)) {
     log.info(`  ${kind}: ${key ? `'${key}'` : 'null'},`);
   }

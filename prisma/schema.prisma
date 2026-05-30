@@ -30,6 +30,9 @@ model Workspace {
   imageEmbeddings           ImageEmbedding[]
   // R19-3 P2 (송민호) — 워크스페이스 전용 도매 디렉토리 (workspaceId NULL 이면 전역 공유 SSoT).
   wholesaleDirectoryEntries WholesaleDirectoryEntry[]
+  // R30 plan Stage 4-1 (임채원, 2026-05-25) — 공급사 사이즈 default 매핑 (운영자 1회 등록 후 자동 적용).
+  //   petfit SIZE_AXIS_INSUFFICIENT BLOCKER 근본 fix — 도매 응답 자동 매핑 불가 영역의 운영 자산화.
+  supplierSizeMappings      SupplierSizeMapping[]
 
   @@map("workspaces")
 }
@@ -58,6 +61,8 @@ model User {
   candidateComments       CandidateComment[]
   // R18-4 (이준혁) — 권리 증빙 업로드자 (Restrict — 사용자 삭제 시 증빙 보존, forensic).
   rightsEvidences         RightsEvidence[]
+  // F14 (R30 code-review max, 임채원 2026-05-26) — 공급사 사이즈 매핑 등록자 (SetNull — 사용자 삭제 시 매핑 보존, 등록자만 null).
+  supplierSizeMappings    SupplierSizeMapping[]
 
   @@index([workspaceId])
   @@map("users")
@@ -315,6 +320,18 @@ model SourcingCandidate {
   compliance      Json?                      @map("compliance")
   createdAt       DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt       DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  // P4-① price-sync 신선도 추적 (마이그 manual, 2026-05-30) — 매시간 cron 이 도매처 가격 재조회 후 갱신.
+  //   가격/재고 스냅샷이 소싱 1회에 고정되던 결함(신선도 0) 차단. nullable = 미동기화(최초 소싱 직후) 허용.
+  /// 직전 sync 의 공급가(KRW) — 변동 감지 baseline.
+  lastSyncedSupplyPrice Int?                  @map("last_synced_supply_price")
+  /// 직전 sync 의 가격 이력 해시(sha256) — 변동 감지용.
+  priceHistoryHash      String?               @map("price_history_hash") @db.VarChar(64)
+  /// 마지막 price-sync 시각 — 오래된 것 우선 동기화(cron orderBy).
+  lastPriceSyncedAt     DateTime?             @map("last_price_synced_at") @db.Timestamptz(6)
+  // P4-④ delisting (마이그 manual, 2026-05-30) — price-sync 시 도매처 상품 사라짐(PRODUCT_NOT_FOUND) 감지.
+  //   "사라진 상품 계속 판매 → 클레임" 차단. NULL = 정상(판매 가능), 값 = 단종 감지 시각 + PRODUCT_DELISTED 알림 발화.
+  /// 도매처 단종(delisting) 감지 시각 — NULL=정상. 설정 시 petshop 판매 중단 신호.
+  delistedAt            DateTime?             @map("delisted_at") @db.Timestamptz(6)
   decision        Decision?
   exportJobs      ExportJob[]
   marketMatches   MarketProductMatch[]
@@ -1293,4 +1310,66 @@ enum SliJobStatus {
   SKIPPED
 
   @@map("sli_job_status")
+}
+
+/// R30 plan Stage 4-1 (임채원, 2026-05-25) — 공급사 별 사이즈 default 치수 매핑.
+///
+/// 배경: petfit pipeline:494-499 SIZE_AXIS_INSUFFICIENT BLOCKER 가 sizeChart row 의 chest 필수 요구.
+///   도매 API 응답 (DOMEGGOOK / OWNERCLAN) 은 사이즈 라벨만 영속 + 치수 정보 미영속 [검증됨].
+///   본 영역은 임의 default 매핑이 아닌 **운영자가 1회 등록**한 supplier·라벨 별 치수 default 영속.
+///
+/// 자동 적용 흐름 (Stage 4-2):
+///   sourcing.ts createCandidateFromProduct → SupplierSizeMapping 조회 (workspace + supplier + label 일치)
+///     → 일치 시 candidate.product.sizeChart 자동 채움
+///     → 일치 없음 → 운영자 candidate 상세 페이지 수동 입력 (Stage 4-4 PATCH /size-chart)
+///
+/// 수동 오버라이드 (Stage 4-4):
+///   candidate 의 product.sizeChart 가 SupplierSizeMapping 의 default 위에 갱신 가능.
+///   default 자체는 supplier 등록 페이지 (Stage 4-3) 에서 갱신.
+///
+/// 단위 정책:
+///   chest/neck/back 단위 = 본 모델의 `unit` 영역 (default 'cm') — 모든 row 영역 동일 단위 (혼용 X).
+///   weightKgMin/weightKgMax 단위 = kg 고정 (단위 영역 무관).
+///
+/// petfit 정합:
+///   chest 필수 (petfit pipeline:494 REQUIRED_SIZE_AXES) — Zod 검증에서 chest > 0 require.
+///   neck/back/weightKgMin/weightKgMax = optional (petfit schemas:104-108 정합).
+model SupplierSizeMapping {
+  id                String          @id @default(uuid()) @db.Uuid
+  workspaceId       String          @map("workspace_id") @db.Uuid
+  workspace         Workspace       @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  /// 도매 공급사 (DOMEGGOOK / OWNERCLAN). 향후 어댑터 확장 시 enum 추가.
+  supplierPlatform  SourcePlatform  @map("supplier_platform")
+  /// 사이즈 라벨 (S / M / L / XL / 호수 / cm 등 — 도매별 상이). trim() 영속.
+  sizeLabel         String          @map("size_label") @db.VarChar(50)
+  /// 가슴둘레 (petfit pipeline:494 REQUIRED_SIZE_AXES 필수). Zod 검증 chest > 0.
+  chest             Float
+  /// 목둘레 (optional).
+  neck              Float?
+  /// 등길이 (optional).
+  back              Float?
+  /// 권장 체중 최소 kg (optional).
+  weightKgMin       Float?          @map("weight_kg_min")
+  /// 권장 체중 최대 kg (optional). Zod 검증 weightKgMin <= weightKgMax.
+  weightKgMax       Float?          @map("weight_kg_max")
+  /// chest/neck/back 단위 (default 'cm'). 모든 row 동일 단위.
+  unit              String          @default("cm") @db.VarChar(10)
+  /// 운영자 비고 (예: "도매꾹은 호수 단위, 1호 ≈ chest 22cm"). 검색 X.
+  notes             String?         @db.Text
+  /// 등록 운영자 (감사 추적).
+  ///   F14 (R30 code-review max, 임채원 2026-05-26) — @relation(User) + SetNull.
+  ///   사용자 삭제 시 매핑 row 는 보존 (운영 자산 손실 회피), createdByUserId 만 NULL.
+  ///   Prisma include({ createdByUser: true }) 로 admin UI 등록자 이름 표시 가능.
+  createdByUserId   String?         @map("created_by_user_id") @db.Uuid
+  createdByUser     User?           @relation(fields: [createdByUserId], references: [id], onDelete: SetNull)
+  createdAt         DateTime        @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt         DateTime        @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+
+  // 동일 workspace + supplier + label 중복 차단 (자동 매핑 일관성 보장).
+  @@unique([workspaceId, supplierPlatform, sizeLabel])
+  // 조회 성능 — sourcing.ts createCandidateFromProduct 가 (workspace, supplier) 영역으로 다건 조회.
+  @@index([workspaceId, supplierPlatform])
+  // F14 — createdByUser 조회 시 인덱스 (admin UI '등록자 별 매핑' 필터).
+  @@index([createdByUserId])
+  @@map("supplier_size_mappings")
 }

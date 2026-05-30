@@ -17,6 +17,8 @@
 import crypto from 'node:crypto';
 import type { WholesaleAdapter } from '../wholesale/types.js';
 import type { SourcePlatformCode } from '@shared/types/connector-contract.js';
+import { prisma } from '../prisma.js';
+import { getWholesaleAdapter } from '../wholesale/factory.js';
 
 /**
  * 가격 sync 단일 작업 결과 — 후보별 변동 감지 표식.
@@ -228,4 +230,231 @@ export function buildNotificationPayloads(
       changeRate: r.changeRate!,
       changedAt: changedAt.toISOString(),
     }));
+}
+
+// ─── cron 진입점 (P4-① 실가동 — scheduler/index.ts price-sync-hourly task) ─────────
+
+/** price-sync 1 cycle 당 워크스페이스별 처리 한도 (도매처 rate limit 보호 — 주석 default 100/cycle). */
+const PRICE_SYNC_BATCH_LIMIT = 100;
+/** 가격 변동 알림 발화 임계 (±5% — R11-4 잡음 회피 정책). */
+const PRICE_CHANGE_THRESHOLD = 0.05;
+
+/** 워크스페이스 1건 price-sync 집계 결과 (운영 모니터링 + SliSnapshot 추세). */
+export interface HourlyPriceSyncResult {
+  workspaceId: string;
+  /** 조회된 watchlist 활성 candidate 수. */
+  scanned: number;
+  /** 동기화 성공(영속 완료) 수. */
+  synced: number;
+  /** 가격 변동 감지 수. */
+  changed: number;
+  /** 알림 발화 대상(임계 초과) 수. */
+  notified: number;
+  /** P4-④ 도매처 단종(PRODUCT_NOT_FOUND) 감지 수. */
+  delisted: number;
+  /** 어댑터/영속 실패 수 (fail-safe — 전체 중단 X). */
+  failed: number;
+  /** 생성된 가격변동 알림 payload 수 (active PRICE_CHANGED NotificationRule 존재 시). */
+  notificationPayloads: number;
+  /** P4-④ 신규 단종 알림 payload 수 (active PRODUCT_DELISTED NotificationRule 존재 시). */
+  delistingPayloads: number;
+}
+
+/**
+ * P4-④ 도매처 단종 알림 payload — PRODUCT_DELISTED NotificationRule worker 소비 형태.
+ * "사라진 상품 계속 판매" 차단 — petshop 이 본 신호로 해당 export 상품 비활성화.
+ */
+export interface ProductDelistedNotificationPayload {
+  event: 'PRODUCT_DELISTED';
+  candidateId: string;
+  sourceProductId: string;
+  platform: SourcePlatformCode;
+  delistedAt: string; // ISO timestamp
+}
+
+/**
+ * 매시간 price-sync cron 진입점 (P4-① — 도메인 적합성 감사 §4 #1 / §6.3 P0 신선도 fix).
+ *
+ * 전 워크스페이스의 **watchlist 활성 candidate** 가격을 도매처에서 재조회 → 변동 감지 →
+ * sync 추적 컬럼(priceHistoryHash/lastSyncedSupplyPrice/lastPriceSyncedAt) 갱신 + 변동 시
+ * pricing.supplyPrice 신선도 전파 + 임계 초과 시 PRICE_CHANGED 알림 payload 생성.
+ *
+ * 격리 (candidate-ranking-scheduler 패턴 정합): 워크스페이스별 개별 처리 + per-ws try/catch →
+ *   한 워크스페이스 실패가 다른 워크스페이스를 차단하지 않음(자기합리화 회피 — 일괄 트랜잭션 금지).
+ * fail-safe: 어댑터/영속 실패는 해당 candidate 만 failed 집계, 전체 cron 은 계속.
+ * cron task 가 throw 하면 node-cron 어댑터가 SliSnapshot(FAILED, price-sync-hourly) 자동 영속.
+ *
+ * @param now 기준 시각 (테스트 주입). 기본 현재.
+ * @returns 워크스페이스별 집계 결과 배열.
+ */
+export async function runHourlyPriceSync(now: Date = new Date()): Promise<HourlyPriceSyncResult[]> {
+  const workspaces = await prisma.workspace.findMany({ select: { id: true } });
+  const results: HourlyPriceSyncResult[] = [];
+  for (const ws of workspaces) {
+    try {
+      results.push(await syncWorkspacePrices(ws.id, now));
+    } catch (err) {
+      // 워크스페이스 단위 실패 격리 — 다음 워크스페이스로 진행.
+      // eslint-disable-next-line no-console -- cron 운영 로그
+      console.error('[price-sync] workspace failed', { workspaceId: ws.id, err });
+      results.push({
+        workspaceId: ws.id,
+        scanned: 0,
+        synced: 0,
+        changed: 0,
+        notified: 0,
+        delisted: 0,
+        failed: 1,
+        notificationPayloads: 0,
+        delistingPayloads: 0,
+      });
+    }
+  }
+  return results;
+}
+
+/**
+ * 워크스페이스 1건 price-sync — watchlist 활성 candidate 조회 → 동기화 → 영속 → 알림 payload.
+ */
+async function syncWorkspacePrices(
+  workspaceId: string,
+  now: Date,
+): Promise<HourlyPriceSyncResult> {
+  // watchlist 활성 candidate 조회 (run.workspaceId 격리 — candidate 직접 workspaceId 없음).
+  //   오래된 것(last_price_synced_at NULLS FIRST) 우선 → batch 한도 내 신선도 균등 보장.
+  const candidates = await prisma.sourcingCandidate.findMany({
+    where: { run: { workspaceId }, watchlistItem: { isNot: null } },
+    select: {
+      id: true,
+      pricing: true,
+      priceHistoryHash: true,
+      lastSyncedSupplyPrice: true,
+      delistedAt: true,
+      snapshot: { select: { sourceProductId: true, platform: true } },
+    },
+    orderBy: { lastPriceSyncedAt: { sort: 'asc', nulls: 'first' } },
+    take: PRICE_SYNC_BATCH_LIMIT,
+  });
+
+  if (candidates.length === 0) {
+    return { workspaceId, scanned: 0, synced: 0, changed: 0, notified: 0, delisted: 0, failed: 0, notificationPayloads: 0, delistingPayloads: 0 };
+  }
+
+  const candById = new Map(candidates.map((c) => [c.id, c]));
+
+  // PriceSyncCandidateInput 매핑 — previousSupplyPrice 우선순위: 추적 컬럼 → pricing.supplyPrice.
+  const inputs: PriceSyncCandidateInput[] = candidates.map((c) => {
+    const pricing = (c.pricing ?? {}) as { supplyPrice?: number };
+    return {
+      candidateId: c.id,
+      sourceProductId: c.snapshot.sourceProductId,
+      platform: c.snapshot.platform as unknown as SourcePlatformCode,
+      previousHash: c.priceHistoryHash,
+      previousSupplyPrice: c.lastSyncedSupplyPrice ?? pricing.supplyPrice ?? null,
+    };
+  });
+
+  const syncResults = await syncBatchPrices(
+    inputs,
+    (platform) => getWholesaleAdapter(platform),
+    PRICE_CHANGE_THRESHOLD,
+  );
+
+  let synced = 0;
+  let changed = 0;
+  let notified = 0;
+  let delisted = 0;
+  let failed = 0;
+  /** P4-④ 이번 cycle 에 **새로** 단종 감지된 결과만 (멱등 — 기존 delistedAt 있으면 재알림 X). */
+  const newlyDelisted: PriceSyncJobResult[] = [];
+
+  for (const r of syncResults) {
+    // P4-④ 도매처 단종 — PRODUCT_NOT_FOUND 는 일시 장애(ADAPTER_ERROR)와 구분하여 delisting 처리.
+    if (r.error === 'PRODUCT_NOT_FOUND') {
+      delisted += 1;
+      const cand = candById.get(r.candidateId);
+      if (cand?.delistedAt) continue; // 이미 단종 표식 — 멱등(재알림 X).
+      try {
+        await prisma.sourcingCandidate.update({
+          where: { id: r.candidateId },
+          data: { delistedAt: now, lastPriceSyncedAt: now },
+        });
+        newlyDelisted.push(r);
+      } catch (persistErr) {
+        // eslint-disable-next-line no-console -- cron 운영 로그
+        console.error('[price-sync] delisting persist failed', { candidateId: r.candidateId, persistErr });
+        delisted -= 1;
+        failed += 1;
+      }
+      continue;
+    }
+    if (r.error) {
+      failed += 1; // 일시 어댑터 실패(rate limit 등) — 추적 미갱신(다음 tick 재시도).
+      continue;
+    }
+    if (r.changed) changed += 1;
+    if (r.notified) notified += 1;
+
+    // 영속: sync 추적 갱신 + (변동 시) pricing.supplyPrice 신선도 전파.
+    const data: Record<string, unknown> = {
+      priceHistoryHash: r.currentHash,
+      lastSyncedSupplyPrice: r.currentSupplyPrice,
+      lastPriceSyncedAt: now,
+    };
+    if (r.changed) {
+      const cand = candById.get(r.candidateId);
+      const prevPricing = (cand?.pricing ?? {}) as Record<string, unknown>;
+      data.pricing = { ...prevPricing, supplyPrice: r.currentSupplyPrice };
+    }
+    try {
+      await prisma.sourcingCandidate.update({ where: { id: r.candidateId }, data });
+      synced += 1;
+    } catch (persistErr) {
+      // eslint-disable-next-line no-console -- cron 운영 로그
+      console.error('[price-sync] persist failed', { candidateId: r.candidateId, persistErr });
+      failed += 1;
+    }
+  }
+
+  // 알림 payload 생성 — active NotificationRule 존재 시 (실 발화 worker 는 별 PR, 현재는 집계/감사).
+  let notificationPayloads = 0;
+  let delistingPayloads = 0;
+
+  // 가격변동 (notified=true) — PRICE_CHANGED rule.
+  const pricePayloads = buildNotificationPayloads(syncResults, now);
+  if (pricePayloads.length > 0) {
+    const rules = await prisma.notificationRule.findMany({
+      where: { workspaceId, event: 'PRICE_CHANGED', isActive: true },
+      select: { id: true },
+    });
+    notificationPayloads = rules.length > 0 ? pricePayloads.length : 0;
+  }
+
+  // P4-④ 신규 단종 — PRODUCT_DELISTED rule.
+  if (newlyDelisted.length > 0) {
+    const delistPayloads: ProductDelistedNotificationPayload[] = newlyDelisted.map((r) => ({
+      event: 'PRODUCT_DELISTED' as const,
+      candidateId: r.candidateId,
+      sourceProductId: r.sourceProductId,
+      platform: r.platform,
+      delistedAt: now.toISOString(),
+    }));
+    const rules = await prisma.notificationRule.findMany({
+      where: { workspaceId, event: 'PRODUCT_DELISTED', isActive: true },
+      select: { id: true },
+    });
+    delistingPayloads = rules.length > 0 ? delistPayloads.length : 0;
+  }
+
+  return {
+    workspaceId,
+    scanned: candidates.length,
+    synced,
+    changed,
+    notified,
+    delisted,
+    failed,
+    notificationPayloads,
+    delistingPayloads,
+  };
 }

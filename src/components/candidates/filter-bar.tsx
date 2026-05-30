@@ -404,9 +404,9 @@ export function FilterBar({ onChange, runId }: Props) {
         )}
 
         {/* R41-K Phase 2 (송민호 + 김하은 + 신예진, 2026-05-27) — new-run-form.tsx Phase 1 정합:
-            "상세 필터" → "고급 옵션" (영영 영영 토스 simplicity4 정합)
-            기존 라벨: "상세 필터" / "접기" → 영영 "고급 옵션" / "고급 옵션 접기"
-            aria-expanded + aria-controls 영영 (a11y 정합) */}
+            "상세 필터" → "고급 옵션" (라벨 통일, 토스 simplicity4 정합)
+            기존 라벨: "상세 필터" / "접기" → 변경 "고급 옵션" / "고급 옵션 접기"
+            aria-expanded + aria-controls 추가 (a11y 정합) */}
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}

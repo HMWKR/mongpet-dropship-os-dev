@@ -137,9 +137,11 @@ describe('R40-P2-1 enrichKeywordWithPetPrefix — 4 분기', () => {
       expect(prefixed).toBe(true);
     });
 
-    it('알 수 없는 카테고리 → deriveKind fallback APPAREL → "강아지 의류"', () => {
+    it('알 수 없는 카테고리 → deriveKind fallback ACCESSORY → "강아지 악세서리" (P1 LIVE-2 기본값 정합)', () => {
+      // P1 LIVE-2 fix (2026-05-29): deriveKind 미매칭 기본값 = APPAREL → ACCESSORY 정정
+      //   (의류/하네스 토큰 미매칭 상품을 의류로 오분류하던 결함 — 액세서리 기본이 안전).
       const { enriched, prefixed } = enrichKeywordWithPetPrefix(undefined, ['UNKNOWN_CAT']);
-      expect(enriched).toBe('강아지 의류');
+      expect(enriched).toBe('강아지 악세서리');
       expect(prefixed).toBe(true);
     });
   });

@@ -1,5 +1,5 @@
 /**
- * R41-J Phase 4 (송민호, 2026-05-27) — OWNERCLAN category(50000155) descendants → 펫 카테고리 전체 영영.
+ * R41-J Phase 4 (송민호, 2026-05-27) — OWNERCLAN category(50000155) descendants → 펫 카테고리 전체 수집.
  *
  * 사용법:
  *   tsx --env-file=.env server/scripts/fetch-ownerclan-pet-categories.ts
@@ -43,9 +43,9 @@ async function authenticate(): Promise<string> {
 async function main() {
   const apiUrl = `${(process.env.WHOLESALE_OWNERCLAN_API_BASE_URL ?? '').replace(/\/$/, '')}/v1/graphql`;
   const token = await authenticate();
-  log.info(`[OWNERCLAN] JWT 영영 (length=${token.length})`);
+  log.info(`[OWNERCLAN] JWT 발급 (length=${token.length})`);
 
-  // category(key) descendants(first: 200) — 펫 영영 전체 영영
+  // category(key) descendants(first: 200) — 펫 카테고리 전체 조회
   const query = `
     query($key: ID!, $first: Int!, $after: String) {
       category(key: $key) {
@@ -108,7 +108,7 @@ async function main() {
     after = conn.pageInfo.endCursor;
   }
 
-  log.info(`[OWNERCLAN] 펫 descendants 전체 영영 ${allPet.length}건 (page ${page})`);
+  log.info(`[OWNERCLAN] 펫 descendants 전체 수집 ${allPet.length}건 (page ${page})`);
 
   log.info('--- 펫 카테고리 트리 (depth ≤ 3) ---');
   for (const c of allPet) {
@@ -140,7 +140,7 @@ async function main() {
     }
   }
 
-  log.info('[OWNERCLAN] 펫 카테고리 영영 ✓');
+  log.info('[OWNERCLAN] 펫 카테고리 수집 완료 ✓');
   process.exit(0);
 }
 

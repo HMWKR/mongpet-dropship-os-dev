@@ -28,10 +28,17 @@ export default defineConfig({
     ],
     environment: 'node',
     /**
-     * R41-Z 시도 영영 (2026-05-27) — vitest env WHOLESALE_ADAPTER_MODE='mock' 영영 시도:
-     * - 영영 영영 영영 영영 영영 영영 영영 (factory 영영 캐싱 영영 영영 X)
-     * - R29.5 §17.4 baseline 영영 영영 영영 영영 → 별 시점 의제 (vi.mock 영영 factory 영영 영영 영영)
+     * P4-② 정정 (2026-05-30) — 인코딩 손상 주석 복구 + 테스트 어댑터 mock 강제.
+     *
+     * 배경: 도매 어댑터(도매꾹/오너클랜)를 mock 으로 강제하지 않으면 sourcing 통합테스트가
+     *   실제 외부 API 를 호출하여 429(Too Many Requests) + 5s timeout 으로 flaky 실패한다
+     *   (factory 기본값은 'mock' 이나 .env 의 WHOLESALE_ADAPTER_MODE=live 가 우선됨).
+     *
+     * fix: vitest `env` 로 외부 어댑터 모드를 'mock' 으로 명시 주입 → factory 들이 mock 어댑터 선택.
+     *   - WHOLESALE_ADAPTER_MODE: 도매꾹/오너클랜 (sourcing 검색)
+     *   - TREND_ADAPTER_MODE: 네이버 데이터랩 (enrichment trendSignal) — .env live 우선 차단
+     *   (이전 R41-Z 주석은 인코딩 손상으로 의도 불명 — 본 정정으로 클린 복구.)
      */
-    // env: { WHOLESALE_ADAPTER_MODE: 'mock', NODE_ENV: 'test' }, // 시도 영영 — 영영 X
+    env: { WHOLESALE_ADAPTER_MODE: 'mock', TREND_ADAPTER_MODE: 'mock', NODE_ENV: 'test' },
   },
 });

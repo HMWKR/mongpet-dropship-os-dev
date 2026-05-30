@@ -17,7 +17,7 @@ import { sendCreated, sendPaginated, sendSuccess, fail } from '../utils/response
 //
 // **R14-4 NEW-2 (2026-05-24, 김태훈)** — Multi-supplier 통합.
 //   `multiSupplierSearch` 가 platforms 배열의 모든 어댑터를 병렬 호출 + 중복 제거 + 최저가 선별.
-//   alternativeSuppliers / priceStats 메타가 candidate.product JSONB 에 영속.
+//   alternativeSuppliers / priceStats 메타가 candidate.product JSONB 에 저장된다.
 import {
   multiSupplierSearch,
   type DeduplicateMethod,
@@ -45,6 +45,8 @@ import { isWatermarkDetectionEnabled } from '../lib/cv/watermark-factory.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import type { ProductKindCode, SourcePlatformCode } from '@shared/types/connector-contract.js';
 import type { SupplierSizeMapping, SourcePlatform } from '@prisma/client';
+import { deriveKind } from '../lib/product-kind.js';
+import { normalizeSizeLabel } from '../lib/size-label-normalize.js';
 
 /**
  * F13 (R30 code-review max, 2026-05-26) — SupplierSizeMapping prefetch 캐시.
@@ -72,14 +74,14 @@ function isEnrichmentEnabled(): boolean {
 }
 
 /**
- * **R18-3 (송민호, 2026-05-24)** — P2-3 경쟁 가격 분포 BE 영속 활성화 ENV 토글.
+ * **R18-3 (송민호, 2026-05-24)** — P2-3 경쟁 가격 분포 BE 저장 활성화 ENV 토글.
  *
- * `COMPETITION_ENRICHMENT_ENABLED=true` 시에만 enrichment 의 matches 결과를 `MarketProductMatch` 모델로 영속.
- *   ENRICHMENT_ENABLED 와 별도 토글 — 운영자가 점수 enrichment 만 활성, 영속은 비활성 (DB 부하 회피)
- *   하는 시나리오 분리 가능. 본 PR 은 라이브 영속의 회귀 회피용 — 기본값 false.
+ * `COMPETITION_ENRICHMENT_ENABLED=true` 시에만 enrichment 의 matches 결과를 `MarketProductMatch` 모델로 저장.
+ *   ENRICHMENT_ENABLED 와 별도 토글 — 운영자가 점수 enrichment 만 활성, 저장은 비활성 (DB 부하 회피)
+ *   하는 시나리오 분리 가능. 본 PR 은 라이브 저장의 회귀 회피용 — 기본값 false.
  *
  * 자기합리화 회피: "ENRICHMENT_ENABLED 하나로 합쳐도 OK" 차단 —
- *   매치 수가 mock 3~5건 / candidate 누적 시 트랜잭션 폭주 가능. 별도 토글로 영속 결정 분리.
+ *   매치 수가 mock 3~5건 / candidate 누적 시 트랜잭션 폭주 가능. 별도 토글로 저장 결정 분리.
  */
 function isCompetitionPersistEnabled(): boolean {
   return process.env.COMPETITION_ENRICHMENT_ENABLED === 'true';
@@ -98,7 +100,7 @@ const SOURCING_DELETE_ROLES = ['OWNER', 'ADMIN'] as const;
 // RUNNING : 도매 어댑터 호출/후보 생성 진행 중. 삭제 시 race(쓰기와 삭제 동시) 위험.
 // PENDING : 부팅 직후 RUNNING 전이 직전 상태. 동일하게 진행 중으로 간주.
 // 완료 상태(SUCCEEDED/PARTIAL/FAILED/CANCELLED)만 삭제 허용 — 자기합리화 회피:
-// "RUNNING 도 사용자가 원하면 삭제 가능" 으로 풀면 진행 중 트랜잭션이 깨져 부분 영속이 남는다.
+// "RUNNING 도 사용자가 원하면 삭제 가능" 으로 풀면 진행 중 트랜잭션이 깨져 부분 저장분이 남는다.
 const ACTIVE_RUN_STATUSES = ['RUNNING', 'PENDING'] as const;
 
 // workspaceId 는 body 에서 받지 않는다 (SEC-02 — JWT authUser.workspaceId 고정 주입).
@@ -111,10 +113,10 @@ const createRunSchema = z.object({
       //   default 50 (어댑터 default 정합), max 200 (1 sourcing run 부하 상한).
       limit: z.number().int().positive().max(200).default(50).optional(),
       /**
-       * R41-C (송민호, 2026-05-27) — 강아지/고양이/혼합 species 분기 영역.
+       * R41-C (송민호, 2026-05-27) — 강아지/고양이/혼합 species 분기 옵션.
        * - DOG (default): 도매꾹 강아지 카테고리 (13_04_04 사료 등) + "강아지" prefix.
        * - CAT: 도매꾹 고양이 카테고리 (13_04_10 사료 등) + "고양이" prefix.
-       * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 영속 제약).
+       * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약).
        */
       species: z.enum(['DOG', 'CAT', 'BOTH']).default('DOG').optional(),
     })
@@ -191,33 +193,12 @@ const listQuerySchema = z.object({
     .default('createdAt_desc'),
 });
 
-/**
- * categoryPath → ProductKind 매칭.
- *
- * R37 (송민호 + 황지원, 2026-05-26) — 펫 종합 10 카테고리 확장 (18-lock #1 변경 정합).
- *   기존 4 (APPAREL/HARNESS/LEASH/ACCESSORY) + R37 신규 6 (FOOD/TREAT/CARE/HOUSE/HEALTH/TOY).
- *   매칭 우선순위: P1/P2 신규 카테고리 → P0 기존 4 → fallback APPAREL.
- *   default APPAREL 영속 — 18-lock 변경 전 기존 의류 sourcing 흐름 회귀 0 (categoryPath 미명시 시).
- */
-function deriveKind(categoryPath: string[]): ProductKindCode {
-  const upper = categoryPath.map((c) => c.toUpperCase());
-  // P1/P2 신규 우선 (구체 카테고리)
-  if (upper.includes('FOOD')) return 'FOOD';
-  if (upper.includes('TREAT')) return 'TREAT';
-  if (upper.includes('CARE')) return 'CARE';
-  if (upper.includes('HOUSE')) return 'HOUSE';
-  if (upper.includes('HEALTH')) return 'HEALTH';
-  if (upper.includes('TOY')) return 'TOY';
-  // P0 기존 4
-  if (upper.includes('HARNESS')) return 'HARNESS';
-  if (upper.includes('LEASH')) return 'LEASH';
-  if (upper.includes('ACCESSORY')) return 'ACCESSORY';
-  return 'APPAREL';
-}
+// deriveKind / matchKindTokens 는 lib/product-kind.ts 로 추출 (P1 감사 2026-05-29) — sourcing-requests 와 공유.
+// 영문 토큰 + 도매 한글 카테고리명 매칭 + searchCategory 권위 + default ACCESSORY (APPAREL 오분류 회피).
 
 /**
  * R40-P1-1 (송민호 + 황지원, 2026-05-27) — enrichKeywordWithPetPrefix:
- *   카테고리 영속 + 펫 키워드 (강아지/고양이/펫/반려) 부재 시 자동 "강아지 " prefix 영속.
+ *   카테고리 존재 + 펫 키워드 (강아지/고양이/펫/반려) 부재 시 자동 "강아지 " prefix 부여.
  *
  * **근거** (R40-NEW-1, commit 3788a12):
  *   라이브 검증 12회 결과 = 단일 한국어 키워드 (사료/간식/케어/하우스/영양제/장난감) sourcing
@@ -225,19 +206,19 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
  *   원인: 도매매/오너클랜 카테고리 enum 부재 → 키워드 단독 검색 = 사람용/농업/식물/유아 결과 혼재.
  *
  * **정책**:
- *   - keyword 영속 + 펫 키워드 이미 있음 → 그대로 (운영자 명시 우선)
- *   - keyword 영속 + 펫 키워드 부재 + categoryPath 영속 → "강아지 ${keyword}"
- *   - keyword 부재 + categoryPath 영속 → "강아지 ${PRODUCT_KIND_LABELS[kind]}"
- *   - keyword 영속 + categoryPath 부재 → 그대로 (운영자 명시 키워드)
- *   - 둘 다 부재 → 본 영역 미도달 (Z-28 fix 영속 superRefine 영역 차단)
+ *   - keyword 존재 + 펫 키워드 이미 있음 → 그대로 (운영자 명시 우선)
+ *   - keyword 존재 + 펫 키워드 부재 + categoryPath 존재 → "강아지 ${keyword}"
+ *   - keyword 부재 + categoryPath 존재 → "강아지 ${PRODUCT_KIND_LABELS[kind]}"
+ *   - keyword 존재 + categoryPath 부재 → 그대로 (운영자 명시 키워드)
+ *   - 둘 다 부재 → 본 경로 미도달 (Z-28 fix 의 superRefine 검증으로 차단)
  *
  * **펫 키워드 매칭**: 강아지 / 고양이 / 펫 / 반려 / 댕댕이 / 냥이 / dog / cat / pet
- *   (lowercase + Korean 정규화 영속).
+ *   (lowercase + Korean 정규화 적용).
  */
 export const PET_KEYWORDS = ['강아지', '고양이', '펫', '반려', '댕댕이', '냥이', 'dog', 'cat', 'pet'] as const;
 
 /**
- * R41-C (송민호, 2026-05-27) — species 영역 prefix 매핑.
+ * R41-C (송민호, 2026-05-27) — species 별 prefix 매핑.
  * DOG → "강아지" / CAT → "고양이" / BOTH → "반려"
  */
 const SPECIES_PREFIX: Record<'DOG' | 'CAT' | 'BOTH', string> = {
@@ -256,14 +237,14 @@ export function enrichKeywordWithPetPrefix(
     return { enriched: keyword, prefixed: false };
   }
 
-  // 펫 키워드 이미 영속 검사 (lowercase)
+  // 펫 키워드 이미 존재 검사 (lowercase)
   const lowerKw = keyword?.toLowerCase() ?? '';
   const hasPetKeyword = PET_KEYWORDS.some((pk) => lowerKw.includes(pk.toLowerCase()));
   if (hasPetKeyword) {
     return { enriched: keyword, prefixed: false };
   }
 
-  // 카테고리 라벨 매핑 (PRODUCT_KIND_LABELS SSoT 참조 영역, sourcing.ts 내부 영역만)
+  // 카테고리 라벨 매핑 (PRODUCT_KIND_LABELS SSoT 참조 대상, sourcing.ts 내부 전용)
   const kind = deriveKind(categoryPath);
   const kindLabelMap: Record<ProductKindCode, string> = {
     APPAREL: '의류',
@@ -279,25 +260,25 @@ export function enrichKeywordWithPetPrefix(
   };
   const categoryLabel = kindLabelMap[kind];
 
-  // R41-C: species 영역 prefix 영속 (default DOG)
+  // R41-C: species 별 prefix 선택 (default DOG)
   const prefix = SPECIES_PREFIX[species];
 
-  // keyword 영속 → "${prefix} ${keyword}" / keyword 부재 → "${prefix} ${categoryLabel}"
+  // keyword 존재 → "${prefix} ${keyword}" / keyword 부재 → "${prefix} ${categoryLabel}"
   const base = keyword?.trim() && keyword.trim().length > 0 ? keyword.trim() : categoryLabel;
   return { enriched: `${prefix} ${base}`, prefixed: true };
 }
 
 /**
- * **R29 Phase 2.7.13 결함 #2 영영영 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
+ * **R29 Phase 2.7.13 결함 #2 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
  *
- * POST handler 영영영 즉시 응답 영영영 후 setImmediate 영영영 호출 영영영.
- * request 영영영 영영영 영영영 영영영 영영영 (응답 영영영 dispose 영영영) → fastify.log 영영영 server-level logger 영영영.
+ * POST handler 는 즉시 응답을 반환한 후 setImmediate 로 호출된다.
+ * request 컨텍스트는 사용하지 않는다 (응답 후 dispose 됨) → fastify.log 의 server-level logger 사용.
  *
- * 결과 영영영 = sourcingRun status 영영영:
+ * 결과는 sourcingRun status 로 반영:
  *   - SUCCEEDED + totalCandidates: 정상 완료
- *   - FAILED + error log: 어댑터 / DB / opportunity-score 영영영 영영영 결함
+ *   - FAILED + error log: 어댑터 / DB / opportunity-score 단계 결함
  *
- * FE 영영영 = polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침 영영영 status 영영영.
+ * FE 측은 polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침으로 status 를 갱신한다.
  */
 async function runSourcingInBackground(ctx: {
   runId: string;
@@ -310,7 +291,7 @@ async function runSourcingInBackground(ctx: {
   /**
    * R37 Phase A 2차 (송민호 + 황지원, 2026-05-27) — dedupe 옵션 ctx 전달.
    *   true 시 multiSupplierSearch 결과 후 이전 sourceProductId 매칭 후보 제외.
-   *   false (default) 시 전체 영속 (F3 시각 배지로 FE 측 표시).
+   *   false (default) 시 전체 저장 (F3 시각 배지로 FE 측 표시).
    */
   dedupe: boolean;
   log: FastifyInstance['log'];
@@ -318,12 +299,12 @@ async function runSourcingInBackground(ctx: {
   const { runId, workspaceId, searchIntent, businessConditions, platforms, deduplicateBy, targetMarginRate, dedupe, log } = ctx;
   try {
     /**
-     * R40-P1-1 (송민호 + 황지원, 2026-05-27) — 펫 도메인 키워드 강제 영속.
+     * R40-P1-1 (송민호 + 황지원, 2026-05-27) — 펫 도메인 키워드 강제 적용.
      *
-     * 라이브 검증 (commit 3788a12) 결과 단일 한국어 키워드 = 펫 외 결과 다수 → enrichKeywordWithPetPrefix 영속.
-     * categoryPath 영속 + 펫 키워드 부재 시 자동 "강아지 " prefix + log 'AUTO_PET_PREFIX' 영속.
+     * 라이브 검증 (commit 3788a12) 결과 단일 한국어 키워드 = 펫 외 결과 다수 → enrichKeywordWithPetPrefix 적용.
+     * categoryPath 존재 + 펫 키워드 부재 시 자동 "강아지 " prefix + log 'AUTO_PET_PREFIX' 기록.
      */
-    // R41-C (2026-05-27): species 영역 영속 (default DOG, BE 영역).
+    // R41-C (2026-05-27): species 값 추출 (default DOG, BE 측).
     const species = (searchIntent as { species?: 'DOG' | 'CAT' | 'BOTH' }).species ?? 'DOG';
     const { enriched: enrichedKeyword, prefixed } = enrichKeywordWithPetPrefix(
       searchIntent.keyword,
@@ -339,7 +320,7 @@ async function runSourcingInBackground(ctx: {
           categoryPath: searchIntent.categoryPath,
           species,
         },
-        'AUTO_PET_PREFIX — 카테고리 영속 + 펫 키워드 부재 → species prefix 자동 영속',
+        'AUTO_PET_PREFIX — 카테고리 존재 + 펫 키워드 부재 → species prefix 자동 부여',
       );
     }
 
@@ -359,17 +340,17 @@ async function runSourcingInBackground(ctx: {
      * R37 Phase A 2차 (송민호 + 황지원, 2026-05-27) — dedupe 분기 실 로직.
      *
      * 매칭 정책 (3-key 조회):
-     *   - workspaceId 영속 고정 (SEC-01)
+     *   - workspaceId 고정 (SEC-01)
      *   - product JSONB sourceProductId + platform 매칭
-     *   - 이전 sourcingRun 의 candidate 영역과 무관 (workspace 전역 검사)
+     *   - 이전 sourcingRun 의 candidate 범위와 무관 (workspace 전역 검사)
      *
      * 회귀 안전:
      *   - dedupe=false (default) 시 groups 그대로 사용 — 기존 흐름 영향 0
      *   - dedupe=true 시 1회 prisma.sourcingCandidate.findMany (per-run, N+1 회피)
-     *   - 결과: 매칭되는 sourceProductId 의 group 제외, log.info 'DEDUP_SKIP' 영속
+     *   - 결과: 매칭되는 sourceProductId 의 group 제외, log.info 'DEDUP_SKIP' 기록
      *
      * 자기합리화 회피:
-     *   - "candidate.product JSONB sourceProductId 직접 매칭 안전" 영속 — JSONB path 매칭은 Prisma `path` filter 지원
+     *   - "candidate.product JSONB sourceProductId 직접 매칭 안전" 확인 — JSONB path 매칭은 Prisma `path` filter 지원
      *   - "workspace 전역 검사가 너무 광범" 회피 — 사용자 명시 "전에 소싱했던 제품들은 나오게끔 진행 X" 정합
      */
     let groups = groupsRaw;
@@ -382,9 +363,9 @@ async function runSourcingInBackground(ctx: {
       }
 
       if (incomingSourceIds.size > 0) {
-        // 이전 sourcing 의 candidate 영역에서 매칭되는 sourceProductId 조회 (workspace 전역).
-        // sourcingCandidate 는 workspaceId 직접 컬럼 X — sourcingRun.workspaceId 영속 via runId.
-        // Prisma relation filter: { run: { workspaceId } } 영속 (다른 workspace candidate 검색 차단).
+        // 이전 sourcing 의 candidate 중에서 매칭되는 sourceProductId 조회 (workspace 전역).
+        // sourcingCandidate 는 workspaceId 직접 컬럼 X — sourcingRun.workspaceId 경유 via runId.
+        // Prisma relation filter: { run: { workspaceId } } 사용 (다른 workspace candidate 검색 차단).
         const existing = await prisma.sourcingCandidate.findMany({
           where: {
             run: { workspaceId },
@@ -396,7 +377,7 @@ async function runSourcingInBackground(ctx: {
           select: { product: true },
         });
 
-        // 기존 sourceProductId 집합 영속
+        // 기존 sourceProductId 집합 수집
         const existingSourceIds = new Set<string>();
         for (const row of existing) {
           const prod = row.product as { sourceProductId?: string } | null;
@@ -446,7 +427,7 @@ async function runSourcingInBackground(ctx: {
         const inner = supplierMappingsCache.get(row.supplierPlatform);
         if (!inner) continue;
         const lowerKey = row.sizeLabel.trim().toLowerCase();
-        // CR-fix #7 — case-conflation 감지 (예: 'S' + 's' 양쪽 영속 시 last-write-wins).
+        // CR-fix #7 — case-conflation 감지 (예: 'S' + 's' 양쪽 존재 시 last-write-wins).
         const existing = inner.get(lowerKey);
         if (existing && existing.id !== row.id) {
           log.warn(
@@ -472,6 +453,7 @@ async function runSourcingInBackground(ctx: {
         workspaceId,
         logger: log,
         supplierMappingsCache,
+        searchCategoryPath: searchIntent.categoryPath,
       });
       total += 1;
     }
@@ -496,13 +478,13 @@ async function runSourcingInBackground(ctx: {
  * MultiSupplierResult → Snapshot + Candidate + Score 1건 생성.
  *
  * **R14-4 NEW-2 (2026-05-24, 김태훈)** — 본 함수 시그니처에 MultiSupplierResult 직접 수용.
- *   기존 WholesaleRawProduct 만 받던 시그니처를 확장하여 alternativeSuppliers / priceStats 도 영속.
+ *   기존 WholesaleRawProduct 만 받던 시그니처를 확장하여 alternativeSuppliers / priceStats 도 저장.
  *
- * 영속 정책:
- *   - 1차 Snapshot 은 *primary 공급자만* 영속 (group 내 최저가).
- *     alternative 들은 별도 Snapshot 으로 저장하지 않음 (영속 폭 통제 + UI 는 candidate.product 메타로 충분).
- *   - candidate.product.alternativeSuppliers 배열로 그룹 내 나머지 공급자 메타 영속.
- *   - candidate.product.priceStats / cheapestPlatform 도 동일 JSONB 영속.
+ * 저장 정책:
+ *   - 1차 Snapshot 은 *primary 공급자만* 저장 (group 내 최저가).
+ *     alternative 들은 별도 Snapshot 으로 저장하지 않음 (저장 폭 통제 + UI 는 candidate.product 메타로 충분).
+ *   - candidate.product.alternativeSuppliers 배열로 그룹 내 나머지 공급자 메타 저장.
+ *   - candidate.product.priceStats / cheapestPlatform 도 동일 JSONB 에 저장.
  */
 async function createCandidateFromProduct(
   runId: string,
@@ -519,6 +501,8 @@ async function createCandidateFromProduct(
     logger?: FastifyInstance['log'];
     /** F13 (R30 code-review max, 2026-05-26) — prefetch 캐시. 미주입 시 fallback DB 조회. */
     supplierMappingsCache?: SupplierMappingCache;
+    /** P1 감사 (2026-05-29) — operator 검색 카테고리(권위 신호). deriveKind 1순위. */
+    searchCategoryPath?: string[];
   },
 ): Promise<void> {
   const p = group.product; // primary (최저가 공급자)
@@ -585,35 +569,93 @@ async function createCandidateFromProduct(
       }
     }
 
-    if (platformBucket && platformBucket.size > 0) {
-      // F3 — lowercase 기반 매칭.
-      const matched: Array<{ label: string; mapping: SupplierSizeMapping }> = [];
-      for (const label of sizeLabels) {
-        const m = platformBucket.get(label.toLowerCase());
-        if (m) matched.push({ label, mapping: m });
-      }
+    // ── P1 LIVE-2 (2026-05-29, 송민호) — normalizeSizeLabel 통합 ─────────────────────────
+    //   기존: platformBucket(SupplierSizeMapping 시드) 정확매칭만 → 비표준 자유 라벨 전부 실패.
+    //   정정: 각 label 을 normalizeSizeLabel 로 1차 정규화.
+    //     - source=MEASURE  → 추출된 measures(chest/neck/back) 를 row 에 직접 사용
+    //                          (SupplierSizeMapping 조회 불필요, unit='cm').
+    //     - source=CANONICAL/HOSU → 캐노니컬 라벨(S/M/L/XL/2XL)로 platformBucket 조회
+    //                          (기존 시드 chest 사용). 기존 정확매칭(원본 'S'/'M' 등도
+    //                          CANONICAL 'S'/'M' 으로 정규화되어 동일 조회 → 회귀 0).
+    //     - source=NONE     → 기존 동작 유지 (매칭 실패 → label-only fallback).
+    //   sourceConfidence 는 normalize 결과 confidence 와 기존 partial 로직 중 *보수적(min)* 적용.
+    //   F4(mixed unit) 검증은 mapping-sourced row 에 한해 그대로 보존.
+    const haveBucket = platformBucket !== undefined && platformBucket.size > 0;
 
-      if (matched.length > 0) {
-        // F4 — 매칭된 모든 mapping 의 unit 일관성 검증.
-        const units = new Set(matched.map((x) => x.mapping.unit));
-        if (units.size > 1) {
-          // 혼용 단위 — silent corruption 회피. 매핑 skip + 운영자 알림 로그.
-          autoIndexCtx?.logger?.warn(
-            {
-              runId,
-              platform: p.platform,
-              sourceProductId: p.sourceProductId,
-              units: Array.from(units),
-              labels: matched.map((x) => x.label),
-            },
-            'SupplierSizeMapping unit 혼용 감지 — 자동 매핑 skip (운영자에게 단위 통일 요구)',
-          );
-        } else {
-          const unit = matched[0].mapping.unit;
+    // 각 label 의 정규화 결과 + 조회된 mapping(있으면) 을 동시 산출.
+    interface Resolved {
+      label: string;
+      norm: ReturnType<typeof normalizeSizeLabel>;
+      /** CANONICAL/HOSU → 캐노니컬 라벨로 platformBucket 에서 조회한 시드 mapping (없으면 undefined). */
+      mapping?: SupplierSizeMapping;
+    }
+    const resolved: Resolved[] = sizeLabels.map((label) => {
+      const norm = normalizeSizeLabel(label);
+      let mapping: SupplierSizeMapping | undefined;
+      if (haveBucket && norm.source !== 'MEASURE') {
+        // ① raw 라벨 직접 조회 (회귀 0) — 운영자가 비표준 라벨('소형'/'1호'/'95')로 등록한
+        //    SupplierSizeMapping 시드를 그대로 보존. 정규화가 조회 단을 라벨 정확매칭으로 회귀시키지 않게.
+        mapping = platformBucket!.get(label.trim().toLowerCase());
+        // ② raw 미스 시 캐노니컬 조회 — 자유 라벨을 정규화해 캐노니컬(s/m/l/xl/2xl) 시드로 보강.
+        if (mapping === undefined && norm.canonical !== undefined) {
+          mapping = platformBucket!.get(norm.canonical.toLowerCase());
+        }
+      }
+      return { label, norm, mapping };
+    });
+
+    // MEASURE 직접 추출 또는 시드 mapping 조회에 성공한 label 만 chest-bearing row 후보.
+    const measureRows = resolved.filter((r) => r.norm.source === 'MEASURE');
+    const mappingRows = resolved.filter((r) => r.mapping !== undefined);
+
+    if (measureRows.length > 0 || mappingRows.length > 0) {
+      // F4 — mapping-sourced row 의 unit 일관성 검증 (measure row 는 항상 cm).
+      const mappingUnits = new Set(mappingRows.map((r) => r.mapping!.unit));
+      // measure row 가 섞여 있으면 'cm' 도 결합 단위 후보 — mapping 단위가 cm 가 아니면 혼용.
+      const effectiveUnits = new Set<string>(mappingUnits);
+      if (measureRows.length > 0) effectiveUnits.add('cm');
+
+      if (effectiveUnits.size > 1) {
+        // 혼용 단위 — silent corruption 회피. mapping 매핑 skip + 운영자 알림 로그.
+        //   단 measure(cm) row 는 단위 모호성이 없으므로 살린다 (mapping 만 배제).
+        autoIndexCtx?.logger?.warn(
+          {
+            runId,
+            platform: p.platform,
+            sourceProductId: p.sourceProductId,
+            units: Array.from(effectiveUnits),
+            labels: [...mappingRows, ...measureRows].map((r) => r.label),
+          },
+          'SupplierSizeMapping unit 혼용 감지 — mapping 자동 매핑 skip (운영자에게 단위 통일 요구). measure row 는 cm 로 유지.',
+        );
+
+        if (measureRows.length > 0) {
+          // measure 만으로 chart 구성 (cm). mapping 은 배제.
           const rows = sizeLabels.map((label) => {
-            const found = matched.find((x) => x.label === label);
-            if (!found) return { label };
-            const m = found.mapping;
+            const r = resolved.find((x) => x.label === label)!;
+            if (r.norm.source === 'MEASURE' && r.norm.measures) {
+              return { label, ...r.norm.measures };
+            }
+            return { label };
+          });
+          const allResolved = measureRows.length === sizeLabels.length;
+          const partialConfidence = allResolved ? 0.8 : 0.5;
+          // 보수적 confidence — measure 0.9/0.7 와 partial 중 min.
+          const minNormConf = Math.min(...measureRows.map((r) => r.norm.confidence));
+          sizeChartForProduct = { unit: 'cm', rows, sourceConfidence: Math.min(partialConfidence, minNormConf) };
+        }
+      } else {
+        // 단일 단위 — measure(cm) 와 mapping 을 통합. unit 은 effectiveUnits 단일값.
+        const unit = effectiveUnits.values().next().value ?? 'cm';
+        const rows = sizeLabels.map((label) => {
+          const r = resolved.find((x) => x.label === label)!;
+          // ① MEASURE — 추출 measures 직접 사용 (SupplierSizeMapping 불필요).
+          if (r.norm.source === 'MEASURE' && r.norm.measures) {
+            return { label, ...r.norm.measures };
+          }
+          // ② CANONICAL/HOSU — 캐노니컬로 조회한 시드 mapping 사용.
+          if (r.mapping) {
+            const m = r.mapping;
             return {
               label,
               chest: m.chest,
@@ -622,15 +664,24 @@ async function createCandidateFromProduct(
               ...(m.weightKgMin !== null ? { weightKgMin: m.weightKgMin } : {}),
               ...(m.weightKgMax !== null ? { weightKgMax: m.weightKgMax } : {}),
             };
-          });
-          // 매핑이 1건이라도 있으면 sizeChart 영속 (없는 label 은 label only — petfit 측 partial BLOCKER 가능).
-          // CR-fix #10 (2026-05-26) — partial 매핑 sourceConfidence 강등:
-          //   모든 label 이 매칭됐을 때만 0.8 (운영자 default 자료 신뢰도).
-          //   일부만 매칭된 partial → 0.5 로 강등 (chest 없는 row 가 섞인 상태를 confidence 로 정직히 반영).
-          const allMatched = matched.length === sizeLabels.length;
-          const partialConfidence = allMatched ? 0.8 : 0.5;
-          sizeChartForProduct = { unit, rows, sourceConfidence: partialConfidence };
-        }
+          }
+          // ③ NONE / 미매칭 — label-only (기존 동작 유지).
+          return { label };
+        });
+
+        // CR-fix #10 정합 — partial 매핑 sourceConfidence 강등:
+        //   모든 label 이 chest 확보(measure or mapping)됐을 때만 0.8, 일부만이면 0.5.
+        const resolvedCount = sizeLabels.filter(
+          (label) => resolved.find((x) => x.label === label)?.norm.source === 'MEASURE' || resolved.find((x) => x.label === label)?.mapping !== undefined,
+        ).length;
+        const allResolved = resolvedCount === sizeLabels.length;
+        const partialConfidence = allResolved ? 0.8 : 0.5;
+        // 보수적 confidence — chest 확보 row 들의 normalize confidence 최솟값과 partial 중 min.
+        const contributingConfs = resolved
+          .filter((r) => r.norm.source === 'MEASURE' || r.mapping !== undefined)
+          .map((r) => r.norm.confidence);
+        const minNormConf = contributingConfs.length > 0 ? Math.min(...contributingConfs) : partialConfidence;
+        sizeChartForProduct = { unit, rows, sourceConfidence: Math.min(partialConfidence, minNormConf) };
       }
     }
   }
@@ -652,15 +703,15 @@ async function createCandidateFromProduct(
   // sweep finding #1 — hasSizeChart 는 mapping 매칭 결과만 반영.
   //   CR-fix #1 (2026-05-26): 이전 `|| p.options.some(...)` OR 결합은 dead-fix —
   //     options 에 size 라벨이 1건이라도 있으면 항상 true 가 되어 sizeChartForProduct 분기가 무효화.
-  //     사이즈 라벨만 있는 옵션은 chest 미영속 → opportunity score 거짓 양성 (의도된 fix 의 정반대).
-  //   진짜 sizeChart 확보 (mapping 매칭 성공으로 chest 영속) 시에만 true.
+  //     사이즈 라벨만 있는 옵션은 chest 미확보 → opportunity score 거짓 양성 (의도된 fix 의 정반대).
+  //   진짜 sizeChart 확보 (mapping 매칭 성공으로 chest 확보) 시에만 true.
   const hasSizeChart = sizeChartForProduct !== undefined;
 
 
   // 후보 검증 채널 강화 (2026-05-24, 송민호) — 사용자 요구사항:
   //   "후보 상세에서 상품 이미지(여러 장) + 원본 URL + 권리 메타 확인 가능해야 한다"
   //
-  // product JSONB 에 신규 4 키 영속:
+  // product JSONB 에 신규 4 키 저장:
   //   - imageUrls               : 다중 이미지 (운영자 갤러리)
   //   - sourceUrl               : 원본 도매처 상세 페이지 URL (직접 확인 채널)
   //   - imageRightsStatus       : 이미지 권리 명확성 (CLEAR/UNCLEAR/UNKNOWN) — 18 lock #4 표면
@@ -670,7 +721,7 @@ async function createCandidateFromProduct(
   //                                  볼 수 있는 필터" → candidates GET 의 ?descriptionRightsStatus=CLEAR 필터 시드.
   //
   // **R11-2 P1-1/P1-2 공급자 메타 6필드 (2026-05-24, 송민호) — gap-analysis §5-B**:
-  //   `supplierMeta` 키 하위로 6필드 묶음 영속 — 운영자가 후보 검증 시 공급자 신뢰도/배송/MOQ 즉시 확인.
+  //   `supplierMeta` 키 하위로 6필드 묶음 저장 — 운영자가 후보 검증 시 공급자 신뢰도/배송/MOQ 즉시 확인.
   //   - supplierLocation     : 공급자 소재지 (예: "한국/서울") — 배송 리드타임 추정 자료.
   //   - shippingDays         : 출고/배송 영업일 범위 — 광고 페이지 "배송 예상" 표기.
   //   - minOrderQty          : 최소 주문 수량 (위탁=1, 사입=10+, 대량=50+) — 마진 시뮬레이션 핵심 변수.
@@ -680,23 +731,23 @@ async function createCandidateFromProduct(
   //
   // backwards-compat: 기존 images.{mainImageUrl,detailImageUrls} 키 유지 → 이전 fixture / FE
   //   조회 코드 무영향. 신규 키는 fallback 빈 배열 / 'UNKNOWN' 으로 어댑터 미설정 보호.
-  //   supplierMeta 의 각 필드는 옵셔널 — 어댑터가 미설정해도 undefined 로 영속(필터 시 후처리 가드).
+  //   supplierMeta 의 각 필드는 옵셔널 — 어댑터가 미설정해도 undefined 로 저장(필터 시 후처리 가드).
   const candidate = await prisma.sourcingCandidate.create({
     data: {
       runId,
       snapshotId: snapshot.id,
       status: 'NEW',
       product: {
-        // R29 Phase 2.7.13 결함 #3 영속 해소 (송민호, 2026-05-25):
-        //   사용자 영영영 후보 영역 = "DOMEGGOOK 또는 OWNERCLAN 영영영" 영역 식별 영영영 영영영.
-        //   이전 영영영 = snapshot.platform 영영영만 영영영 → candidate JSONB 영영영 platform null 영영영.
-        //   FE 영영영 = candidate.product.platform 영영영 직접 사용 영영영 (필터/배지/카드 영영영).
+        // R29 Phase 2.7.13 결함 #3 근본 해소 (송민호, 2026-05-25):
+        //   사용자는 후보 목록에서 "DOMEGGOOK 또는 OWNERCLAN 인지" 를 식별할 수 있어야 한다.
+        //   이전에는 snapshot.platform 에만 존재 → candidate JSONB 의 platform 은 null 이었다.
+        //   FE 측은 candidate.product.platform 을 직접 사용한다 (필터/배지/카드 표시).
         platform: p.platform,
         sourceProductId: p.sourceProductId,
         sourceSkuCode: p.sourceSkuCode,
         title: p.title,
         categoryPath: p.categoryPath,
-        kind: deriveKind(p.categoryPath),
+        kind: deriveKind(p.categoryPath, autoIndexCtx?.searchCategoryPath),
         images: { mainImageUrl: p.mainImageUrl, detailImageUrls: p.detailImageUrls },
         // 신규 검증 채널 키 (사용자 요구사항)
         imageUrls: p.imageUrls ?? [],
@@ -711,7 +762,7 @@ async function createCandidateFromProduct(
         // 어댑터 미설정 시 undefined — FE 가 description section 미렌더 (placeholder 0 — 자기합리화 회피).
         description: p.description,
         // R11-2 P1-1/P1-2 공급자 메타 6필드 묶음 (gap-analysis §5-B).
-        // 어댑터 미설정 필드는 supplierMeta 객체에 undefined 로 영속 — JSONB 직렬화 시 키 자체 누락.
+        // 어댑터 미설정 필드는 supplierMeta 객체에 undefined 로 저장 — JSONB 직렬화 시 키 자체 누락.
         // 후처리 필터(routes/candidates.ts) 가 supplierMeta.* 부재 시 가드 처리.
         supplierMeta: {
           supplierLocation: p.supplierLocation,
@@ -723,17 +774,17 @@ async function createCandidateFromProduct(
         },
         // **R14-4 NEW-2** — Multi-supplier 메타 (그룹 내 나머지 공급자 + 가격 통계).
         //
-        // 영속 의도:
+        // 저장 의도:
         //   - 운영자가 후보 카드에서 "다른 도매처 N건 더보기" 클릭 → alternativeSuppliers 노출.
         //   - 가격 통계 (min/max/avg/median) 는 UI 의 "이 상품 가격 분포" 표시.
         //   - cheapestPlatform 은 primary 의 platform 과 동치이지만 UI 분기 편의 (mock vs live 식별 시드).
-        //   - 그룹 1개만 (alternative 0 건) 인 경우에도 빈 배열 영속 — 일관성 확보 (UI 분기 단순화).
+        //   - 그룹 1개만 (alternative 0 건) 인 경우에도 빈 배열 저장 — 일관성 확보 (UI 분기 단순화).
         alternativeSuppliers: group.alternativeSuppliers,
         priceStats: group.priceStats,
         cheapestPlatform: group.cheapestPlatform,
         options: p.options,
-        // Stage 4-2 (R30 plan, 2026-05-25) — SupplierSizeMapping 자동 매핑 결과 영속.
-        //   매핑 1건 이상 매칭 시 sizeChart 객체 영속, 없으면 키 자체 누락 (JSONB 직렬화 시 undefined).
+        // Stage 4-2 (R30 plan, 2026-05-25) — SupplierSizeMapping 자동 매핑 결과 저장.
+        //   매핑 1건 이상 매칭 시 sizeChart 객체 저장, 없으면 키 자체 누락 (JSONB 직렬화 시 undefined).
         //   connector.ts buildSizeChart 가 product.sizeChart 우선 사용 (Stage 4-2 후속 Edit 의제).
         //   PATCH /api/candidates/:id/size-chart 수동 오버라이드 (Stage 4-4) 도 본 키 갱신.
         ...(sizeChartForProduct !== undefined ? { sizeChart: sizeChartForProduct } : {}),
@@ -749,6 +800,25 @@ async function createCandidateFromProduct(
         material: p.material,
         manufacturer: p.manufacturer,
         countryOfOrigin: p.countryOfOrigin,
+        // P2 (2026-05-29) 사료/간식 표시기준 scaffold — 「사료관리법」+「사료 등의 기준 및 규격」(2026-01-01).
+        //   도매 raw 데이터엔 사료 표시(유통기한/원료명/급여대상/사료유형/유통전문판매업체)가 부재 →
+        //   FOOD/TREAT 후보에 빈 scaffold 부여(feedLabelingRequired:true)로 운영자 보완 유도 +
+        //   petshop §15c FEED_LABELING_INCOMPLETE 게이트 입력. 운영자가 candidate 편집으로 채우면 WARNING 해소.
+        ...(((): Record<string, unknown> => {
+          const k = deriveKind(p.categoryPath, autoIndexCtx?.searchCategoryPath);
+          return k === 'FOOD' || k === 'TREAT'
+            ? {
+                complianceNotice: {
+                  feedLabelingRequired: true,
+                  expiryGuide: null,
+                  ingredientName: null,
+                  feedingTarget: null,
+                  petFoodType: null,
+                  distributorInfo: null,
+                },
+              }
+            : {};
+        })()),
       } as unknown as Prisma.InputJsonValue,
     },
   });
@@ -831,7 +901,7 @@ async function createCandidateFromProduct(
       marginRate: scoreResult.marginRate,
       breakdown: {
         ...breakdown,
-        // R16-3 — candidate AI Success Score + classification 통합 영속.
+        // R16-3 — candidate AI Success Score + classification 통합 저장.
         // 향후 별도 컬럼 분리 의제 (마이그레이션) — 본 라운드는 JSONB breakdown 확장.
         aiSuccessScore: aiSuccess.aiSuccessScore,
         aiSuccessClassification: aiSuccess.classification,
@@ -839,21 +909,21 @@ async function createCandidateFromProduct(
     },
   });
 
-  // ─── R18-3 (송민호, 2026-05-24) — P2-3 MarketProductMatch + P2-9 TrendSignal 영속 ──────
+  // ─── R18-3 (송민호, 2026-05-24) — P2-3 MarketProductMatch + P2-9 TrendSignal 저장 ──────
   //
-  // **enrichment 활성 + raw matches/trendResult 있을 때만 영속** (fail-safe).
+  // **enrichment 활성 + raw matches/trendResult 있을 때만 저장** (fail-safe).
   //   - enrichment 비활성 → scoreResult 가 EnrichedResult 가 아니라 enrichment 키 부재 → skip.
-  //   - matches 빈 배열 또는 undefined → skip (DB 빈 row 영속 회피).
+  //   - matches 빈 배열 또는 undefined → skip (DB 빈 row 저장 회피).
   //   - trendResult undefined → skip.
   //
   // **DB 부하 격리 토글** (COMPETITION_ENRICHMENT_ENABLED) — 매치 수가 mock 3~5건 / candidate 누적 시
-  //   트랜잭션 폭주 가능. 별도 ENV 토글로 영속 결정 분리.
+  //   트랜잭션 폭주 가능. 별도 ENV 토글로 저장 결정 분리.
   //
-  // **fail-safe**: 영속 실패가 sourcing run 전체 차단 X — try/catch 흡수 + log.warn.
+  // **fail-safe**: 저장 실패가 sourcing run 전체 차단 X — try/catch 흡수 + log.warn.
   if ('enrichment' in scoreResult) {
     const enriched = scoreResult as Awaited<ReturnType<typeof computeOpportunityScoreWithEnrichment>>;
 
-    // P2-3 — MarketProductMatch 영속.
+    // P2-3 — MarketProductMatch 저장.
     if (
       isCompetitionPersistEnabled() &&
       enriched.enrichment.matches !== undefined &&
@@ -870,11 +940,11 @@ async function createCandidateFromProduct(
         }));
         await prisma.marketProductMatch.createMany({ data: matchRows });
       } catch (err) {
-        autoIndexCtx?.logger?.warn({ err, candidateId: candidate.id }, 'P2-3 MarketProductMatch 영속 실패 (fail-safe)');
+        autoIndexCtx?.logger?.warn({ err, candidateId: candidate.id }, 'P2-3 MarketProductMatch 저장 실패 (fail-safe)');
       }
     }
 
-    // P2-9 — TrendSignal 영속 (어댑터 결과 있을 때만, 신규 5 컬럼 포함).
+    // P2-9 — TrendSignal 저장 (어댑터 결과 있을 때만, 신규 5 컬럼 포함).
     if (enriched.enrichment.trendResult !== undefined) {
       const tr = enriched.enrichment.trendResult;
       try {
@@ -902,7 +972,7 @@ async function createCandidateFromProduct(
           },
         });
       } catch (err) {
-        autoIndexCtx?.logger?.warn({ err, candidateId: candidate.id }, 'P2-9 TrendSignal 영속 실패 (fail-safe)');
+        autoIndexCtx?.logger?.warn({ err, candidateId: candidate.id }, 'P2-9 TrendSignal 저장 실패 (fail-safe)');
       }
     }
   }
@@ -973,24 +1043,24 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
 
   // POST /sourcing-runs — 소싱 실행 (생성 액션 → VIEWER 제외 RBAC)
   //
-  // **R29 Phase 2.7.13 결함 #2 영역 근본 해소 (송민호, 2026-05-25)** — 비동기 처리 패턴:
-  //   이전 영영영 = handler 영영영 동기 영영영 (multiSupplierSearch + createCandidateFromProduct × N건 영영영)
-  //     → 라이브 모드 영영영 4-6분 영영영 → Next.js dev rewrites proxy 영영영 30초 timeout 영영영
-  //     → FE 영영영 HTTP 500 영영영 → 사용자 영영영 "서버 응답을 처리하지 못했습니다." 알림 영영영
-  //     → BE 영영영 영영영 정상 영영영 → DB 영영영 60 candidates 영영영 SUCCEEDED 영영영 (mismatch)
+  // **R29 Phase 2.7.13 결함 #2 근본 해소 (송민호, 2026-05-25)** — 비동기 처리 패턴:
+  //   이전 방식 = handler 가 동기 처리 (multiSupplierSearch + createCandidateFromProduct × N건 수행)
+  //     → 라이브 모드에서 4-6분 소요 → Next.js dev rewrites proxy 의 30초 timeout 초과
+  //     → FE 측 HTTP 500 수신 → 사용자에게 "서버 응답을 처리하지 못했습니다." 알림 노출
+  //     → BE 자체는 정상 동작 → DB 에는 60 candidates + SUCCEEDED 저장 (mismatch)
   //
-  //   현재 영영영 = sourcingRun 영영영 즉시 응답 (status='RUNNING') + setImmediate 영영영 백그라운드 영영영 처리
-  //     → handler 응답 영영영 ~50ms (DB INSERT 영영영)
-  //     → FE 영영영 즉시 sourcingRun ID 영영영 → list 영영영 status='RUNNING' 영영영 영영영 표시 가능
-  //     → FE polling 영영영 (GET /api/sourcing-runs/:id) 또는 사용자 수동 새로고침 영영영 → status='SUCCEEDED' 영영영
+  //   현재 방식 = sourcingRun 생성 후 즉시 응답 (status='RUNNING') + setImmediate 로 백그라운드 처리
+  //     → handler 응답 시간 ~50ms (DB INSERT 만)
+  //     → FE 는 즉시 sourcingRun ID 수신 → list 에서 status='RUNNING' 으로 바로 표시 가능
+  //     → FE polling (GET /api/sourcing-runs/:id) 또는 사용자 수동 새로고침으로 → status='SUCCEEDED' 확인
   //
   //   장기 정합:
-  //     - production 영영영 = HTTP request 영영영 timeout 영영영 절대 영영영 (mobile 사용자 영영영 connection drop 영영영)
-  //     - job queue 패턴 영영영 표준 (BullMQ 등) — 본 영영영 = in-process setImmediate (단일 BE 영영영 영영영 영영영)
-  //     - multi-instance 영영영 단계 영영영 = Redis-backed queue 영영영 의제 (별 plan)
+  //     - production 에서 = HTTP request 의 timeout 을 절대 넘기지 않음 (mobile 사용자 connection drop 회피)
+  //     - job queue 패턴이 표준 (BullMQ 등) — 본 구현 = in-process setImmediate (단일 BE 인스턴스 전제)
+  //     - multi-instance 확장 단계에서 = Redis-backed queue 도입 의제 (별 plan)
   //
-  //   logger 영영영:
-  //     - request.log 영영영 → fastify.log 영영영 (server-level) — request 영영영 응답 영영영 dispose 영영영 영영영 X
+  //   logger 정합:
+  //     - request.log 대신 → fastify.log 사용 (server-level) — request 는 응답 후 dispose 되어 사용 X
   fastify.post('/', { preHandler: requireRole(...SOURCING_WRITE_ROLES) }, async (request, reply) => {
     const parsed = createRunSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -1011,10 +1081,10 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       },
     });
 
-    // R29 Phase 2.7.13 영영영 — test 영영영 (NODE_ENV='test') 영영영 동기 영영영 처리:
-    //   - 비동기 영영영 = 응답 영영영 → polling 영영영 영영영 영영영 = test 영영영 영영영 영영영 영영영 X 영영영
-    //   - test 영영영 = 동기 처리 + 응답 영영영 candidates 영영영 영영영 영영영 (이전 영영영 영영영 회귀 영영영)
-    //   - production 영영영 (`NODE_ENV='production'` 또는 `development`) = 비동기 백그라운드 영영영 영영영 정합
+    // R29 Phase 2.7.13 정합 — test 환경 (NODE_ENV='test') 에서는 동기 처리:
+    //   - 비동기 방식 = 응답 후 → polling 이 필요해 = test 에서 결과 검증이 곤란
+    //   - test 환경 = 동기 처리 + 응답에 candidates 까지 포함 (이전 통합테스트 회귀 회피)
+    //   - production 환경 (`NODE_ENV='production'` 또는 `development`) = 비동기 백그라운드 처리 정합
     // R37 Phase A 2차 (송민호 + 황지원, 2026-05-27): dedupe ctx 전달.
     const ctx = {
       runId: run.id,
@@ -1034,10 +1104,10 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       return sendCreated(reply, updated ?? run);
     }
 
-    // 즉시 응답 — FE 영영영 sourcingRun ID 영영영 + status='RUNNING' 영영영 영영영 표시
+    // 즉시 응답 — FE 가 sourcingRun ID 수신 + status='RUNNING' 으로 바로 표시
     sendCreated(reply, run);
 
-    // 백그라운드 영영영 처리 — setImmediate 영영영 다음 tick 영영영 (응답 영영영 보장 후 영영영)
+    // 백그라운드 처리 — setImmediate 로 다음 tick 에 실행 (응답 flush 보장 후 실행)
     setImmediate(() => {
       void runSourcingInBackground(ctx);
     });
@@ -1054,7 +1124,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
     if (!q.success) return reply.status(400).send(fail('VALIDATION_ERROR', '쿼리가 올바르지 않습니다'));
     const { page, limit, keyword, status, platforms, category, totalCandidatesMin, totalCandidatesMax, dateFrom, dateTo, sortBy } = q.data;
 
-    // 동적 where 빌드 — workspaceId 는 SEC-01 영속 고정.
+    // 동적 where 빌드 — workspaceId 는 SEC-01 에 따라 고정.
     const where: Prisma.SourcingRunWhereInput = {
       workspaceId: request.authUser!.workspaceId,
     };
@@ -1115,7 +1185,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
     // F1-7 / F2 동적 orderBy 빌드 — 6 옵션
     //   keyword/category 정렬은 JSONB path orderBy 미지원 → Prisma raw 또는 후처리 필요.
     //   본 라운드: createdAt / totalCandidates 4 옵션만 Prisma 직접 지원,
-    //   keyword/category alpha 는 createdAt fallback + FE 측 후처리 정렬 영속.
+    //   keyword/category alpha 는 createdAt fallback + FE 측 후처리 정렬로 대체.
     let orderBy: Prisma.SourcingRunOrderByWithRelationInput = { createdAt: 'desc' };
     switch (sortBy) {
       case 'createdAt_asc':
@@ -1129,7 +1199,7 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
         break;
       case 'keyword_asc':
       case 'category_asc':
-        // JSONB orderBy Prisma 미지원 — createdAt fallback + FE 후처리 영속.
+        // JSONB orderBy Prisma 미지원 — createdAt fallback + FE 후처리로 대체.
         orderBy = { createdAt: 'desc' };
         break;
       default:
@@ -1273,9 +1343,9 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       const cascadedCandidates = await prisma.sourcingCandidate.count({ where: { runId } });
 
       // ─────────────────────────────────────────────────────────────────────
-      // 트랜잭션 — DELETE + AuditLog 영속을 원자화.
+      // 트랜잭션 — DELETE + AuditLog 저장을 원자화.
       //
-      // 정합 근거: hard delete 정책 (인사이트 발견 7) 에서도 *행위 기록*은 별도 영속하여
+      // 정합 근거: hard delete 정책 (인사이트 발견 7) 에서도 *행위 기록*은 별도 저장하여
       // 감사 추적 보존. DELETE 와 AuditLog 작성이 분리되면 두 부분 실패 시나리오 발생:
       //   ① DELETE 성공 + AuditLog 실패 → 삭제 흔적 사라짐 (감사 공백)
       //   ② DELETE 실패 + AuditLog 성공 → 삭제 안 됐는데 감사 로그만 남음 (혼선)

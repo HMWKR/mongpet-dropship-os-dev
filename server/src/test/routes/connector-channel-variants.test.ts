@@ -162,6 +162,9 @@ function makeCandidateRow(id: string, channelVariants?: unknown) {
       categoryPath: ['DOG', 'APPAREL', 'WINTER'],
       kind: 'APPAREL',
       options: [{ size: 'S', color: 'BEIGE', supplyPrice: 8000, stock: 10 }],
+      // P4-③ 광고 적격성 게이트 통과 — 권리 양 차원 CLEAR (export 적격 fixture).
+      imageRightsStatus: 'CLEAR',
+      descriptionRightsStatus: 'CLEAR',
       // R26 Phase A4 — channelVariants 가 channelVariants JSONB 일부로 candidate.product 에 영속.
       ...(channelVariants !== undefined ? { channelVariants } : {}),
     },
@@ -172,7 +175,7 @@ function makeCandidateRow(id: string, channelVariants?: unknown) {
       targetMarginRate: 0.4,
     },
     compliance: {
-      kcNumber: null,
+      kcNumber: 'KC-12345-67890', // P4-③ KC 게이트 통과 (export 적격 fixture)
       material: '폴리에스터',
       manufacturer: 'MongPetCo',
       countryOfOrigin: 'KR',

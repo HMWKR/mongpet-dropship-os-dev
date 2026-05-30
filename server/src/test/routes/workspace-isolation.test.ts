@@ -33,6 +33,8 @@ afterEach(async () => {
 const RUN_ID = '44444444-4444-4444-4444-444444444444';
 const CAND_ID = '55555555-5555-5555-5555-555555555555';
 const BRIEF_ID = '66666666-6666-6666-6666-666666666666';
+const EXPORT_JOB_ID = '77777777-7777-7777-7777-777777777777';
+const ASSET_ID = '88888888-8888-8888-8888-888888888888';
 
 describe('SEC-01 — 타 workspace 리소스 :id 조회는 404 (스코프 where)', () => {
   it('GET /api/sourcing-runs/:id — B 소속 run 은 A 토큰에 404 + where 에 A workspaceId', async () => {
@@ -100,6 +102,47 @@ describe('SEC-01 — 타 workspace 리소스 :id 조회는 404 (스코프 where)
     expect(prismaMock.creativeBrief.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({ where: expect.objectContaining({ id: BRIEF_ID, workspaceId: WS_A }) }),
     );
+  });
+});
+
+// ─── P4-② 민감모델 격리 회귀 가드 (감사 §6.3 — ExportJob/SkuAdEligibility 미커버 해소) ───
+//   앱레이어 nested-where 격리는 구현돼 있으나 회귀 테스트가 부재했다. 리팩터에서 nested where 누락 시
+//   크로스테넌트 유출을 CI 단계에서 선제 포착하는 방어선을 민감 모델(데이터 송출/광고 게이트)에 추가.
+describe('P4-② 민감모델 격리 회귀 — ExportJob(데이터 송출) / SkuAdEligibility(광고 게이트)', () => {
+  it('GET /api/export/jobs/:id — 간접 스코프(candidate.run.workspaceId)에 A 포함 (데이터 송출 격리)', async () => {
+    prismaMock.exportJob.findFirst.mockResolvedValue(null);
+    const res = await app.inject({
+      method: 'GET',
+      url: `/api/export/jobs/${EXPORT_JOB_ID}`,
+      headers: authHeader(app, claimsA.OWNER),
+    });
+    expect(res.statusCode).toBe(404);
+    // depth-2 경유 격리: ExportJob → candidate → run → workspaceId 누락 시 회귀 포착.
+    expect(prismaMock.exportJob.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: EXPORT_JOB_ID, candidate: { run: { workspaceId: WS_A } } },
+      }),
+    );
+  });
+
+  it('POST /api/creative/assets/:id/sku-ad-eligibility — asset 격리(brief.workspaceId)에 A 포함 (광고 게이트)', async () => {
+    // asset 이 타 workspace 소속이면 findFirst null → 404 (sku-ad-eligibility upsert 차단).
+    prismaMock.creativeAsset.findFirst.mockResolvedValue(null);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/assets/${ASSET_ID}/sku-ad-eligibility`,
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: { kcOk: true, imageRightsOk: true, inventoryOk: true, supplierOk: true },
+    });
+    expect(res.statusCode).toBe(404);
+    // depth-2 경유 격리: SkuAdEligibility → asset → brief → workspaceId. upsert 전 asset 소유권 검증.
+    expect(prismaMock.creativeAsset.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: { id: ASSET_ID, brief: { workspaceId: WS_A } },
+      }),
+    );
+    // 타 workspace asset 이면 SkuAdEligibility upsert 자체가 일어나지 않아야 함(격리 핵심).
+    expect(prismaMock.skuAdEligibility.upsert).not.toHaveBeenCalled();
   });
 });
 

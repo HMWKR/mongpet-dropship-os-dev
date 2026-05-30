@@ -40,18 +40,18 @@ import type {
  * **출처**: 도매꾹 `mode=getCategoryList` ver=1.0 라이브 회수 (488KB / 5,037 카테고리 / 펫 147 / `13_04_*` 23종).
  *   - 출력: `docs/decisions/2026-05-27-r39-toss-domeggook-ownerclan-audit.md` §11.2 (반려동물 23 카테고리).
  *
- * **강아지 default 정책 (R41-B 영속)**: 본 상수는 DOG 영역 기본 영속 — 하위 호환.
+ * **강아지 default 정책 (R41-B 정착)**: 본 상수는 DOG 기준 기본 매핑 — 하위 호환.
  *
- * **R41-A buildListUrl 영속**: categoryPath[0] 영속 시 `ca` 파라미터 자동 영속 → keyword 단독 보다 정확도 ↑.
+ * **R41-A buildListUrl 연동**: categoryPath[0] 존재 시 `ca` 파라미터 자동 설정 → keyword 단독 보다 정확도 ↑.
  */
 const PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE: Record<ProductKindCode, string> = {
   APPAREL: '13_04_19_00_00', // 패션용품
   HARNESS: '13_04_18_00_00', // 이동장/외출용품
-  LEASH: '13_04_18_00_00', // 이동장/외출용품 (별 영역 보완: 13_04_17 야외용품)
+  LEASH: '13_04_18_00_00', // 이동장/외출용품 (별도 보완: 13_04_17 야외용품)
   ACCESSORY: '13_04_19_00_00', // 패션용품
   FOOD: '13_04_04_00_00', // 강아지사료
   TREAT: '13_04_01_00_00', // 강아지간식
-  CARE: '13_04_14_00_00', // 미용/목욕 (별 영역 보완: 13_04_03 배변용품)
+  CARE: '13_04_14_00_00', // 미용/목욕 (별도 보완: 13_04_03 배변용품)
   HOUSE: '13_04_13_00_00', // 리빙용품
   HEALTH: '13_04_02_00_00', // 강아지건강/관리용품
   TOY: '13_04_05_00_00', // 강아지장난감/훈련
@@ -60,15 +60,15 @@ const PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE: Record<ProductKindCode, string> =
 /**
  * R41-C (송민호 be-api-developer, 2026-05-27) — species 분기 카테고리 코드 SSoT.
  *
- * **출처**: 도매꾹 라이브 카테고리 트리 23 반려동물 중 강아지/고양이 별 매핑 영역 (§11.2).
+ * **출처**: 도매꾹 라이브 카테고리 트리 23 반려동물 중 강아지/고양이 별도 매핑 (§11.2).
  *
- * **species 영역**:
+ * **species 별 매핑**:
  *   - DOG: 13_04_04 사료 / 13_04_01 간식 / 13_04_05 장난감/훈련 / 13_04_02 건강·관리 / 13_04_03 배변
  *   - CAT: 13_04_10 사료 / 13_04_07 간식 / 13_04_11 장난감 / 13_04_08 건강·관리 / 13_04_09 배변
  *   - 공통 (강아지/고양이 분리 부재): 13_04_19 패션 / 13_04_18 이동장/외출 / 13_04_14 미용·목욕 / 13_04_13 리빙
- *   - CAT 전용: 13_04_12 캣타워 (HOUSE 영역에서 CAT 매핑 시 영속)
+ *   - CAT 전용: 13_04_12 캣타워 (HOUSE 를 CAT 매핑 시 사용)
  *
- * **BOTH 정책**: 본 매핑 부재 → buildListUrl 영역에서 ca 파라미터 부재 + keyword 단독 영속 (도매꾹 single category 영역 제약).
+ * **BOTH 정책**: 본 매핑 부재 → buildListUrl 에서 ca 파라미터 생략 + keyword 단독 사용 (도매꾹 single category 제약).
  */
 const PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE: Record<
   'DOG' | 'CAT',
@@ -81,7 +81,7 @@ const PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE: Record<
     ACCESSORY: '13_04_19_00_00', // 패션용품 (공통)
     FOOD: '13_04_04_00_00', // 강아지사료
     TREAT: '13_04_01_00_00', // 강아지간식
-    CARE: '13_04_14_00_00', // 미용/목욕 (공통, 별 13_04_03 강아지배변용품)
+    CARE: '13_04_14_00_00', // 미용/목욕 (공통, 별도 13_04_03 강아지배변용품)
     HOUSE: '13_04_13_00_00', // 리빙용품 (공통)
     HEALTH: '13_04_02_00_00', // 강아지건강/관리용품
     TOY: '13_04_05_00_00', // 강아지장난감/훈련
@@ -93,8 +93,8 @@ const PRODUCT_KIND_BY_SPECIES_TO_DOMEGGOOK_CATEGORY_CODE: Record<
     ACCESSORY: '13_04_19_00_00', // 패션용품 (공통)
     FOOD: '13_04_10_00_00', // 고양이사료
     TREAT: '13_04_07_00_00', // 고양이간식
-    CARE: '13_04_14_00_00', // 미용/목욕 (공통, 별 13_04_09 고양이배변용품)
-    HOUSE: '13_04_12_00_00', // 고양이캣타워 (CAT 전용 영역)
+    CARE: '13_04_14_00_00', // 미용/목욕 (공통, 별도 13_04_09 고양이배변용품)
+    HOUSE: '13_04_12_00_00', // 고양이캣타워 (CAT 전용)
     HEALTH: '13_04_08_00_00', // 고양이건강/관리용품
     TOY: '13_04_11_00_00', // 고양이장난감
   },
@@ -201,7 +201,7 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
   }
 
   protected async executeHealthCheck(): Promise<boolean> {
-    // 도매꾹은 별 health endpoint X — getItemList sz=1 으로 가벼운 호출.
+    // 도매꾹은 별도 health endpoint X — getItemList sz=1 으로 가벼운 호출.
     const url = this.buildListUrl({ limit: 1 });
     const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(5_000) });
     return response.ok;
@@ -224,21 +224,21 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
     if (query.minSupplyPrice !== undefined) params.set('mnp', String(query.minSupplyPrice));
     if (query.maxSupplyPrice !== undefined) params.set('mxp', String(query.maxSupplyPrice));
 
-    // R41-A (송민호, 2026-05-27): categoryPath[0] → 도매꾹 ca 파라미터 영속.
-    // R41-C (송민호, 2026-05-27): species 영역 영속 시 PRODUCT_KIND_BY_SPECIES 영역 우선 영속.
-    // R41-H (송민호, 2026-05-27): HARNESS/LEASH 영역 = ca 부재 + kw enrichment 영영 정책 영속.
-    //   라이브 검증 (R41-G §16): 도매꾹 13_04_18 (이동장/외출용품) 영역 영영 영영 부족 (HARNESS 10 / LEASH 1).
-    //   대조: kw-only HARNESS=2,785 / LEASH=2,286 영역 (펫 전용 키워드 영역 안전 영영).
-    //   따라서 ca 영역 영속 시 카탈로그 영영 부족, kw enrichment 영영 영영 정합 영영.
+    // R41-A (송민호, 2026-05-27): categoryPath[0] → 도매꾹 ca 파라미터 설정.
+    // R41-C (송민호, 2026-05-27): species 정보 존재 시 PRODUCT_KIND_BY_SPECIES 매핑 우선 사용.
+    // R41-H (송민호, 2026-05-27): HARNESS/LEASH 는 ca 생략 + kw enrichment 만 적용하는 정책.
+    //   라이브 검증 (R41-G §16): 도매꾹 13_04_18 (이동장/외출용품) 카탈로그 수량 부족 (HARNESS 10 / LEASH 1).
+    //   대조: kw-only HARNESS=2,785 / LEASH=2,286 건 (펫 전용 키워드로 안전하게 회수).
+    //   따라서 ca 를 설정하면 카탈로그가 부족하고, kw enrichment 가 더 정합적이다.
     //
-    //   - DOG/CAT 영속 시 species 별 매핑 영역 영속 (13_04_04 강아지사료 vs 13_04_10 고양이사료).
-    //   - HARNESS/LEASH 영역 = ca 부재 + kw enrichment 영영 (R41-H 정책).
-    //   - BOTH 영속 시 ca 부재 영역 (도매꾹 single category 영역 제약) + kw enrichment 만 영속.
-    //   - species 부재 시 DOG default 영속 (PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE 영역 사용).
+    //   - DOG/CAT 인 경우 species 별 매핑 사용 (13_04_04 강아지사료 vs 13_04_10 고양이사료).
+    //   - HARNESS/LEASH 는 ca 생략 + kw enrichment (R41-H 정책).
+    //   - BOTH 인 경우 ca 생략 (도매꾹 single category 제약) + kw enrichment 만 사용.
+    //   - species 부재 시 DOG default 사용 (PRODUCT_KIND_TO_DOMEGGOOK_CATEGORY_CODE 사용).
     if (query.categoryPath && query.categoryPath.length > 0) {
       const kind = query.categoryPath[0] as ProductKindCode;
       const species = query.species ?? 'DOG';
-      // R41-H: HARNESS/LEASH 영역 = ca 부재 영영 (카탈로그 부족 영역).
+      // R41-H: HARNESS/LEASH 는 ca 생략 (카탈로그 부족 때문).
       const SKIP_CA_KINDS: ProductKindCode[] = ['HARNESS', 'LEASH'];
       const shouldSkipCa = SKIP_CA_KINDS.includes(kind);
       if (species !== 'BOTH' && !shouldSkipCa) {
@@ -466,7 +466,7 @@ function parseShippingDays(deli: DomeggookView_Deli): { min: number; max: number
   return { min: 1, max: 3 };
 }
 
-// ─── 응답 타입 (loose schema — 도매꾹 docs 영속 + Zod 검증 추후 의제) ────────
+// ─── 응답 타입 (loose schema — 도매꾹 docs 기반 + Zod 검증 추후 의제) ────────
 
 interface DomeggookListResponse {
   domeggook?: DomeggookListRoot;

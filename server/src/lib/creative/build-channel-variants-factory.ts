@@ -57,7 +57,7 @@ export function createBuildChannelVariantsAdapter(): BuildChannelVariantsAdapter
       const apiKey = process.env.OPENAI_API_KEY;
       if (!apiKey || apiKey.length === 0) {
         throw new Error(
-          '[BuildChannelVariantsAdapter] openai mode 영영영 OPENAI_API_KEY 영영영 — .env 영영영 영영영 영영영',
+          '[BuildChannelVariantsAdapter] openai mode 인데 OPENAI_API_KEY 부재 — .env 에 키 설정 필요',
         );
       }
       const model = process.env.OPENAI_TEXT_MODEL;

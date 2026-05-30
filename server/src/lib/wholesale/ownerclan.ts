@@ -10,7 +10,7 @@
  *   - `search(query)` — GraphQL `allItems(keyword, first, after)` (cursor pagination)
  *   - `getProduct(id)` — GraphQL `item(key: ID!)` (단건 조회)
  *
- * **본 어댑터 scope 외 (petshop 영역)**:
+ * **본 어댑터 scope 외 (petshop 담당)**:
  *   - `dispatch` (주문 생성) / `tracking` (배송 추적) — petshop production 책임.
  *
  * **JWT 인증 흐름**:
@@ -20,8 +20,8 @@
  *   4. GraphQL 요청마다 `Authorization: Bearer ${jwt}` 헤더 부착
  *   5. JWT exp 만료 시 자동 재발급
  *
- * **응답 schema 확정**: sandbox 호출 1건 시 실 응답 capture → Zod 스키마 확정 (별 PR 영역).
- * 본 구현 영속 = loose schema (any cast) + 매핑 의도 명시.
+ * **응답 schema 확정**: sandbox 호출 1건 시 실 응답 capture → Zod 스키마 확정 (별도 PR 작업).
+ * 본 구현 방침 = loose schema (any cast) + 매핑 의도 명시.
  *
  * **권리 매핑** (18 lock #4 + R10 Phase 1):
  *   - imageRightsStatus: raw.images[].rights / raw.copyrightStatus → CLEAR/UNCLEAR/UNKNOWN
@@ -60,20 +60,20 @@ interface JwtCache {
 }
 
 /**
- * 오너클랜 GraphQL Item 영역 — 실 introspection 정합 (R29 Phase 2.7.11, 2026-05-25).
+ * 오너클랜 GraphQL Item 타입 — 실 introspection 정합 (R29 Phase 2.7.11, 2026-05-25).
  *
  * **확정 fields** (introspection 회수, 2026-05-25 01:54):
  *   - `key: ID!` / `name: String` / `price: Float` / `fixedPrice: Float`
  *   - `images: [String!]!` (URL 문자열 배열, subfield 없음)
- *   - `category: Category!` (name 영역 회수)
- *   - `content: HTML!` (description 영역 — HTML 본문)
+ *   - `category: Category!` (name 필드 회수)
+ *   - `content: HTML!` (description 필드 — HTML 본문)
  *   - `shippingFee: Int!` / `options: [Option!]!` / `status: ItemStatus!`
  *   - `searchKeywords: [String!]!` / `metadata: JSON`
  *
- * **부재 영역** (이전 OwnerclanAdapter 추정 영역, 실 schema 부재):
+ * **부재 필드** (이전 OwnerclanAdapter 추정 필드, 실 schema 부재):
  *   - mainImage / description / descriptionRights / copyrightStatus / manufacturer / country
- *   - supplier 영역 = vendor 영역 가능성 (별 introspection 의제)
- *   - 권리 메타 = 부재 → UNKNOWN fail-safe (18 lock #4 영속)
+ *   - supplier 필드 = vendor 필드 가능성 (추가 introspection 의제)
+ *   - 권리 메타 = 부재 → UNKNOWN fail-safe (18 lock #4 유지)
  */
 interface OwnerclanCategory {
   name?: string;
@@ -82,7 +82,7 @@ interface OwnerclanCategory {
 }
 
 interface OwnerclanItemOption {
-  // Option type schema = 별 introspection 의제, 본 영역 loose
+  // Option type schema = 추가 introspection 의제, 본 타입 loose
   price?: number;
   quantity?: number;
   optionAttributes?: Array<{ name?: string; value?: string }>;
@@ -95,7 +95,7 @@ interface OwnerclanItem {
   fixedPrice?: number;
   images?: string[];
   category?: OwnerclanCategory;
-  content?: string; // HTML 본문 (description 영역)
+  content?: string; // HTML 본문 (description 필드)
   shippingFee?: number;
   options?: OwnerclanItemOption[];
   status?: string;
@@ -119,21 +119,21 @@ interface OwnerclanItemResponse {
 const JWT_REFRESH_BUFFER_MS = 60_000;
 
 /**
- * fetch 영역 timeout 임계 — R29 Phase 2.7.13 결함 #4 영속 해소 (송민호, 2026-05-25):
- *   - getJwt /auth 영역: 인증 응답 ~400ms (실 측정 영속) → buffer ×25 = 10초
- *   - graphqlFetch 영역: search ~28초 (실 측정) + getProduct ~570ms → 60초 default
- *   - 의도: 무한 hang 영역 차단 (이전 Phase 2.7.13 영역 BE 4-6분 영역 영영영 = adapter timeout 영영영 X = 영속 무한 영역)
+ * fetch 호출 timeout 임계 — R29 Phase 2.7.13 결함 #4 근본 해소 (송민호, 2026-05-25):
+ *   - getJwt /auth 호출: 인증 응답 ~400ms (실 측정 기준) → buffer ×25 = 10초
+ *   - graphqlFetch 호출: search ~28초 (실 측정) + getProduct ~570ms → 60초 default
+ *   - 의도: 무한 hang 구간 차단 (이전 Phase 2.7.13 에서 BE 4-6분 지연 = adapter timeout 부재 = 사실상 무한 대기)
  */
 const FETCH_TIMEOUT_AUTH_MS = 10_000;
 const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
 
 /**
  * `allItems` query — 실 schema 정합 (introspection 확정):
- *   - `search: String` (keyword 영역 아님), first/last/after/before cursor pagination
+ *   - `search: String` (keyword 인자 아님), first/last/after/before cursor pagination
  *   - minPrice/maxPrice/category/status/sortBy/dateFrom/dateTo 등 풍부한 filter
  *
  * **D-Z-CIG-055 fix (2026-05-26, Z-1 CRITICAL)** — options 필드 추가.
- *   이전: options 영역 query 부재 → 81/81 candidate `options: []` → petshop APPAREL schema reject.
+ *   이전: options 필드 query 부재 → 81/81 candidate `options: []` → petshop APPAREL schema reject.
  *   fix : `options { price quantity optionAttributes { name value } }` 회수 — 색상/사이즈 추출 가능.
  *   `OwnerclanItemOption` interface 정합 (loose schema — 실 sandbox 응답 시 미세 조정 의제).
  */
@@ -141,32 +141,32 @@ const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
  * R41-J Phase 5 (송민호 be-api-developer, 2026-05-27) — ProductKindCode 10 → OWNERCLAN 카테고리 key SSoT (DOG default).
  *
  * **출처**: OWNERCLAN `category(50000155)` descendants 라이브 회수 (2026-05-27 02:13 KST).
- *   - 영영: `server/scripts/fetch-ownerclan-pet-categories.ts` 영영 영영
+ *   - 스크립트: `server/scripts/fetch-ownerclan-pet-categories.ts` 라이브 조회
  *   - root: `50000155` 생활/건강 > 반려동물
  */
 const PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY: Record<string, string> = {
-  APPAREL: '50006728', // 패션용품 (라이브 영영 100% 정합)
-  HARNESS: '50000155', // R41-J Phase 16: 50006749 야외>가슴줄 0건 → root fallback (카탈로그 영영)
+  APPAREL: '50006728', // 패션용품 (라이브 조회 100% 정합)
+  HARNESS: '50000155', // R41-J Phase 16: 50006749 야외>가슴줄 0건 → root fallback (카탈로그 부재)
   LEASH: '50000155', // R41-J Phase 16: 50006751 야외>리드줄 0건 → root fallback
   ACCESSORY: '50000155', // R41-J Phase 16: 50007165 패션>헤어핀 0건 → root fallback
   FOOD: '50006630', // 강아지 사료 (라이브 100%)
   TREAT: '50006636', // 강아지 간식 (라이브 100%)
   CARE: '50006646', // 강아지 배변용품
   HOUSE: '50006724', // 리빙용품
-  HEALTH: '50000155', // 반려동물 root (HEALTH 별 카테고리 영영 영영 → root fallback)
+  HEALTH: '50000155', // 반려동물 root (HEALTH 전용 카테고리 부재 → root fallback)
   TOY: '50006673', // 강아지 장난감/훈련
 };
 
 /**
- * R41-J Phase 9 (송민호, 2026-05-27) — species 영영 OWNERCLAN 카테고리 key SSoT.
+ * R41-J Phase 9 (송민호, 2026-05-27) — species 별 OWNERCLAN 카테고리 key SSoT.
  *
- * **출처**: `category(50000155)` descendants 라이브 영영 (2026-05-27 02:23 KST).
- *   - 영영: `server/scripts/fetch-ownerclan-cat-categories.ts`
+ * **출처**: `category(50000155)` descendants 라이브 조회 (2026-05-27 02:23 KST).
+ *   - 스크립트: `server/scripts/fetch-ownerclan-cat-categories.ts`
  *
- * **CAT 영영 영영 영영 (5/10)**: FOOD/TREAT/CARE/HOUSE/TOY 영영 영영 분리 영영 → CAT key 영영.
- * **CAT 영영 영영 X (5/10)**: HEALTH/APPAREL/HARNESS/LEASH/ACCESSORY = DOG/공통 영영 영영 fallback.
+ * **CAT 전용 카테고리 분리됨 (5/10)**: FOOD/TREAT/CARE/HOUSE/TOY 는 고양이 전용 카테고리 분리됨 → CAT key 사용.
+ * **CAT 전용 카테고리 X (5/10)**: HEALTH/APPAREL/HARNESS/LEASH/ACCESSORY = DOG/공통 카테고리로 fallback.
  *
- * BOTH 영영 = DOG/CAT 영영 영영 X → buildItemsVariables 영영 category 부재 (kw enrichment 영영).
+ * BOTH 인 경우 = DOG/CAT 어느 쪽도 확정 X → buildItemsVariables 에서 category 부재 (kw enrichment 의존).
  */
 const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
   'DOG' | 'CAT',
@@ -175,14 +175,14 @@ const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
   DOG: PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY,
   CAT: {
     APPAREL: '50006728', // 패션용품 (공통, DOG fallback — 라이브 100%)
-    HARNESS: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
-    LEASH: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
-    ACCESSORY: '50000155', // R41-J Phase 16: DOG 영영 root fallback (카탈로그 영영)
+    HARNESS: '50000155', // R41-J Phase 16: DOG 와 동일 root fallback (카탈로그 부재)
+    LEASH: '50000155', // R41-J Phase 16: DOG 와 동일 root fallback (카탈로그 부재)
+    ACCESSORY: '50000155', // R41-J Phase 16: DOG 와 동일 root fallback (카탈로그 부재)
     FOOD: '50006678', // 고양이 사료
     TREAT: '50006684', // 고양이 간식
     CARE: '50006694', // 고양이 배변용품
-    HOUSE: '50006724', // 리빙용품 (R41-J Phase 13: 캣타워 50006717 카탈로그 0건 → 영영 영영 fallback)
-    HEALTH: '50000155', // 반려동물 root (CAT HEALTH 별 영영 X)
+    HOUSE: '50006724', // 리빙용품 (R41-J Phase 13: 캣타워 50006717 카탈로그 0건 → 공통 카테고리 fallback)
+    HEALTH: '50000155', // 반려동물 root (CAT HEALTH 전용 카테고리 X)
     TOY: '50006718', // 고양이 장난감
   },
 };
@@ -329,7 +329,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
 
   /**
    * GraphQL endpoint URL — petshop 사본 정합 (`{baseUrl}/v1/graphql`).
-   * baseUrl 자체에 `/v1/graphql` 영속 X (사장 .env 단순화).
+   * baseUrl 자체에 `/v1/graphql` 포함 X (사장 .env 단순화).
    */
   private getGraphqlUrl(): string {
     return `${this.credentials.baseUrl.replace(/\/$/, '')}/v1/graphql`;
@@ -353,7 +353,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
     this.updateRateLimit(response);
 
     if (!response.ok) {
-      // 4xx/5xx 응답 본문 회수 → GraphQL validation error 영역 진단 가능
+      // 4xx/5xx 응답 본문 회수 → GraphQL validation error 내용 진단 가능
       const errBody = await response.text().catch(() => '<body parse fail>');
       const err = new Error(
         `[OWNERCLAN] GraphQL HTTP ${response.status}: ${response.statusText} — body: ${errBody.slice(0, 500)}`,
@@ -380,11 +380,11 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
   // ─── search ────────────────────────────────────────────────────────────────
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
-    // R41-J Phase 5+9 (송민호, 2026-05-27): categoryPath[0] + species → OWNERCLAN category key 영영.
-    //   ProductKindCode (APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 영영 시
-    //   species (DOG default / CAT / BOTH) 영영 영영 → PRODUCT_KIND_BY_SPECIES 영영.
-    //   - DOG/CAT: species 별 매핑 영영 (FOOD: DOG=50006630 강아지사료 / CAT=50006678 고양이사료)
-    //   - BOTH: category 부재 (kw enrichment 영영)
+    // R41-J Phase 5+9 (송민호, 2026-05-27): categoryPath[0] + species → OWNERCLAN category key 매핑.
+    //   ProductKindCode (APPAREL/HARNESS/LEASH/ACCESSORY/FOOD/TREAT/CARE/HOUSE/HEALTH/TOY) 존재 시
+    //   species (DOG default / CAT / BOTH) 기준으로 → PRODUCT_KIND_BY_SPECIES 조회.
+    //   - DOG/CAT: species 별 매핑 사용 (FOOD: DOG=50006630 강아지사료 / CAT=50006678 고양이사료)
+    //   - BOTH: category 부재 (kw enrichment 의존)
     let categoryKey: string | null = null;
     if (query.categoryPath && query.categoryPath.length > 0) {
       const kind = query.categoryPath[0];
@@ -433,7 +433,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       // R41-J (송민호, 2026-05-27): 200/400/401/403/429 모두 endpoint 가동 신호.
       //   200 = 정상 / 400 = GraphQL validation / 401 = auth missing / 403 = rate limit·IP throttle /
       //   429 = Too Many Requests. 503/504 = endpoint 비가동.
-      //   라이브 검증 (R41-J §17): try1=401 / try2=403 / try3=403 영영 → 403 영영 endpoint 정상.
+      //   라이브 검증 (R41-J §17): try1=401 / try2=403 / try3=403 확인 → 403 이어도 endpoint 정상.
       return [200, 400, 401, 403, 429].includes(response.status);
     } catch {
       return false;
@@ -448,18 +448,18 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
    * **이미지**: `images: [String!]!` (URL 문자열 배열). images[0] = mainImage.
    *
    * **description**: `content: HTML!` (HTML 본문). markdown 변환 = 별 의제 (turndown 등).
-   *   본 영역 영속 = HTML 그대로 영속 (react-markdown + rehype-sanitize 가 안전 처리).
+   *   본 구현 방침 = HTML 그대로 보존 (react-markdown + rehype-sanitize 가 안전 처리).
    *
    * **권리 매핑** (18 lock #4):
    *   - 오너클랜 Item type 에 권리 fields 부재 → 모두 UNKNOWN (fail-safe 광고 차단)
-   *   - 실 schema 추가 introspection 시 갱신 의제 (vendor 영역 권리 메타 가능성)
+   *   - 실 schema 추가 introspection 시 갱신 의제 (vendor 필드 권리 메타 가능성)
    *
    * **옵션 매핑** (loose schema — Option type 별 introspection 의제):
-   *   - 본 영역 영속 = 옵션 부재 처리만 (실 fields 회수 후 갱신).
+   *   - 본 구현 방침 = 옵션 부재 처리만 (실 fields 회수 후 갱신).
    *
-   * **부재 영역 (실 schema 부재 → undefined fail-safe)**:
+   * **부재 필드 (실 schema 부재 → undefined fail-safe)**:
    *   - manufacturer / country / supplier / minOrderQty / kcNumber
-   *   - metadata (JSON) 영역에 일부 가능성 — 별 영역 의제
+   *   - metadata (JSON) 안에 일부 가능성 — 별도 조사 의제
    */
   private mapItemToProduct(item: OwnerclanItem): WholesaleRawProduct {
     const sourceProductId = String(item.key ?? '');
@@ -473,14 +473,14 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       process.env.WHOLESALE_OWNERCLAN_PRODUCT_URL_TEMPLATE ?? 'https://ownerclan.com/V2/item/{id}';
     const sourceUrl = urlTemplate.replace('{id}', sourceProductId);
 
-    // 가격 = price (Float, 정수 변환). fixedPrice = 소비자 준수 가격 (별도, 본 영역 supplyPrice 영역 X).
+    // 가격 = price (Float, 정수 변환). fixedPrice = 소비자 준수 가격 (별도, 본 매핑 supplyPrice 대상 X).
     const supplyPrice = typeof item.price === 'number' ? Math.round(item.price) : 0;
 
-    // 이미지 = [String!]! 직접 영속. images[0] = 메인.
+    // 이미지 = [String!]! 직접 사용. images[0] = 메인.
     const imageUrls: string[] = Array.isArray(item.images) ? item.images.filter(Boolean) : [];
     const mainImageUrl = imageUrls[0] ?? '';
 
-    // 카테고리 경로 = category.name 단일 (parent 영역 = 별 introspection 의제)
+    // 카테고리 경로 = category.name 단일 (parent 필드 = 추가 introspection 의제)
     const categoryPath: string[] = item.category?.name ? [String(item.category.name)] : [];
 
     // 옵션 매핑 = loose schema (Option introspection 미완)
@@ -512,7 +512,7 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       // content = HTML 본문 (react-markdown + rehype-sanitize 가 안전 처리)
       description: item.content ?? undefined,
       options,
-      // 실 schema 부재 영역 (vendor 영역 가능성, 별 introspection 의제)
+      // 실 schema 부재 필드 (vendor 필드 가능성, 추가 introspection 의제)
       manufacturer: undefined,
       countryOfOrigin: undefined,
       kcNumber: null,
@@ -526,5 +526,5 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
 }
 
 // R29 Phase 2.7.11 (송민호, 2026-05-25): mapRightsStatus 헬퍼 제거.
-// 실 introspection 영역 = 권리 fields 부재 영속 → 모두 UNKNOWN fail-safe. 정규화 헬퍼 불요.
-// 향후 vendor 영역 introspection 시 권리 메타 발견 → 본 영역 영속 복구 의제.
+// 실 introspection 결과 = 권리 fields 부재 확정 → 모두 UNKNOWN fail-safe. 정규화 헬퍼 불요.
+// 향후 vendor 필드 introspection 시 권리 메타 발견 → 본 헬퍼 복구 의제.
