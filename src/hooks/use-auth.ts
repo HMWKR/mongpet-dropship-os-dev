@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * 인증 훅 — GET /api/auth/me + 로그인 + 로그아웃(BE revoke).
  *

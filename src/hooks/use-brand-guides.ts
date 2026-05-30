@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Brand Guides 훅 — BE /api/creative/brand-guides CRUD.
  *

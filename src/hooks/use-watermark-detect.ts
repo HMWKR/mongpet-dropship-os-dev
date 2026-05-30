@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Watermark Detection 훅 — R19-4 (김하은, 이준혁 R18-4 BE 후속).
  *

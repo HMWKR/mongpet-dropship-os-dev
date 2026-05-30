@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * UgcUsageConsent 훅 — BE /api/ugc-usage-consents CRUD.
  *

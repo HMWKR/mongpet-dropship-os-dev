@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Winning Products 큐 훅 — R17-1 (김하은).
  *

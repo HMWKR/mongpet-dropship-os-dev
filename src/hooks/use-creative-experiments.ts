@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * CreativeExperiment 훅 — BE /api/creative/experiments CRUD.
  *

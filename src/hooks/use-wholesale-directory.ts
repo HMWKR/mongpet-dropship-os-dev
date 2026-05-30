@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Wholesale Directory 훅 — R21-3 (김하은, 송민호 R19-3 P2 BE 라이브 정합).
  *

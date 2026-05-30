@@ -20,7 +20,18 @@
  *  - 동시 다중 401 발생 시 mutex(refreshPromise) 로 refresh 1회만 실행, 나머지는 동일 promise 대기.
  *  - refresh 자체가 401(만료/탈취) 또는 재시도 후에도 401 → /login hard navigation (BE 가 cookie clear).
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4100';
+// CR-fix B6-2 (frontend-review 2026-05-26, 조현우):
+//   기존 fallback `'http://localhost:4100'` 은 production 빌드 시 NEXT_PUBLIC_API_BASE 누락되면
+//   클라이언트 번들에 평문 박혀 mixed-content + drift 표면.
+//   next.config.js:68 의 `env.NEXT_PUBLIC_API_BASE ?? ''` (relative URL — rewrites 가 처리) 와 fallback 통일.
+//   production 빌드 시 미설정이면 console.error 로 빌드 단계 가시화 (fail-fast 보강 의제는 별 PR).
+const API_BASE_RAW = process.env.NEXT_PUBLIC_API_BASE;
+if (typeof window === 'undefined' && process.env.NODE_ENV === 'production' && !API_BASE_RAW) {
+  // SSR 빌드 단계 — production NODE_ENV 인데 env 미설정 시 빌드 로그에 명시.
+  // Throw 는 별 PR (CI 빌드 fail-fast 정합 + staging 검증 후 도입).
+  console.error('[CR-fix B6-2] NEXT_PUBLIC_API_BASE not set in production build — falling back to relative URL. Verify deploy env.');
+}
+const API_BASE = API_BASE_RAW ?? '';
 
 const REFRESH_PATH = '/api/auth/refresh';
 const LOGIN_PATH = '/login';

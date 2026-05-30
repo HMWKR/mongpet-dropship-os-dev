@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Engagement Velocity 시계열 훅 — R24-1 NEW-11 (김하은, 송민호 R23-3 BE 와 1:1).
  *

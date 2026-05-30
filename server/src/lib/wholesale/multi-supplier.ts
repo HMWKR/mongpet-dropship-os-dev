@@ -366,9 +366,16 @@ export async function multiSupplierSearch(
   );
 
   const allProducts: WholesaleRawProduct[] = [];
-  for (const s of settled) {
+  for (let i = 0; i < settled.length; i += 1) {
+    const s = settled[i]!;
     if (s.status === 'fulfilled') {
-      allProducts.push(...s.value);
+      // D-Z-CIG-045 fix (2026-05-26, Z-6 HIGH) — platform mismatch fail-safe.
+      //   이전: 어댑터 응답에 다른 platform 의 SKU 가 섞여도 그대로 영속 → "도매매 only" 결과에 오너클랜 SKU 혼재.
+      //   fix : 호출한 platform 과 product.platform 일치 검증 + 불일치 silent drop (어댑터 결함 흡수).
+      //   영향: 정합 정상 (어댑터가 자기 platform 만 반환) 시 동작 0 변경. 결함 발생 시 silent drop + 운영자 인지 영역.
+      const expected = adapters[i]!.platform;
+      const filtered = s.value.filter((p) => p.platform === expected);
+      allProducts.push(...filtered);
     }
     // 실패는 silent — sourcing.ts 가 try/catch 로 최종 실패 처리.
   }
@@ -376,6 +383,51 @@ export async function multiSupplierSearch(
   if (allProducts.length === 0) {
     return [];
   }
+
+  // ─── D-Z-CIG-055 fix (2026-05-26, Z-1 CRITICAL) — 옵션 enrichment ──────────
+  //
+  // **근본 원인 (검증됨)**:
+  //   - 도매매 (getItemList): list 응답에 옵션 정보 부재 → mapListItemToProduct 가 항상 `options: []` 영속.
+  //   - 오너클랜 (ITEMS_QUERY): 본 fix 전까지 query 자체에 options 부재 → 빈 배열 영속.
+  //   - 81/81 모든 candidate `options: []` → petshop APPAREL schema (옵션 1+개 의무) reject → LAUNCH 차단.
+  //
+  // **fix 정공법**:
+  //   1. 오너클랜 ITEMS_QUERY / ITEM_QUERY 에 options 필드 추가 (별 commit) — search 한 번으로 옵션 회수.
+  //   2. 도매매는 list 응답 한계로 search 만으로 옵션 회수 불가 → 본 단계에서 getProduct() enrichment 필수.
+  //
+  // **enrichment 정책**:
+  //   - 옵션 0건 product 에 한해 getProduct() 호출 (오너클랜 정상 product 는 skip — N+1 회피).
+  //   - 병렬 Promise.allSettled — 한 product getProduct 실패가 전체 차단 X (fail-safe).
+  //   - getProduct 응답에 옵션이 있으면 원 product 의 options 영역 갱신 (다른 필드는 list 응답 유지).
+  //   - getProduct 도 옵션 0건이면 원 상태 유지 (운영자 검수 단계에서 인지 — Connector dry-run reject 표시).
+  //
+  // **성능 영역**:
+  //   - 도매매 default limit 50 → 최대 50 회 getItemView 병렬 호출. 도매매 API rate limit 정합 (별 sync 의제).
+  //   - 오너클랜 candidate 가 options 정상 회수되면 0 회 enrichment.
+  const productsNeedingEnrichment = allProducts
+    .map((p, idx) => ({ p, idx }))
+    .filter(({ p }) => p.options.length === 0);
+
+  if (productsNeedingEnrichment.length > 0) {
+    const enrichmentResults = await Promise.allSettled(
+      productsNeedingEnrichment.map(({ p }) => {
+        const adapterEntry = adapters.find((a) => a.platform === p.platform);
+        if (!adapterEntry) return Promise.resolve(null);
+        return adapterEntry.adapter.getProduct(p.sourceProductId);
+      }),
+    );
+
+    for (let i = 0; i < enrichmentResults.length; i += 1) {
+      const result = enrichmentResults[i]!;
+      if (result.status !== 'fulfilled' || !result.value) continue;
+      const enriched = result.value;
+      if (enriched.options.length === 0) continue;
+      // 원 product 의 options 만 갱신 — 다른 필드(가격/이미지/타이틀)는 list 응답 유지로 일관성.
+      const { idx } = productsNeedingEnrichment[i]!;
+      allProducts[idx] = { ...allProducts[idx]!, options: enriched.options };
+    }
+  }
+  // ─── enrichment 끝 ────────────────────────────────────────────────────────
 
   const method: DeduplicateMethod = query.deduplicateBy ?? 'title';
   const titleThreshold = query.titleSimilarityThreshold ?? 0.8;

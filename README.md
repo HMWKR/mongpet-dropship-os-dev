@@ -137,7 +137,7 @@ mongpet-dropship-os-dev/
 | `MONGPET_SOURCE_CODE` | `X-MongPet-Source` 헤더 | `mongpet-cig-os` | ✅ |
 | `MONGPET_TOKEN` | petshop Bearer 토큰 | — | ✅ |
 | `MONGPET_HMAC_SECRET` | HMAC-SHA256 서명 시크릿 | — | ✅ |
-| `MONGPET_SCHEMA_VERSION` | `X-MongPet-Schema-Version` | `2026-05-22` | ✅ |
+| `MONGPET_SCHEMA_VERSION` | `X-MongPet-Schema-Version` | `2026-06-15` | ✅ (deprecated '2026-05-22' 30일 윈도우 병행, D+30 차단 예정) |
 | `WHOLESALE_ADAPTER_MODE` | `mock` \| `live` | `mock` | live 전환 시 약관·rate-limit 검증 |
 | `PORT` | BE 포트 | `4100` | ✅ |
 | `NODE_ENV` | `development` \| `production` \| `test` | `development` | ✅ |

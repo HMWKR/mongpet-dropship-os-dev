@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Analytics 훅 — R16-1 (김하은, 이도윤 R15-4 BE 와 1:1).
  *

@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Creative Posts + Metrics 훅 — 발행/예약/Export + 성과 overview/import.
  *

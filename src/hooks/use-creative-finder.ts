@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * AI Creative Finder 훅 — R24-1 NEW-9 (김하은, 송민호 R23-3 BE 와 1:1).
  *

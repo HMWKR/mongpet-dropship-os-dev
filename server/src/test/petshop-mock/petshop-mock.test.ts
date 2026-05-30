@@ -10,8 +10,8 @@
  *   2. 서명 mismatch → 401 INVALID_SIGNATURE
  *   3. 토큰 mismatch → 401 AUTH_REQUIRED
  *   4. 헤더 누락(source) → 401
- *   5. schemaVersion mismatch (header) → 400 SCHEMA_VERSION_MISMATCH
- *   6. schemaVersion mismatch (body) → 400 SCHEMA_VERSION_MISMATCH
+ *   5. schemaVersion mismatch (header) → 400 SCHEMA_VERSION_UNSUPPORTED
+ *   6. schemaVersion mismatch (body) → 400 SCHEMA_VERSION_UNSUPPORTED
  *   7. body 검증 실패 (items 없음) → 400 VALIDATION_ERROR
  *   8. timestamp skew > 300s → 401 INVALID_SIGNATURE
  *   9. commit 시 idempotency 재요청 → 동일 응답 캐시
@@ -160,7 +160,8 @@ describe('petshop mock — HMAC/헤더 실패 케이스', () => {
     expect(res.json().error.code).toBe('AUTH_REQUIRED');
   });
 
-  it('schemaVersion 헤더 mismatch → 400 SCHEMA_VERSION_MISMATCH', async () => {
+  it('schemaVersion 헤더 mismatch → 400 SCHEMA_VERSION_UNSUPPORTED', async () => {
+    // CR-fix #8 (2026-05-26) — 계약 SSoT 코드 정렬 (petshop-mock 갱신 정합).
     const body = { schemaVersion: MONGPET_SCHEMA_VERSION, items: [validItem()] };
     const { headers, rawBody } = makeHeaders({
       method: 'POST',
@@ -175,10 +176,11 @@ describe('petshop mock — HMAC/헤더 실패 케이스', () => {
       payload: rawBody,
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.code).toBe('SCHEMA_VERSION_MISMATCH');
+    expect(res.json().error.code).toBe('SCHEMA_VERSION_UNSUPPORTED');
   });
 
-  it('schemaVersion body mismatch → 400 SCHEMA_VERSION_MISMATCH', async () => {
+  it('schemaVersion body mismatch → 400 SCHEMA_VERSION_UNSUPPORTED', async () => {
+    // CR-fix #8 (2026-05-26) — 계약 SSoT 코드 정렬 (petshop-mock 갱신 정합).
     // 헤더는 올바르지만 body 의 schemaVersion 이 다른 경우.
     // 서명은 실제 rawBody 로 계산하므로 정상이고, 헤더 검증 통과 후 body 단계에서 거부.
     const body = { schemaVersion: '2099-12-31', items: [validItem()] };
@@ -194,7 +196,7 @@ describe('petshop mock — HMAC/헤더 실패 케이스', () => {
       payload: rawBody,
     });
     expect(res.statusCode).toBe(400);
-    expect(res.json().error.code).toBe('SCHEMA_VERSION_MISMATCH');
+    expect(res.json().error.code).toBe('SCHEMA_VERSION_UNSUPPORTED');
   });
 
   it('items 없음 → 400 VALIDATION_ERROR', async () => {

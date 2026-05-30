@@ -36,7 +36,7 @@ import { z } from 'zod';
 import { Prisma } from '@prisma/client';
 import { prisma } from '../lib/prisma.js';
 import { sendCreated, fail } from '../utils/response.js';
-import { MONGPET_SCHEMA_VERSION } from '@shared/types/connector-contract.js';
+import { MONGPET_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS } from '@shared/types/connector-contract.js';
 
 // ─── Ingest body schema ─────────────────────────────────────────────────────
 
@@ -131,11 +131,14 @@ function verifyIngestHmac(
   if (!authz.startsWith('Bearer ') || authz.slice(7) !== bearerToken) {
     return { status: 401, code: 'AUTH_REQUIRED', message: '인증이 필요합니다' };
   }
-  if (schemaVer !== MONGPET_SCHEMA_VERSION) {
+  // R30 plan steady-booping-sutton 옵션 C 적용 (2026-05-25):
+  //   SUPPORTED_SCHEMA_VERSIONS 배열 검증 (deprecated 30일 윈도우 병행).
+  //   '2026-05-22' (deprecated) / '2026-06-15' (현 권장) 양쪽 모두 수용 — petshop 측 갱신 합의 시점까지.
+  if (!SUPPORTED_SCHEMA_VERSIONS.includes(schemaVer as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) {
     return {
       status: 400,
-      code: 'SCHEMA_VERSION_MISMATCH',
-      message: `스키마 버전이 일치하지 않습니다 (expected ${MONGPET_SCHEMA_VERSION})`,
+      code: 'SCHEMA_VERSION_UNSUPPORTED',
+      message: `지원하지 않는 스키마 버전입니다 (supported: ${SUPPORTED_SCHEMA_VERSIONS.join(', ')}, current: ${MONGPET_SCHEMA_VERSION})`,
     };
   }
   if (!ts || !sig) {

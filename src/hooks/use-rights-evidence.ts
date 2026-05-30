@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Rights Evidence 훅 — R19-4 / R21-3 (김하은, 이준혁 R18-4 + 송민호 R20-4 BE 라이브).
  *

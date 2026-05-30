@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * 감사 로그 훅 — BE GET /api/admin/audit-logs (목록) + /:id (상세).
  *

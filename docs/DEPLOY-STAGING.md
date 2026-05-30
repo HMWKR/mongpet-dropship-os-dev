@@ -68,7 +68,7 @@ Vercel Dashboard → **Project → Settings → Environment Variables** 에 등�
 | `MONGPET_SOURCE_CODE` | `mongpet-cig-os-staging` | ✅ | production source code 와 구분 |
 | `MONGPET_TOKEN` | petshop staging 발급 Bearer | ✅ | secrets store (Sensitive) |
 | `MONGPET_HMAC_SECRET` | petshop staging 발급 HMAC | ✅ | secrets store (Sensitive) |
-| `MONGPET_SCHEMA_VERSION` | `2026-05-22` | ✅ | production 과 동일 |
+| `MONGPET_SCHEMA_VERSION` | `2026-06-15` | ✅ | production 과 동일 (deprecated '2026-05-22' D+30=2026-07-15 차단 예정) |
 | `WHOLESALE_ADAPTER_MODE` | `mock` | ✅ | staging 에서도 실 도매 호출 0 |
 | `RATE_LIMIT_MAX` | `1000` | — | staging E2E/Lighthouse 호출 누적 가드 |
 | `PORT` | (Vercel 자동) | — | Vercel serverless 가 동적 할당 |

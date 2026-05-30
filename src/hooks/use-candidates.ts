@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * 소싱 후보 훅 — 목록(16필드 필터/페이지) / 상세 + 결정 액션(approve/hold/reject/watchlist).
  *
@@ -216,6 +214,44 @@ export function useCandidateChannelVariants(candidateId: string) {
       }),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: candidateKeys.detail(candidateId) });
+    },
+  });
+}
+
+/**
+ * PATCH /api/candidates/:id/size-chart — Stage 4-4 (R30 plan, 2026-05-25, fe-lead).
+ *
+ * 운영자 수동 사이즈표 오버라이드. SupplierSizeMapping 자동 매핑이 없거나 잘못된 경우.
+ *
+ *  - body: { sizeChart: { unit, rows[], sourceConfidence? } | null }
+ *  - null = 명시 제거 (sizeChart 키 자체 삭제).
+ *  - 400 시 ApiError.code='VALIDATION_ERROR'.
+ *  - 성공 시 detail invalidate (자동 매핑 후 candidate.product.sizeChart 재조회).
+ */
+// CR-fix S5-1 (frontend-review 2026-05-26, 이서현 fe-lead):
+//   기존 인라인 타입 → shared/types/supplier-size-mapping-schema.ts SSoT 사용.
+//   BE/FE Zod SSoT 정합 (sizeChartFormSchema z.infer).
+import type {
+  SizeChartFormInput,
+  SizeChartRowSchemaInput,
+} from '@shared/types/supplier-size-mapping-schema';
+
+export type SizeChartRowInput = SizeChartRowSchemaInput;
+export type SizeChartInput = SizeChartFormInput | null;
+
+export function useCandidateSizeChart(candidateId: string) {
+  const queryClient = useQueryClient();
+  return useMutation<SourcingCandidate, ApiError, { sizeChart: SizeChartInput }>({
+    mutationFn: ({ sizeChart }) =>
+      api.patch<SourcingCandidate>(`/api/candidates/${candidateId}/size-chart`, {
+        sizeChart,
+      }),
+    onSuccess: () => {
+      // CR-fix B5-2 (이서현) — list 캐시 invalidate 추가.
+      //   useCandidateChannelVariants 동등 패턴 + useCandidateDecision 정합.
+      //   향후 candidate 목록 카드가 product.sizeChart 표시 시 stale 회피.
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.detail(candidateId) });
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.lists(), refetchType: 'active' });
     },
   });
 }

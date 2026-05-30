@@ -145,7 +145,7 @@ ALTER TABLE "products" ADD COLUMN IF NOT EXISTS "channel_variants" JSONB;
 MONGPET_BASE_URL="https://api.mongpet.net"        # 실 prod URL
 MONGPET_TOKEN="<petshop_발급_Bearer_토큰>"
 MONGPET_HMAC_SECRET="<petshop_발급_HMAC_시크릿>"
-MONGPET_SCHEMA_VERSION="2026-05-22"               # 실 응답 확인 후 갱신
+MONGPET_SCHEMA_VERSION="2026-06-15"               # 현 권장 (deprecated '2026-05-22' D+30=2026-07-15 차단)
 ```
 
 ---

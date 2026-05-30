@@ -18,7 +18,7 @@
  *   - create-draft 성공 → 200 + ImportResult(mode=COMMIT, items[].status='DRAFTED', productDraftId)
  *   - 서명/시각 mismatch → 401 'INVALID_SIGNATURE'
  *   - 헤더 누락 → 401 'AUTH_REQUIRED'
- *   - schemaVersion mismatch → 400 'SCHEMA_VERSION_MISMATCH'
+ *   - schemaVersion mismatch → 400 'SCHEMA_VERSION_UNSUPPORTED' (계약 SSoT external-connector-contract.md §7.3 정합)
  *   - body 검증 실패 → 400 'VALIDATION_ERROR'
  *
  * idempotency: 동일 X-MongPet-Idempotency-Key 재요청 시 동일 응답 반환(in-memory Map).
@@ -52,7 +52,7 @@
 import crypto from 'node:crypto';
 import Fastify, { type FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { MONGPET_SCHEMA_VERSION, type ImportResult } from '@shared/types/connector-contract.js';
+import { MONGPET_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS, type ImportResult } from '@shared/types/connector-contract.js';
 
 export interface PetshopMockConfig {
   /** HMAC 서명 시크릿 — CIG OS Connector 클라이언트가 동일 값을 사용해야 함. */
@@ -181,11 +181,17 @@ export async function buildPetshopMock(cfg: PetshopMockConfig): Promise<FastifyI
     if (source !== sourceCode) {
       return { status: 401, code: 'AUTH_REQUIRED', message: 'invalid source code' };
     }
-    if (schemaVer !== MONGPET_SCHEMA_VERSION) {
+    // F6 (R30 code-review max, 2026-05-26) — SUPPORTED_SCHEMA_VERSIONS 배열 검증 (deprecated 30일 윈도우 정합).
+    //   admin-metrics-ingest.ts 와 동일 패턴 — CIG OS 양방향 (inbound ingest / outbound mock) 비대칭 차단.
+    // CR-fix #8 (2026-05-26) — 에러 코드 SSoT 정합:
+    //   계약 SSoT (docs/integration/external-connector-contract.md §7.3 / dropship-os-sync-package-2026-05-24-R23.md) 가
+    //   `SCHEMA_VERSION_UNSUPPORTED` 로 명시. admin-metrics-ingest.ts (CR 직전 변경) 도 본 코드 사용.
+    //   mock 만 legacy `SCHEMA_VERSION_MISMATCH` 잔존 → contract surface 비대칭 → 정렬.
+    if (!SUPPORTED_SCHEMA_VERSIONS.includes(schemaVer as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) {
       return {
         status: 400,
-        code: 'SCHEMA_VERSION_MISMATCH',
-        message: `expected ${MONGPET_SCHEMA_VERSION}, got ${schemaVer}`,
+        code: 'SCHEMA_VERSION_UNSUPPORTED',
+        message: `unsupported (supported: ${SUPPORTED_SCHEMA_VERSIONS.join(', ')}, current: ${MONGPET_SCHEMA_VERSION}, got: ${schemaVer})`,
       };
     }
     if (!ts || !sig) {
@@ -315,12 +321,14 @@ export async function buildPetshopMock(cfg: PetshopMockConfig): Promise<FastifyI
         error: { code: 'VALIDATION_ERROR', message: 'invalid ImportRequest' },
       });
     }
-    if (parsed.data.schemaVersion !== MONGPET_SCHEMA_VERSION) {
+    // F6 정합 — body schemaVersion 도 SUPPORTED 배열 검증.
+    // CR-fix #8 (2026-05-26) — code 'SCHEMA_VERSION_UNSUPPORTED' (계약 SSoT 정합, 헤더 검증과 통일).
+    if (!SUPPORTED_SCHEMA_VERSIONS.includes(parsed.data.schemaVersion as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) {
       return reply.status(400).send({
         success: false,
         error: {
-          code: 'SCHEMA_VERSION_MISMATCH',
-          message: `body schemaVersion ${parsed.data.schemaVersion} ≠ ${MONGPET_SCHEMA_VERSION}`,
+          code: 'SCHEMA_VERSION_UNSUPPORTED',
+          message: `body schemaVersion ${parsed.data.schemaVersion} not in [${SUPPORTED_SCHEMA_VERSIONS.join(', ')}]`,
         },
       });
     }
@@ -356,12 +364,14 @@ export async function buildPetshopMock(cfg: PetshopMockConfig): Promise<FastifyI
         error: { code: 'VALIDATION_ERROR', message: 'invalid ImportRequest' },
       });
     }
-    if (parsed.data.schemaVersion !== MONGPET_SCHEMA_VERSION) {
+    // F6 정합 — body schemaVersion 도 SUPPORTED 배열 검증.
+    // CR-fix #8 (2026-05-26) — code 'SCHEMA_VERSION_UNSUPPORTED' (계약 SSoT 정합, 헤더 검증과 통일).
+    if (!SUPPORTED_SCHEMA_VERSIONS.includes(parsed.data.schemaVersion as (typeof SUPPORTED_SCHEMA_VERSIONS)[number])) {
       return reply.status(400).send({
         success: false,
         error: {
-          code: 'SCHEMA_VERSION_MISMATCH',
-          message: `body schemaVersion ${parsed.data.schemaVersion} ≠ ${MONGPET_SCHEMA_VERSION}`,
+          code: 'SCHEMA_VERSION_UNSUPPORTED',
+          message: `body schemaVersion ${parsed.data.schemaVersion} not in [${SUPPORTED_SCHEMA_VERSIONS.join(', ')}]`,
         },
       });
     }

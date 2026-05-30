@@ -21,6 +21,7 @@ import { connectorRoutes } from './routes/connector.js';
 import { creativeRoutes } from './routes/creative.js';
 import { creativePostsRoutes } from './routes/creative-posts.js';
 import { brandGuidesRoutes } from './routes/creative-brand-guides.js';
+import { supplierSizeMappingsRoutes } from './routes/supplier-size-mappings.js';
 import { performanceRoutes } from './routes/performance.js';
 import { analyticsRoutes } from './routes/analytics.js';
 import { adminMetricsIngestRoutes } from './routes/admin-metrics-ingest.js';
@@ -416,6 +417,8 @@ export async function buildServer(): Promise<FastifyInstance> {
   await server.register(creativeRoutes, { prefix: '/api/creative' });
   await server.register(creativePostsRoutes, { prefix: '/api/creative' });
   await server.register(brandGuidesRoutes, { prefix: '/api/creative/brand-guides' });
+  // Stage 4-3 (R30 plan, 2026-05-25) — Supplier Size Mapping CRUD (petfit SIZE_AXIS 근본 fix).
+  await server.register(supplierSizeMappingsRoutes, { prefix: '/api/supplier-size-mappings' });
   await server.register(performanceRoutes, { prefix: '/api/performance' });
   // Analytics (R15-4 P2-2, 이도윤) - KPI 대시보드 BE 라우트 3종 (kpi-summary/funnel/category-comparison).
   // VIEWER+ 읽기 허용. workspaceId SEC-01 격리. PRD §18 #9 AI 피팅 시작률 1순위 KPI 포함.

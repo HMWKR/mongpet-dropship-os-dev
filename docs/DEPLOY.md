@@ -42,7 +42,7 @@
 | `MONGPET_SOURCE_CODE` | `mongpet-cig-os` | ✅ | `X-MongPet-Source` 헤더 |
 | `MONGPET_TOKEN` | petshop 발급 Bearer | ✅ | secrets store(SSM/Vault) |
 | `MONGPET_HMAC_SECRET` | petshop 발급 HMAC 시크릿 | ✅ | secrets store |
-| `MONGPET_SCHEMA_VERSION` | `2026-05-22` | ✅ | petshop 계약 schemaVersion 과 1:1 |
+| `MONGPET_SCHEMA_VERSION` | `2026-06-15` | ✅ | petshop 계약 schemaVersion 과 1:1 (deprecated '2026-05-22' D+30=2026-07-15 차단 예정) |
 | `WHOLESALE_ADAPTER_MODE` | `mock` (MVP) → `live` | — | `live` 전환은 도매 API 약관·호출제한 검증 후 |
 | `DOMEGGOOK_API_KEY` / `OWNERCLAN_API_KEY` | 발급값 | live 시 | mock 모드에서는 미사용 |
 
@@ -204,7 +204,7 @@ petshop 운영자와 협업 필요.
    MONGPET_HMAC_SECRET=<발급 HMAC>
    ```
 4. **스모크 테스트** — Connector UI 에서 dry-run 1건 실행, petshop 측 ImportRequest 수신 확인
-5. **계약 버전 정합** — `MONGPET_SCHEMA_VERSION=2026-05-22` 이 petshop `docs/integration/external-connector-contract.md` schemaVersion 과 동일한지 확인. 변경 시 양 시스템 동시 배포
+5. **계약 버전 정합** — `MONGPET_SCHEMA_VERSION=2026-06-15` 이 petshop `docs/integration/external-connector-contract.md` schemaVersion 과 동일한지 확인. 변경 시 양 시스템 동시 배포 (deprecated '2026-05-22' 는 D+30=2026-07-15 차단 예정 — `SUPPORTED_SCHEMA_VERSIONS` 배열에서 수동 제거)
 
 > mock → 실 petshop 전환은 **env 1줄(`MONGPET_BASE_URL`) 교체**만으로 완료. 클라이언트 코드 변경 0 ([검증됨] Connector E2E 18 PASS).
 

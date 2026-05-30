@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * ChannelAccount 훅 — BE /api/channel-accounts CRUD.
  *

@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * CreativeCostLog 훅 — BE /api/creative/cost-logs (목록 + 상세 + /summary).
  *

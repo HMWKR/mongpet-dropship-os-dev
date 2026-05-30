@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Image Magic Search 훅 — R14-FE NEW-7 (김하은, 이준혁 R13-3 BE 와 1:1).
  *
@@ -36,7 +34,8 @@ import type {
  * cookie 자동 송신을 위해 credentials:'include' 명시 + Content-Type 헤더는 브라우저가
  * boundary 자동 설정 (수동 지정 금지 — 잘못된 boundary 로 BE 400).
  */
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? 'http://localhost:4100';
+// CR-fix B6-2 (frontend-review 2026-05-26, 조현우) — lib/api.ts 정합 fallback 통일 (relative URL → next.config rewrites).
+const API_BASE = process.env.NEXT_PUBLIC_API_BASE ?? '';
 
 // ─── 뮤테이션 ────────────────────────────────────────────────────────────────
 

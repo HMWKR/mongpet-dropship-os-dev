@@ -285,6 +285,14 @@ export interface ExportPackageItem {
     material?: string;
     manufacturer?: string;
     countryOfOrigin?: string;
+    /**
+     * P2 (2026-05-29) 카테고리 가변 상품정보제공고시 항목 (petshop compliance_notice JSONB 정합).
+     *   - **사료/간식(FOOD/TREAT)**: 「사료관리법」+「사료 등의 기준 및 규격」(2026-01-01) 반려동물 사료 표시기준 —
+     *     expiryGuide(유통기한)/ingredientName(원료명)/feedingTarget(급여대상)/petFoodType(사료유형)/
+     *     distributorInfo(유통전문판매업체 상호·주소·전화). 도매 raw 데이터엔 통상 부재 → 운영자 보완 후 export.
+     *   누락 시 petshop §15c FEED_LABELING_INCOMPLETE WARNING → draft ACTION_REQUIRED.
+     */
+    complianceNotice?: Record<string, unknown> | null;
   };
   /** CIG OS 소싱 판단 메타 (petshop 감사 기록). */
   sourcingDecision?: {

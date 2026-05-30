@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Ads Spy 훅 — R14-FE NEW-3 (김하은, 김태훈 R13-2 BE 와 1:1).
  *

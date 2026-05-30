@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Performance Loop 훅 — overview 조회 + petshop 성과 sync.
  */

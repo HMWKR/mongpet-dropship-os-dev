@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Creative 훅 — briefs CRUD + generate + QA + approval-queue + 승인 액션.
  */

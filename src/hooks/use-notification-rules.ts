@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * NotificationRule 훅 — BE /api/notification-rules CRUD.
  *

@@ -1,5 +1,3 @@
-'use client';
-
 /**
  * Custom Sourcing Request 훅 — R14 NEW-1 (R15-1, 김하은, 송민호 R14 BE 와 1:1).
  *

@@ -10,6 +10,7 @@
 - **가설 (R19-3 발견 8 + R20-1 검증)**: `npx prisma validate` 호출 직후 schema 자동 축소.
   - `validate` 가 내부적으로 `db pull` 또는 schema refresh 트리거 → 운영 DB 의 미적용 마이그레이션 상태와 schema 동기화되며 미적용 모델 정의 삭제.
 - **복구**: R20-1 (임채원) 에서 마이그레이션 SQL 으로부터 reverse-engineer 하여 1201줄 복원 + R21-1 영속 정책 수립.
+- **R29.5 종료 시점 baseline (2026-05-25)**: schema **1296줄 / 50 모델** (R21-1 baseline 1201줄 / 48 모델 → R29.5 사이 +95줄 / +2 모델 누적 증가). R30 plan steady-booping-sutton drift 정정 매트릭스 #2/#3 정합. 본 정책 §4 / §6 의 라인 수 가드라인은 본 baseline 으로 갱신.
 
 ## 2. 금지 행위
 
@@ -64,7 +65,7 @@ grep -rE "prisma\s+(validate|db pull|migrate dev|migrate reset)" \
 
 1. 작업 즉시 정지 — 추가 도구 호출 금지.
 2. `wc -l prisma/schema.prisma` 즉시 확인.
-3. 라인 수가 1201 미만이면 schema 손실 가능성 — `git status` / `git diff prisma/schema.prisma` 확인.
+3. 라인 수가 1296 미만이면 schema 손실 가능성 (R29.5 종료 baseline) — `git status` / `git diff prisma/schema.prisma` 확인. (R20-1 ~ R28 시점 baseline 은 1201, R29~R29.5 사이 +95줄 누적 영속.)
 4. 손실 확인 시 `git restore prisma/schema.prisma` 또는 최근 커밋 시점으로 복구.
 5. R20-1 인사이트 (be-insights.md) 의 reverse-engineer 절차 참조하여 마이그레이션 SQL 기반 복원.
 
@@ -72,5 +73,5 @@ grep -rE "prisma\s+(validate|db pull|migrate dev|migrate reset)" \
 
 - `docs/domain-knowledge/be-insights.md` — R19-3 발견 8 (자동 손실 가설) / R20-1 복구 P0 / R21-1 영속화.
 - `docs/integration/migration-apply-runbook.md` — 마이그레이션 적용 절차 SSoT (R21-1 신규).
-- `prisma/schema.prisma` — 48 모델 (PRD §14 baseline 36 + R10~R20 신규 12), 1201줄 (R21-1 확정).
+- `prisma/schema.prisma` — **50 모델 (PRD §14 baseline 36 + R6/R7/R10~R20 신규 14), 1296줄 (R29.5 종료, 2026-05-25)**. (R21-1 확정 baseline = 48 모델 / 1201줄 — R29~R29.5 사이 RefreshToken+SliSnapshot 신규 2 모델 / +95줄 영속.)
 - `prisma/migrations/` — 11 마이그레이션 + 1 manual SQL.

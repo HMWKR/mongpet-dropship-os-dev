@@ -47,6 +47,7 @@ import { prisma } from '../lib/prisma.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { computeOpportunityScore } from '../lib/opportunity-score.js';
+import { deriveKind, kindRequiresSizeChart } from '../lib/product-kind.js';
 
 // RBAC 등급 분리 매트릭스.
 // 일반 작성/수정은 OPERATOR 까지 — 운영자의 일상적 작업.
@@ -418,9 +419,13 @@ export async function sourcingRequestsRoutes(fastify: FastifyInstance): Promise<
           : 0.4;
       const recommendedSalePrice = Math.round(selected.supplyPrice * (1 + targetMarginRate));
 
+      // P1 감사 (2026-05-29) — kind 를 categoryPath 로 정확 도출 (이전 'APPAREL' 하드코딩 → 비의류 오분류).
+      const requestKind = deriveKind(owned.categoryPath ?? []);
       const scoreResult = computeOpportunityScore({
         marginRate: targetMarginRate,
-        hasSizeChart: false, // Custom request 는 사이즈표 미수집 (별도 PR 의제).
+        // 사이즈표는 APPAREL/HARNESS 만 평가 대상 — 비의류는 미수집이 정상이므로 점수 비대상(true 처리).
+        //   Custom request 의 의류/하네스는 사이즈표 미수집 → false (운영자 candidate PATCH 로 보완).
+        hasSizeChart: !kindRequiresSizeChart(requestKind),
         hasKcInfo: false,
         categoryPath: owned.categoryPath ?? [],
         supplyPrice: selected.supplyPrice,
@@ -475,7 +480,7 @@ export async function sourcingRequestsRoutes(fastify: FastifyInstance): Promise<
             product: {
               title: owned.title,
               categoryPath: owned.categoryPath ?? [],
-              kind: 'APPAREL', // 본 PR 펫 의류 1차 — 향후 deriveKind 재사용 의제.
+              kind: requestKind, // P1 감사 (2026-05-29) — deriveKind 정확 도출 (이전 'APPAREL' 하드코딩 제거).
               images: {
                 mainImageUrl: selected.imageUrls?.[0] ?? '',
                 detailImageUrls: selected.imageUrls ?? [],
