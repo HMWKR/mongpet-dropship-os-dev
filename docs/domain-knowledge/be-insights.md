@@ -2,6 +2,16 @@
 
 > MongPet CIG OS 백엔드(Fastify 4.28 + Prisma 5.22 + Zod) 작업 중 축적한 발견·결정.
 
+## 2026-05-30 (P4-② RLS enforcement 인프라 + 마이그 SQL 아티팩트 빌드 — 김동현 BE리드)
+
+- **발견 1 (Layer-1 세션변수 키스톤 — `server/src/lib/prisma-rls.ts` 신설)**: 런북 §2 계층1 정석 = AsyncLocalStorage(요청별 workspaceId 바인딩) + `prisma.$extends({ query: { $allModels: { $allOperations }}})` 로 모든 쿼리를 `$transaction` 래핑 후 `SET LOCAL app.workspace_id = '<uuid>'` 주입. **`SET LOCAL` 선택 이유**: Prisma 풀이 요청-커넥션 1:1 미보장 → 세션 영속 `SET` 은 다음 요청에 누수(크로스테넌트 유출) → 트랜잭션 종료 시 자동 해제되는 `SET LOCAL` 만 안전. **UUID 정규식 검증 필수**: `SET LOCAL` 은 파라미터 바인딩 불가 → 문자열 보간만 가능 → 보간 전 UUID 검증 실패 시 throw(fail-close, SQL injection 차단). **ENV 게이트 `RLS_SESSION_VAR=1`**: 기본 off 면 원본 prisma 싱글톤 그대로 re-export → 트랜잭션 래핑 0, 성능/행위 영향 0(무변경 안전). typecheck 0 errors(`npx tsc --noEmit` exit 0).
+- **발견 2 (BYPASS 경로 = cron/시스템 — 원본 prisma 싱글톤 직접 import 확인)**: `lib/sync/price-sync-scheduler.ts`, `lib/candidate-ranking-scheduler.ts`, `lib/sourcing-request-deadline-scheduler.ts`, `lib/sync/petshop-metrics-puller.ts`, `lib/wholesale-directory-seed.ts` 전부 `import { prisma } from '../prisma.js'` 직접 사용 + ALS 미바인딩 → `getStore()` undefined → SET LOCAL 건너뜀 → BYPASSRLS 롤 동작. **이 경로는 `rlsPrisma` 로 교체 금지**(BYPASS 유지). `current_setting('app.workspace_id', true)` 2번째 인자 true(미설정 시 NULL) 정합.
+- **발견 3 (Layer-2 정책 + Layer-3 롤 — `prisma/migrations/manual/2026-05-30-rls-policies.sql`)**: §B 범위 = 직접 12 (workspaces 자체 포함) + 경유 2 (export_jobs / sku_ad_eligibilities EXISTS). **FK 체인 schema.prisma 실측 검증**: export_jobs.candidate_id → sourcing_candidates.run_id → sourcing_runs.workspace_id (depth-2), sku_ad_eligibilities.asset_id → creative_assets.brief_id → creative_briefs.workspace_id (depth-2). **SECTION 분리**: [1] ENABLE RLS + CREATE POLICY(롤 BYPASSRLS 동안 무해) / [2] FORCE RLS(주석, 활성화 단계) / [3] NOBYPASSRLS 앱 롤 + GRANT(주석, 앱중단 위험 핵심). **다형 모델 GuardResult/OverrideLog 정책 생략 + TODO**: target_type+target_id(FK 0) → workspace 추론 불가 → workspace_id 비정규화(ADD COLUMN + 백필 + write 경로 주입) 선행 필수. 추측으로 USING 절 날조 금지.
+- **발견 4 (롤백 SQL — `2026-05-30-rls-rollback.sql`)**: 역순(위험 큰 것 먼저) = [R-1] 앱 롤 BYPASSRLS 복원(default-deny 즉시 해제) → [R-2] NO FORCE RLS → [R-3] DROP POLICY + DISABLE RLS. 런북 §3 즉시 격리 해제 정합.
+- **이유**: 테넌트 격리를 앱레이어 nested-where(70회/13파일, 코드 검토 의존) 단일 의존 → DB 레벨 강제(defense-in-depth) 격상. 누락 1건 = 크로스테넌트 유출이므로 DB 가 최후 방어선.
+- **출처**: `docs/security/rls-rollout-plan.md` 런북 §1~3 + schema.prisma FK @map 실측 + index.ts/middleware/auth.ts authUser 흐름 확인.
+- **다음**: ① index.ts 통합(파일 하단 INTEGRATION GUIDE — authenticate 내부 bindWorkspaceToAls 권장) 사장 검토 ② GuardResult/OverrideLog workspace_id 비정규화 백필 마이그 ③ §C 전수 51모델 정책(wholesale_directory_entries 는 nullable workspace_id = 전역 시드 → IS NULL OR 정책 별도 설계) ④ DATABASE_URL 앱/시스템 롤 이원화. **production DB 미적용**(파일 생성만 — 사장 Supabase 브랜치 검증 후).
+
 ## 2026-05-26 (Phase Z+ — 종단간 페어 walk 결함 Z-1/Z-2/Z-6/Z-7/Z-8 fix — 송민호 API 개발자)
 
 - **발견 1 (Z-1 CRITICAL D-Z-CIG-055 — 오너클랜 GraphQL options 필드 부재)**: `server/src/lib/wholesale/ownerclan.ts:135-177` ITEMS_QUERY/ITEM_QUERY 양쪽에 `options` field 부재 → `mapItemToProduct` 가 `item.options` 매핑하지만 query 응답에 항상 undefined → 빈 배열 영속. **fix**: `options { price quantity optionAttributes { name value } }` 추가 (OwnerclanItemOption interface 정합). **이유**: petshop APPAREL 카테고리 옵션 1+개 의무 schema → 81/81 모든 candidate import reject → LAUNCH 차단. **영향**: 오너클랜 candidate 옵션 회수 정합 → petshop ProductDraft 생성 가능 영역 진입.
