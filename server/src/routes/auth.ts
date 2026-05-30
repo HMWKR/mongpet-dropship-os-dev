@@ -19,7 +19,7 @@ import type { FastifyInstance } from 'fastify';
 import type { RoleType } from '@prisma/client';
 import { z } from 'zod';
 import { randomBytes } from 'node:crypto';
-import { prisma } from '../lib/prisma.js';
+import { prismaSystem as prisma } from '../lib/prisma.js';
 import { sendSuccess, sendCreated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { hashPassword, verifyPassword } from '../utils/password.js';

@@ -41,7 +41,7 @@ import { rightsEvidenceRoutes } from './routes/rights-evidence.js';
 import { wholesaleDirectoryRoutes } from './routes/wholesale-directory.js';
 // R23-3 NEW-9 (송민호) — AI Creative Finder (Minea 벤치마크).
 import { creativeFinderRoutes } from './routes/creative-finder.js';
-import { disconnectPrisma, prisma } from './lib/prisma.js';
+import { disconnectPrisma, prismaSystem as prisma } from './lib/prisma.js';
 import { accessCookieName } from './lib/auth-cookies.js';
 import { Prisma } from '@prisma/client';
 import { fail } from './utils/response.js';

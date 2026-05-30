@@ -17,7 +17,7 @@
 import crypto from 'node:crypto';
 import type { WholesaleAdapter } from '../wholesale/types.js';
 import type { SourcePlatformCode } from '@shared/types/connector-contract.js';
-import { prisma } from '../prisma.js';
+import { prismaSystem as prisma } from '../prisma.js';
 import { getWholesaleAdapter } from '../wholesale/factory.js';
 
 /**

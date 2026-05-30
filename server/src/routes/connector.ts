@@ -10,7 +10,7 @@
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyBaseLogger } from 'fastify';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { createMongPetConnectorFromEnv, ConnectorError } from '../lib/mongpet-connector.js';

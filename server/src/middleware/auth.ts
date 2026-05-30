@@ -8,6 +8,7 @@
 import type { FastifyRequest, FastifyReply } from 'fastify';
 import type { RoleType } from '@prisma/client';
 import { fail } from '../utils/response.js';
+import { bindWorkspaceToAls } from '../lib/prisma-rls.js';
 
 export interface JwtUser {
   userId: string;
@@ -26,6 +27,10 @@ export async function authenticate(request: FastifyRequest, reply: FastifyReply)
   try {
     await request.jwtVerify();
     request.authUser = request.user as JwtUser;
+    // RLS 키스톤 — authUser.workspaceId 를 ALS 에 바인딩(env off 시 no-op). 이후 rlsPrisma
+    // 쿼리에 set_config('app.workspace_id') 자동 주입(prisma-rls.ts $extends). 미바인딩 시 앱 롤
+    // 전 라우트 default-deny 이므로 본 호출이 통합 키스톤이다.
+    bindWorkspaceToAls(request);
   } catch {
     return reply.status(401).send(fail('UNAUTHORIZED', '인증이 필요합니다'));
   }

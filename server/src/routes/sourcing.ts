@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendCreated, sendPaginated, sendSuccess, fail } from '../utils/response.js';
 // 도매 어댑터: env `WHOLESALE_ADAPTER_MODE=mock|live` 로 라우팅(기본 mock).
 // 본 라우트는 어댑터 구현 세부(mock fixture vs 실 API)를 모름 — factory 가 추상화.

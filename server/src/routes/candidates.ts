@@ -14,7 +14,7 @@ import type { CandidateStatus, DecisionType } from '@prisma/client';
 // Prisma 는 AnyNull / JSONB null sentinel 사용을 위해 value import (R10 Phase 2-BE)
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma, withWorkspaceTx } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { validateChannelVariants } from '../lib/channel-variants/validate.js';
@@ -169,7 +169,7 @@ async function applyDecision(
   status: CandidateStatus,
   reason?: string,
 ) {
-  return prisma.$transaction(async (tx) => {
+  return withWorkspaceTx(prisma, async (tx) => {
     // SEC-01 — candidate 가 호출자 workspace 소속(run.workspaceId)인지 검증.
     const candidate = await tx.sourcingCandidate.findFirst({
       where: { id: candidateId, run: { workspaceId } },

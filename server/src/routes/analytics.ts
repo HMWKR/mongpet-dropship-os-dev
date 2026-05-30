@@ -30,7 +30,7 @@
  */
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, fail } from '../utils/response.js';
 import { authenticate } from '../middleware/auth.js';
 import {

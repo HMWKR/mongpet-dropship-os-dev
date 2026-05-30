@@ -43,7 +43,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma, withWorkspaceTx } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { computeOpportunityScore } from '../lib/opportunity-score.js';
@@ -433,7 +433,7 @@ export async function sourcingRequestsRoutes(fastify: FastifyInstance): Promise<
       });
 
       // 전체 트랜잭션 — 부분 실패 차단.
-      const result = await prisma.$transaction(async (tx) => {
+      const result = await withWorkspaceTx(prisma, async (tx) => {
         // 1) SourcingRun 자동 생성 — Candidate 생성에 필요 (FK).
         const run = await tx.sourcingRun.create({
           data: {

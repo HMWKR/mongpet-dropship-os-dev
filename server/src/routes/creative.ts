@@ -11,7 +11,7 @@ import type { FastifyInstance } from 'fastify';
 import type { CreativeAssetType, CreativeAssetStatus, GuardType } from '@prisma/client';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import {
@@ -256,6 +256,9 @@ export async function creativeRoutes(fastify: FastifyInstance): Promise<void> {
           status: chk.status,
           targetType: 'creative_asset',
           targetId: asset.id,
+          // RLS 비정규화 (2026-05-31) — guard_results 정책이 직접 컬럼으로 격리. asset 은 :217 에서
+          // brief.workspaceId = authUser.workspaceId 로 SEC-01 검증됨 → 동일 workspace 주입 정합.
+          workspaceId: request.authUser!.workspaceId,
           details: chk.details as unknown as Prisma.InputJsonValue,
         })),
       }),

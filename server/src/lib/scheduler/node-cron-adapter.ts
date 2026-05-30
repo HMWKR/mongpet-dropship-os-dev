@@ -38,7 +38,7 @@
  */
 import cron from 'node-cron';
 import type { SchedulerAdapter } from './index.js';
-import { prisma } from '../prisma.js';
+import { prismaSystem as prisma } from '../prisma.js';
 
 /** error_message 영속 시 truncate 한도 (schema 의 VarChar(2000) 정합). */
 const ERROR_MESSAGE_MAX = 2000;

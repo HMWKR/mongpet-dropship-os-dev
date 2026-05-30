@@ -32,6 +32,10 @@ vi.mock('../../lib/prisma.js', () => ({
   prisma: {
     sliSnapshot: { create: mockSliSnapshotCreate },
   },
+  // node-cron-adapter 는 시스템 경로라 prismaSystem 을 import (RLS 통합 2026-05-31) — 동일 mock 제공.
+  prismaSystem: {
+    sliSnapshot: { create: mockSliSnapshotCreate },
+  },
 }));
 
 // scheduler/index.ts 내부 cron job 함수 mock (registerAllSchedulers 가 import 함).

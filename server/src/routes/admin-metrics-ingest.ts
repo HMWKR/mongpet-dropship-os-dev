@@ -34,7 +34,7 @@ import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendCreated, fail } from '../utils/response.js';
 import { MONGPET_SCHEMA_VERSION, SUPPORTED_SCHEMA_VERSIONS } from '@shared/types/connector-contract.js';
 

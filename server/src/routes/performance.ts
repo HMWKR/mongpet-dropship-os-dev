@@ -10,7 +10,7 @@
 import type { FastifyInstance } from 'fastify';
 import { Prisma } from '@prisma/client';
 import { z } from 'zod';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { createMongPetConnectorFromEnv, ConnectorError } from '../lib/mongpet-connector.js';

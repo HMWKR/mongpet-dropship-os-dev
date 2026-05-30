@@ -24,7 +24,7 @@
  *   ```
  */
 import { Prisma } from '@prisma/client';
-import { prisma } from './prisma.js';
+import { prismaSystem as prisma } from './prisma.js';
 
 export interface DeadlineCheckResult {
   /** D-1 임박 요청 수 (NEW_QUOTE_RECEIVED 알림 트리거). */

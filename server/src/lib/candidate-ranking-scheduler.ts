@@ -23,7 +23,7 @@
  *     본 PR 은 *함수 본체 + 테스트 가능 골격* 만.
  */
 import type { CandidateStatus, OpportunityScore } from '@prisma/client';
-import { prisma } from './prisma.js';
+import { prismaSystem as prisma } from './prisma.js';
 
 export interface RankingSnapshotResult {
   workspaceId: string;

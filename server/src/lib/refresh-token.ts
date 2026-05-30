@@ -13,7 +13,7 @@
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { PrismaClient } from '@prisma/client';
-import { prisma as defaultPrisma } from './prisma.js';
+import { prismaSystem as defaultPrisma } from './prisma.js';
 
 // Refresh token TTL — 30일 (audit Q5 (b) 도입 결정 정합).
 // 짧을수록 탈취 윈도우↓, 길수록 사용자 편의↑. 30일은 운영자 콘솔의 표준 균형점.

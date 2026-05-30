@@ -24,7 +24,7 @@
  *   - 'ad_spend' 와 'purchases' 가 ingest 되어 영속되어야 함 (R22-1 A 작업).
  *   - 영속 없으면 cohort 의 cac / roas 가 null 로 반환 (호출자가 INSUFFICIENT_SAMPLE 처리).
  */
-import { prisma } from '../prisma.js';
+import { rlsPrisma as prisma } from '../prisma-rls.js';
 
 // ─── 결과 타입 (BE 라우트가 그대로 응답 envelope 에 사용) ─────────────────────
 

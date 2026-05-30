@@ -27,7 +27,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import type { Prisma } from '@prisma/client';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma, withWorkspaceTx } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 // CR-fix S5-1 (frontend-review 2026-05-26, 이서현 fe-lead) — shared SSoT 사용:
@@ -68,7 +68,7 @@ export async function supplierSizeMappingsRoutes(fastify: FastifyInstance) {
       //   기존 array-form $transaction 은 create row id 참조 불가 → AuditLog.targetId='' 영속.
       //   결과: `auditLog.findMany({targetType, targetId:<uuid>})` 조회로 create 이벤트 누락.
       //   interactive (async tx => ...) 패턴 으로 created.id 참조 + 같은 트랜잭션 보장.
-      const created = await prisma.$transaction(async (tx) => {
+      const created = await withWorkspaceTx(prisma, async (tx) => {
         const row = await tx.supplierSizeMapping.create({
           data: {
             workspaceId,

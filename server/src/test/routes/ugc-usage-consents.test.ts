@@ -13,6 +13,7 @@ const { prismaMock } = await vi.hoisted(async () => {
 });
 vi.mock('../../lib/prisma.js', () => ({
   prisma: prismaMock,
+  prismaSystem: prismaMock,
   disconnectPrisma: vi.fn().mockResolvedValue(undefined),
 }));
 

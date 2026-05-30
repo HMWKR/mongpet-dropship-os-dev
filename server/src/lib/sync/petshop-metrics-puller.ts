@@ -31,7 +31,7 @@
  *     PERCENTILE_CONT 등이 시계열을 전제로 함). 동일 시각 재실행은 cron 인프라가 멱등 보장 의제.
  */
 import { Prisma } from '@prisma/client';
-import { prisma } from '../prisma.js';
+import { prismaSystem as prisma } from '../prisma.js';
 import { createMongPetConnectorFromEnv, ConnectorError } from '../mongpet-connector.js';
 import type { ProductMetricsSnapshot } from '../mongpet-connector.js';
 

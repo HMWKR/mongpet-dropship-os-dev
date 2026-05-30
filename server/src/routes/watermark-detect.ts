@@ -28,7 +28,7 @@
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { Prisma } from '@prisma/client';
-import { prisma } from '../lib/prisma.js';
+import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
 import { getWatermarkDetector } from '../lib/cv/watermark-factory.js';
