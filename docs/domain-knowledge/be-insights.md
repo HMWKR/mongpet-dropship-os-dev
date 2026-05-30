@@ -2,6 +2,16 @@
 
 > MongPet CIG OS 백엔드(Fastify 4.28 + Prisma 5.22 + Zod) 작업 중 축적한 발견·결정.
 
+## 2026-05-31 (RLS cutover 준비 아티팩트 D-1~D-4 — 김동현 BE리드)
+
+- **발견 1 (guard_results 다형 = 단일 target_type 실측으로 해소)**: 작성 지점 `creative.ts:253` 단 1곳, target_type 항상 'creative_asset'(prod 490건). → workspace_id 비정규화(creative_asset→asset→brief→ws 백필) + 직접 정책. in-tx 3/3 PASS. 코디네이션: SQL+schema.prisma GuardResult.workspaceId+creative.ts write 주입 동시(미동시 시 신규 guard workspace_id NULL→default-deny).
+- **발견 2 (M-2 = withWorkspaceTx 완화)**: interactive `$transaction(async tx=>)` 앱 롤 노출 3사이트(candidates/sourcing-requests/supplier-size-mappings) — $extends 우회로 set_config 미주입. 헬퍼가 트랜잭션 첫 구문에 set_config 주입(동일 커넥션 보장, typecheck 0). 시스템 경로 2(auth/refresh-token)는 prismaSystem.
+- **발견 3 (DATABASE_URL 이원화)**: `prisma.ts` prismaSystem(DATABASE_URL_SYSTEM, BYPASSRLS) ENV 게이트. cutover 시 base prisma 가 cig_os_app(앱 롤)이 되므로 cron/로그인은 prismaSystem 으로 교체 필수 — 2026-05-30 발견 2 의 cron 5종 BYPASS 인벤토리 전부 해당.
+- **발견 4 (FORCE RLS 는 방어용 옵션)**: 앱 롤 cig_os_app 은 테이블 소유자 아님 → FORCE 없이도 RLS 적용(C-4 검증). FORCE 는 소유자(postgres=BYPASS) 대비뿐 → 격리 자체엔 불요, robustness 권장.
+- **이유**: 남은 cutover 선결을 아티팩트/감사/in-tx 로 준비하되 prod·앱-런타임은 사장 영역 유지.
+- **출처**: creative.ts/auth.ts/prisma-rls.ts/prisma.ts 실측 + guard 백필 in-tx 3/3 + typecheck 0 + FK 그래프 + `2026-05-31-{guard-results-workspace-backfill,rls-cutover-activation}.sql`.
+- **다음**: 사장 — schema.prisma/creative.ts 코디네이션 + 앱-브랜치 M-2 라이브 + p95 + env 전환 + cutover 실행.
+
 ## 2026-05-31 (RLS §C 전수 정책 — F-1~F-4 해소 + in-tx 재검증 — 김동현 BE리드)
 
 - **발견 1 (FK 그래프 실측 = 정책 분류 ground truth)**: information_schema FK 그래프로 51모델 전수 분류. 런북 §1-D 보다 정확한 2건: (a) ad_inspirations/ad_engagement_histories 는 `ad_snapshot_id → external_ad_snapshots.workspace_id` depth-1 EXISTS(전역 아닌 테넌트) — F-4 해소. (b) override_logs 는 `user_id → users.workspace_id` 로 스코프 가능(런북은 "다형 unscopable" deferred 했으나 actor 경로 존재). guard_results 만 진짜 다형(FK 0) → workspace_id 백필 필요.

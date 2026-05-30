@@ -162,3 +162,28 @@ WS_A=`1111…`, WS_B=`2222…`. 롤=`authenticated`(NOBYPASSRLS). 정책=`2026-0
 | WS_B 전환 (export/metric) | ✅ visible=1 |
 
 prod 무흔적(매 실행 후 leak=0). **cutover 판정: F-1~F-4 아티팩트 해소 완료이나 여전히 NO-GO** — guard_results 백필 + 앱-브랜치 라이브(M-2 중첩 트랜잭션·라우트 breakage) + DATABASE_URL 이원화 확인 후 사장 cutover.
+
+---
+
+## 9. 2026-05-31 후속 — cutover 준비 아티팩트 (D-1~D-4)
+
+남은 cutover 선결 조건을 **아티팩트 + 정적 감사 + in-tx 검증**으로 준비(prod 미적용). 런타임/prod 실행은 사장 영역.
+
+### D-1 guard_results 백필 (마지막 미커버 모델 해소)
+- `2026-05-31-guard-results-workspace-backfill.sql` — workspace_id 비정규화 ADD COLUMN + 백필(creative_asset→asset→brief→ws) + FK/인덱스 + 직접-컬럼 정책.
+- 근거: 작성 지점 `creative.ts:253` 단 1곳, target_type 항상 'creative_asset'(prod 490건 전수). 다형이나 단일 경로 → 추론 가능.
+- in-tx 검증 **3/3 PASS**(백필 정확 / 정책 격리 / WITH CHECK 차단). 코디네이션: SQL + schema.prisma + creative.ts write 주입 동시.
+
+### D-2 M-2 노출 정적 감사 + withWorkspaceTx 헬퍼
+- interactive `$transaction(async tx=>)` 6사이트: **앱 롤 노출 3**(candidates/sourcing-requests/supplier-size-mappings) + 시스템 경로 2(auth/refresh-token) + 주석 1.
+- 완화: `prisma-rls.ts` **withWorkspaceTx(client, fn)** — 트랜잭션 첫 구문 set_config 주입(typecheck 0). cutover 시 앱 롤 3사이트 교체. 런타임 최종 검증 = 앱-브랜치(사장).
+
+### D-3 DATABASE_URL 이원화 (ENV 게이트)
+- `prisma.ts` **prismaSystem** — `DATABASE_URL_SYSTEM`(BYPASSRLS) 별도 클라이언트, 미설정 시 basePrisma(무변경, typecheck 0).
+- cutover 시 시스템 경로(auth/refresh-token/cron 5종)를 prismaSystem import 로 교체 — 미교체 시 cron/로그인 default-deny.
+
+### D-4 cutover 활성화 SQL
+- `2026-05-31-rls-cutover-activation.sql` — SECTION A FORCE(**방어용 옵션** — 앱 롤≠소유자라 FORCE 없이도 격리, C-4 실증) + SECTION B cig_os_app 롤+GRANT + SECTION C env/검증 + 선결 체크리스트.
+
+### cutover 판정 (갱신)
+정책·백필·헬퍼·시스템채널 아티팩트 전부 준비 완료(검증됨). **남은 owner-only**: schema.prisma/creative.ts 코디네이션 적용 + 앱-브랜치 M-2 라이브 + p95 성능 + env 전환 + 사장 cutover 실행. **여전히 prod 미적용.**

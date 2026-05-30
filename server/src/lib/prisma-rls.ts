@@ -33,12 +33,15 @@
  * payload 에서 오므로 정상 경로에서는 항상 UUID 이나, 토큰 변조/내부 버그로 비정형 값이 들어오면
  * 게이트로 거른다. 검증 실패 시 throw 하여 fail-close(쿼리 자체를 거부).
  *
- * 알려진 한계 (M-2, 미수정 — 브랜치 라이브 검증 필요)
+ * 알려진 한계 (M-2 — withWorkspaceTx 헬퍼로 완화, 브랜치 라이브 검증 필요)
  * ----
  * 라우트가 이미 interactive `$transaction(async (tx) => ...)` 를 열고 그 안에서 `tx.op()` 를 호출하면,
  * 그 tx 작업은 **본 `$extends` 확장을 우회**한다(확장의 query 훅은 최상위 클라이언트 호출에만 걸림).
- * 즉 중첩 트랜잭션 내부 tx.op 는 SET LOCAL 주입을 받지 못한다 → 해당 경로는 브랜치 라이브 검증에서
- * 별도 확인이 필요하다(본 PR 범위 아님).
+ * 즉 중첩 트랜잭션 내부 tx.op 는 SET LOCAL 주입을 받지 못한다.
+ * **완화**: 아래 `withWorkspaceTx(client, fn)` 헬퍼는 트랜잭션의 *첫 구문* 으로 set_config 를 주입하여
+ * fn(tx) 의 모든 tx.op 가 동일 트랜잭션(=동일 커넥션)에서 컨텍스트를 갖게 한다. cutover 시 앱 라우트의
+ * interactive 트랜잭션(candidates/sourcing-requests/supplier-size-mappings)을 본 헬퍼로 교체한다.
+ * 헬퍼 적용 후에도 실제 격리는 브랜치 라이브에서 최종 확인(본 PR 범위 아님).
  *
  * BYPASS 경로 (cron / 시스템)
  * ----
@@ -62,7 +65,7 @@
  * 본 파일 하단 INTEGRATION GUIDE 주석을 참조 — 직접 수정하지 않는다(런북 §3 careful 원칙).
  */
 import { AsyncLocalStorage } from 'node:async_hooks';
-import { PrismaClient } from '@prisma/client';
+import { Prisma, PrismaClient } from '@prisma/client';
 import { prisma as basePrisma } from './prisma.js';
 
 /** ALS store — 요청별 workspaceId 바인딩. cron/시스템 경로는 store 부재(BYPASS). */
@@ -177,6 +180,34 @@ export function bindWorkspaceToAls(request: { authUser?: { workspaceId?: string 
   const workspaceId = request.authUser?.workspaceId;
   if (!workspaceId) return; // 미인증/시스템 경로 — 바인딩 안 함(BYPASS).
   workspaceAls.enterWith({ workspaceId });
+}
+
+/**
+ * Interactive 트랜잭션용 RLS 헬퍼 — M-2 한계 완화.
+ *
+ * 라우트가 `created.id` 참조 등으로 interactive `$transaction(async (tx) => ...)` 가 필요할 때,
+ * 본 헬퍼로 감싸면 트랜잭션의 *첫 구문* 으로 `set_config('app.workspace_id', <uuid>, true)` 를
+ * 주입한다. 이후 `fn(tx)` 의 모든 `tx.op` 는 동일 트랜잭션(=동일 커넥션)에서 실행되므로 SET LOCAL 이
+ * 적용된다 — `$extends` 자동 래핑이 우회되는 M-2 경로를 명시적으로 보완한다.
+ *
+ * ENV off(`RLS_SESSION_VAR !== '1'`) 또는 ALS store 부재(시스템/cron)면 set_config 를 건너뛴다
+ * (BYPASS 경로, 동작 무변경 — 평범한 interactive 트랜잭션과 동일).
+ *
+ * 사용(cutover 시): `prisma.$transaction(async (tx) => ...)` →
+ *   `await withWorkspaceTx(rlsPrisma, async (tx) => { ... tx.op ... })` 로 교체.
+ *   대상(M-2 앱 라우트): candidates / sourcing-requests / supplier-size-mappings.
+ */
+export async function withWorkspaceTx<T>(
+  client: PrismaClient,
+  fn: (tx: Prisma.TransactionClient) => Promise<T>,
+): Promise<T> {
+  return client.$transaction(async (tx) => {
+    const store = workspaceAls.getStore();
+    if (isRlsSessionVarEnabled() && store && isValidWorkspaceUuid(store.workspaceId)) {
+      await tx.$executeRaw`SELECT set_config('app.workspace_id', ${store.workspaceId}, true)`;
+    }
+    return fn(tx);
+  });
 }
 
 /*
