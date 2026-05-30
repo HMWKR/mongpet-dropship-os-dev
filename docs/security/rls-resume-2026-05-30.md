@@ -21,6 +21,19 @@
 
 ---
 
+## 검증 완료 (2026-05-30 in-tx 침투 — be-security 조현우)
+
+> 상세: [`rls-penetration-test-2026-05-30.md`](rls-penetration-test-2026-05-30.md). 브랜치 경로는 이 MCP가 branch 타깃 미지원(execute_sql=prod 바인딩)이라 **불채택** → `BEGIN…ROLLBACK` 단일 트랜잭션 in-tx 침투(prod 무흔적, 3회 leak=0 재확인)로 동일 DB-레벨 로직 검증.
+
+- **정책 로직 PASS (15케이스)**: 직접 격리(T1/T2/T11) / WITH CHECK write 차단(T6/T8) + 허용(T7/T8b) / wholesale NULL-global USING 비대칭(T5) — 전부 통과. 크로스테넌트 read·write 누수 0건.
+- **🔴 F-1 [High] EXISTS default-deny 캐스케이드 (cutover NO-GO)**: §B EXISTS 정책(export_jobs/sku_ad_eligibilities)은 중간 테이블(sourcing_candidates/creative_assets)이 "RLS-on·정책0"이라 **자기 workspace 데이터마저 0건 차단**(T3/T4 own=0). 중간 테이블 정책 추가 시 해소(T9/T10 own=1). → §B는 EXISTS 경유 중간 모델까지 **원자적 동반 적용** 필수. 단계 분리 금지.
+- **🔴 F-2 [High] `users` 정책 누락**: users(workspace_id NOT NULL)가 §B SQL에 부재 → 앱 롤 전환 시 default-deny → 로그인 차단 위험. 인증 경로 롤 확정 필요(사장).
+- **🟡 F-3/F-4 [Medium]**: 전역·시스템 4테이블(refresh_tokens/sli_snapshots/roles/permissions) default-deny 위험 / ad_inspirations·ad_engagement_histories 분류 갭.
+- **현 prod 판정**: "잠재 위험 / 현재 무중단" — 51테이블 RLS-on·정책0이나 앱이 postgres(BYPASSRLS)로 접속해 정책 미평가 → 격리는 앱레이어 nested-where에만 의존.
+- **2026-05-31 해소**: F-1~F-4를 닫은 **전수 원자 정책 세트** 작성 — `prisma/migrations/manual/2026-05-31-rls-policies-full.sql` (+ `-rollback-full.sql`). FK 그래프 실측 51모델 전수 분류 + EXISTS depth-1~3 중간 모델 동반 + in-tx 재검증 10/10 PASS. §B 파일 대체. 상세 [`rls-penetration-test-2026-05-30.md`](rls-penetration-test-2026-05-30.md) §8. **여전히 NO-GO**(guard_results 백필 + 앱-브랜치 M-2 + DATABASE_URL 이원화 후 사장 cutover).
+
+---
+
 ## 미완료 (다음 세션 재개 지점)
 
 ### 장애 1 — 빈 브랜치 (Supabase 프리뷰 브랜치 != manual-SQL 스키마 복제)

@@ -2,6 +2,25 @@
 
 > MongPet CIG OS 백엔드(Fastify 4.28 + Prisma 5.22 + Zod) 작업 중 축적한 발견·결정.
 
+## 2026-05-31 (RLS §C 전수 정책 — F-1~F-4 해소 + in-tx 재검증 — 김동현 BE리드)
+
+- **발견 1 (FK 그래프 실측 = 정책 분류 ground truth)**: information_schema FK 그래프로 51모델 전수 분류. 런북 §1-D 보다 정확한 2건: (a) ad_inspirations/ad_engagement_histories 는 `ad_snapshot_id → external_ad_snapshots.workspace_id` depth-1 EXISTS(전역 아닌 테넌트) — F-4 해소. (b) override_logs 는 `user_id → users.workspace_id` 로 스코프 가능(런북은 "다형 unscopable" deferred 했으나 actor 경로 존재). guard_results 만 진짜 다형(FK 0) → workspace_id 백필 필요.
+- **발견 2 (F-1 캐스케이드 해소 = 원자 적용)**: EXISTS 정책은 중간 모델 정책 동반 필수. `2026-05-31-rls-policies-full.sql` 은 depth-1~3 전 체인(sourcing_candidates/creative_assets/creative_posts 등)에 정책을 동반하여 캐스케이드 제거. §B 부분 적용 금지 → 전수 원자 세트로 대체. in-tx 재검증 depth-2 export(own=1)/depth-3 metric(own=1) PASS(10/10).
+- **발견 3 (인증=시스템 경로 = users/roles 정책 설계 근거)**: auth.ts `authenticate`=jwtVerify only(DB 0), `requireRole`=JWT role 체크(DB 0). RBAC 는 JWT 임베디드라 roles/permissions 는 로그인 시점(시스템 BYPASSRLS 경로)에만 접촉. → users 직접 정책(앱 롤 멤버 조회) + 로그인은 시스템 경로. roles/permissions/override_logs 는 user→workspace EXISTS 방어심층. refresh_tokens/sli_snapshots/guard_results 는 §SYS(정책 미생성, 시스템 전용 default-deny).
+- **이유**: F-1(캐스케이드)은 §B 부분 적용 시 export_jobs/sku_ad_eligibilities 전면 중단 유발 → 전수 원자 세트로만 안전. 정책 표현식 정확성 + 적용 원자성 둘 다 필요.
+- **출처**: information_schema FK 그래프 실측 + auth.ts/prisma-rls.ts + in-tx 재검증 10/10 + `docs/security/rls-penetration-test-2026-05-30.md` §8.
+- **다음**: ① guard_results workspace_id 백필 마이그(별 PR) ② 앱-브랜치 라이브 M-2(중첩 트랜잭션) + 라우트 breakage 검증 ③ DATABASE_URL 이원화(앱 cig_os_app / 시스템 BYPASS) ④ 통과 시 사장 cutover. **production 미적용 유지**(아티팩트 — staging 검증 후 사장 적용).
+
+## 2026-05-30 (P4-② RLS in-tx 침투 검증 + EXISTS 캐스케이드 결함 발견 — 조현우 보안)
+
+- **발견 1 (in-tx 롤백 침투 = 브랜치 대체 검증 채널)**: Supabase MCP `execute_sql`/`apply_migration` 스키마에 branch/project 파라미터 부재 → 단일 prod 바인딩 → `create_branch` 후 DDL이 prod를 때릴 위험 → 브랜치 침투 불채택. 대안 `BEGIN…ROLLBACK` 단일 트랜잭션 안에서 최소복제 테이블+정책 EXACT+NOBYPASSRLS 롤(`authenticated`)+시드로 SET ROLE 침투 후 전량 롤백. probe로 `leaked=false`(ROLLBACK 정직) 사전 증명 + 매 실행 후 leak=0 재검증(prod 무흔적). **도구 한계**: 새로 만든 커스텀 롤로 SET ROLE 시 `Connection terminated unexpectedly` → Supabase 기본 `authenticated`(rolbypassrls=f) 사용으로 우회.
+- **발견 2 (🔴 High — EXISTS default-deny 캐스케이드, cutover NO-GO)**: §B EXISTS 정책(export_jobs/sku_ad_eligibilities)은 USING 서브쿼리가 참조하는 중간 테이블(sourcing_candidates/creative_assets)에도 정책이 있어야 작동. 중간 테이블이 "RLS-on·정책0"이면 inner subquery가 default-deny(0행) → EXISTS 항상 false → **자기 workspace export_jobs마저 0건 차단**. in-tx 인과 증명: T3/T4(중간 정책0)=own 0 ↔ T9/T10(중간 정책 추가)=own 1. prod 매트릭스상 sourcing_candidates/creative_assets는 RLS-on·정책0 → §B를 NOBYPASSRLS 앱 롤과 적용 시 두 라우트 전면 중단. **§B는 EXISTS 경유 중간 모델까지 원자적 동반 적용 필수**.
+- **발견 3 (prod 실태 = 잠재위험·무중단)**: 51테이블 RLS-on·정책0·FORCE0 + 앱 postgres(BYPASSRLS) 접속 → 정책 미평가 → 앱 무중단이나 DB 격리 0(방어심층 부재). 격리가 앱레이어 nested-where 단일 의존.
+- **발견 4 (추가 결함)**: F-2 users(workspace_id NOT NULL) 정책 누락 → 앱 롤 전환 시 로그인 차단 위험(High) / F-3 refresh_tokens·sli_snapshots·roles·permissions 전역·시스템 default-deny(Medium) / F-4 ad_inspirations·ad_engagement_histories 분류 갭(Medium).
+- **이유**: 정책 0개 중간 상태를 prod 무접촉으로 검증해 cutover 직전 결함을 포착(적대적 리뷰 가치 연장). 정책 표현식은 정확하나 적용 *순서/원자성*이 핵심 위험.
+- **출처**: `docs/security/rls-penetration-test-2026-05-30.md` (in-tx 침투 15케이스) + `supabase-cigos` MCP get_advisors/execute_sql 실측 + `2026-05-30-rls-policies.sql` 대조.
+- **다음**: ① §B 적용 시 sourcing_candidates/creative_assets 정책 동반(또는 RLS 일시 DISABLE) — 원자 마이그로 재구성 ② users 인증 경로 롤 확정(사장) ③ 전역·시스템 4테이블 "BYPASSRLS 전용" 명시 또는 정책 ④ ad_* 테넌트 소속 확정 ⑤ 앱-브랜치 라이브로 M-2 중첩 트랜잭션·라우트 breakage 검증(DB레벨 침투 범위 밖).
+
 ## 2026-05-30 (P4-② RLS enforcement 인프라 + 마이그 SQL 아티팩트 빌드 — 김동현 BE리드)
 
 - **발견 1 (Layer-1 세션변수 키스톤 — `server/src/lib/prisma-rls.ts` 신설)**: 런북 §2 계층1 정석 = AsyncLocalStorage(요청별 workspaceId 바인딩) + `prisma.$extends({ query: { $allModels: { $allOperations }}})` 로 모든 쿼리를 `$transaction` 래핑 후 `SET LOCAL app.workspace_id = '<uuid>'` 주입. **`SET LOCAL` 선택 이유**: Prisma 풀이 요청-커넥션 1:1 미보장 → 세션 영속 `SET` 은 다음 요청에 누수(크로스테넌트 유출) → 트랜잭션 종료 시 자동 해제되는 `SET LOCAL` 만 안전. **UUID 정규식 검증 필수**: `SET LOCAL` 은 파라미터 바인딩 불가 → 문자열 보간만 가능 → 보간 전 UUID 검증 실패 시 throw(fail-close, SQL injection 차단). **ENV 게이트 `RLS_SESSION_VAR=1`**: 기본 off 면 원본 prisma 싱글톤 그대로 re-export → 트랜잭션 래핑 0, 성능/행위 영향 0(무변경 안전). typecheck 0 errors(`npx tsc --noEmit` exit 0).
