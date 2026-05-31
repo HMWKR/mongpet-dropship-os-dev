@@ -292,6 +292,14 @@ export function enrichKeywordWithPetPrefix(
  *
  * FE 측은 polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침으로 status 를 갱신한다.
  */
+/**
+ * R-HBA (2026-05-31, 송민호) — "요청 수량 = 결과 수량" 상수.
+ *   over-fetch 후 dedup/권리필터 감쇄분을 흡수하고 통과분을 정확히 targetCount 로 trim.
+ */
+const DEFAULT_SOURCING_LIMIT = 50; // createRunSchema.searchIntent.limit default 정합
+const SOURCING_OVERFETCH_FACTOR = 2; // 어댑터당 targetCount×2 회수 (필터 감쇄 버퍼)
+const SOURCING_ADAPTER_FETCH_MAX = 200; // 도매꾹 sz max / 오너클랜 first 합리 상한
+
 async function runSourcingInBackground(ctx: {
   runId: string;
   workspaceId: string;
@@ -336,14 +344,23 @@ async function runSourcingInBackground(ctx: {
       );
     }
 
+    // R-HBA (2026-05-31) — "요청 수량 = 결과 수량" 보장.
+    //   targetCount = 운영자 요청 수. dedup/권리필터 감쇄를 흡수하려 over-fetch 후, 통과분을
+    //   정확히 targetCount 로 trim (부족 시 가용분 전부 + SOURCING_COUNT_SHORTFALL 로그).
+    const targetCount = searchIntent.limit ?? DEFAULT_SOURCING_LIMIT;
+    const overFetchLimit = Math.min(
+      targetCount * SOURCING_OVERFETCH_FACTOR,
+      SOURCING_ADAPTER_FETCH_MAX,
+    );
+
     const groupsRaw = await multiSupplierSearch({
       keyword: enrichedKeyword,
       categoryPath: searchIntent.categoryPath,
       species,
       minSupplyPrice: businessConditions.minSupplyPrice,
       maxSupplyPrice: businessConditions.maxSupplyPrice,
-      // Z-19 fix (2026-05-26) — D-Z-CIG-020 결과 개수 limit 전달.
-      limit: searchIntent.limit,
+      // R-HBA over-fetch (2026-05-31) — targetCount 보다 많이 회수해 필터 감쇄 흡수 (이후 정확히 trim).
+      limit: overFetchLimit,
       platforms,
       deduplicateBy,
     });
@@ -450,6 +467,19 @@ async function runSourcingInBackground(ctx: {
           skipped: beforeRights - groups.length,
         },
         'RIGHTS_URL_FILTER — 소싱 시점 권리/URL 필터 적용 후 후보 제외',
+      );
+    }
+
+    // R-HBA (2026-05-31) — 요청 수량 = 결과 수량: 필터/dedup 통과분을 정확히 targetCount 로 trim.
+    //   초과분 버림(요청 초과 방지) / 부족분 가용분 전부 + 부족 로그(도매 카탈로그·필터 제약, 위조 0).
+    const survived = groups.length;
+    if (survived > targetCount) {
+      groups = groups.slice(0, targetCount);
+      log.info({ runId, targetCount, survived }, 'SOURCING_COUNT_TRIM — 통과분을 요청 수량으로 trim');
+    } else if (survived < targetCount) {
+      log.info(
+        { runId, targetCount, survived, overFetchLimit },
+        'SOURCING_COUNT_SHORTFALL — over-fetch 후에도 요청 수량 미달 (도매 카탈로그/필터 통과분 부족)',
       );
     }
 

@@ -430,8 +430,14 @@ export async function multiSupplierSearch(
       //   - 권리: UNKNOWN → CLEAR/UNCLEAR 로 *승격만* (getProduct 가 UNKNOWN 이면 원본 유지 — 악화 방지).
       //   - description: 본문 없던 후보에 getProduct 본문 채움 (상세설명 권리 수동 검수의 전제 자료).
       //   - options: 회수됐을 때만 갱신 (0건이면 원본 유지).
+      //   - ⚠️ categoryPath 근본 fix (2026-05-31): 도매꾹 getItemList 는 category 미제공 → list categoryPath=[]
+      //     → deriveKind 가 searchCategoryPath 또는 default ACCESSORY 로만 분류 → 키워드 소싱 시 FOOD/간식/장난감
+      //     등 전 카테고리가 결과에 안 나오던 직접 원인. getItemView(getProduct)는 category(parents/current)를
+      //     반환하므로 enriched.categoryPath 가 채워졌을 때 승격 머지 → 제품별 정확 분류(하이브리드 사장 결정).
       allProducts[idx] = {
         ...base,
+        categoryPath:
+          enriched.categoryPath.length > 0 ? enriched.categoryPath : base.categoryPath,
         options: enriched.options.length > 0 ? enriched.options : base.options,
         imageRightsStatus:
           enriched.imageRightsStatus !== 'UNKNOWN' ? enriched.imageRightsStatus : base.imageRightsStatus,

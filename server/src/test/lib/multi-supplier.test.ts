@@ -347,4 +347,64 @@ describe('multiSupplierSearch — R14-4 NEW-2', () => {
     const stats = __internal.priceStats([]);
     expect(stats).toEqual({ min: 0, max: 0, avg: 0, median: 0 });
   });
+
+  // ── R-HBA (2026-05-31) — categoryPath enrichment 머지 (전 카테고리 분류 근본 fix) ──
+  it('13) 도매꾹 빈 categoryPath + options=[] → getProduct 머지로 categoryPath 승격 (FOOD 분류 가능)', async () => {
+    const listProduct = buildProduct({
+      platform: 'DOMEGGOOK',
+      sourceProductId: 'dg-food-1',
+      sourceSkuCode: 'DG-FOOD-1',
+      title: '강아지 사료 연어',
+      categoryPath: [], // 도매꾹 getItemList 는 category 미제공
+      options: [], // options=[] → enrichment 트리거
+    });
+    const enriched = buildProduct({
+      platform: 'DOMEGGOOK',
+      sourceProductId: 'dg-food-1',
+      sourceSkuCode: 'DG-FOOD-1',
+      title: '강아지 사료 연어',
+      categoryPath: ['반려동물용품', '강아지사료'], // getItemView 가 실제 category 반환
+      options: [{ size: 'EA', supplyPrice: 10000, stock: 5 }],
+    });
+    const adapter = stubAdapter('DOMEGGOOK', [listProduct]);
+    adapter.getProduct = vi.fn().mockResolvedValue(enriched);
+    mockedGetWholesaleAdapter
+      .mockReturnValueOnce(adapter)
+      .mockReturnValueOnce(stubAdapter('OWNERCLAN', []));
+
+    const result = await multiSupplierSearch({ keyword: '사료' });
+    expect(result).toHaveLength(1);
+    // 머지로 categoryPath 승격 → deriveKind 가 '사료' → FOOD 분류 가능 (이전엔 [] → ACCESSORY default).
+    expect(result[0]!.product.categoryPath).toEqual(['반려동물용품', '강아지사료']);
+    expect(adapter.getProduct).toHaveBeenCalledWith('dg-food-1');
+  });
+
+  it('14) getProduct categoryPath 빈값 → 기존 categoryPath 유지 (승격만, 악화 방지)', async () => {
+    const listProduct = buildProduct({
+      platform: 'OWNERCLAN',
+      sourceProductId: 'oc-1',
+      sourceSkuCode: 'OC-1',
+      title: '강아지 하네스',
+      categoryPath: ['강아지', '하네스'], // 오너클랜 list 는 category 채움
+      options: [], // options=[] → enrichment 트리거
+    });
+    const enrichedNoCat = buildProduct({
+      platform: 'OWNERCLAN',
+      sourceProductId: 'oc-1',
+      sourceSkuCode: 'OC-1',
+      title: '강아지 하네스',
+      categoryPath: [], // getProduct 가 category 못 줌
+      options: [{ size: 'M', supplyPrice: 9000, stock: 3 }],
+    });
+    const adapter = stubAdapter('OWNERCLAN', [listProduct]);
+    adapter.getProduct = vi.fn().mockResolvedValue(enrichedNoCat);
+    mockedGetWholesaleAdapter
+      .mockReturnValueOnce(stubAdapter('DOMEGGOOK', []))
+      .mockReturnValueOnce(adapter);
+
+    const result = await multiSupplierSearch({ keyword: '하네스' });
+    expect(result).toHaveLength(1);
+    // 빈 enriched.categoryPath 는 무시 → 기존 list categoryPath 유지.
+    expect(result[0]!.product.categoryPath).toEqual(['강아지', '하네스']);
+  });
 });
