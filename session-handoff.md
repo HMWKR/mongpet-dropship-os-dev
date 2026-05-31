@@ -33,7 +33,7 @@
 1. ~~신규 커밋 push~~ **완료** (6 커밋 origin 반영: 30dabc5/b8e1712/65faf51/d02f25e/4bd7908/3eccf3a).
 2. ~~§5 FE 라이브 검증~~ **완료** (Playwright 24페이지 + 차트/카테고리/refresh/필터 — 위 라이브 검증 참조).
 3. **§4 보안 라이브 curl** (선택, 미실시) — ingest cross-ws WORKSPACE_NOT_ALLOWED / 미승인발행 409 / UGC 409 는 단위테스트 검증완료, 라이브 curl 미수행(HMAC/asset setup 필요).
-3b. **소싱 exact-N 후속(선택)**: 현재 over-fetch×2(어댑터 max 200) 단일콜 — targetCount>~380 또는 권리필터 강감쇄 시 다중페이지 페이지네이션 필요(genuine 카탈로그 제약 시 SHORTFALL 로그). domeggook pg / ownerclan after cursor 루프가 후속 의제.
+3b. ~~소싱 exact-N 다중페이지 페이지네이션~~ **완료** (`e5e0435`): domeggook pg / ownerclan cursor 어댑터 내부 페이지네이션 + over-fetch cap 400/factor 1.5. 라이브: domeggook search(limit=250)→250 고유. FOOD 데모: 키워드 "사료" 카테고리 미선택 → 10건 중 FOOD 9 (사료 정상 노출, 수정 전 전부 ACCESSORY). genuine 카탈로그 제약 시 SHORTFALL 로그. (테스트 런 92753e90/bdc65380 dev DB 잔존 — cleanup:dev-runs 로 정리.)
 4. **시드 데이터**: dev Supabase(48928ace) 에 seedTag='analytics-timeline-seed' 30cand/21dec/5post/180metric 존재. 제거: `npm run seed:analytics-timeline -- --clean-only`. (스크립트만 커밋, row 미커밋.)
 5. **scheduler**: docs/domain-knowledge/scheduler-activation.md 참조 — env 1줄(SCHEDULER_ENABLED=true) 토글이나 선행검증 3종 후 운영 결정.
 6. **prisma-validate-prohibition.md baseline** 갱신 의제: 1296/50 → 현 1378/51 (doc stale, 본 세션 무관).
