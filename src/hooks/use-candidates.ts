@@ -192,6 +192,36 @@ export function useCandidateDecision(candidateId: string) {
   });
 }
 
+export type BulkDecisionAction = 'approve' | 'hold' | 'reject';
+
+/** bulk 결정 결과 — BE /api/candidates/bulk/{action} 응답 (부분 성공 보고). */
+export interface BulkDecisionResult {
+  requested: number;
+  applied: number;
+  skipped: number;
+  action: string;
+}
+
+/**
+ * HBA O1-B (2026-05-31) — 다중 후보 일괄 결정.
+ *   BE 가 applyDecision(SEC-01 workspace 격리) 순차 실행 → 타 workspace/없는 후보는 skipped.
+ *   성공 시 list 캐시만 invalidate (선택 해제로 상세는 무관).
+ */
+export function useBulkDecision() {
+  const queryClient = useQueryClient();
+  return useMutation<
+    BulkDecisionResult,
+    ApiError,
+    { candidateIds: string[]; action: BulkDecisionAction; reason?: string }
+  >({
+    mutationFn: ({ candidateIds, action, reason }) =>
+      api.post<BulkDecisionResult>(`/api/candidates/bulk/${action}`, { candidateIds, reason }),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: candidateKeys.lists(), refetchType: 'active' });
+    },
+  });
+}
+
 /**
  * R29 Step 2-B-1 — channelVariants 편집 mutation.
  *

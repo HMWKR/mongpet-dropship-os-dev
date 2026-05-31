@@ -19,7 +19,8 @@ import { useSearchParams } from 'next/navigation';
 import { Suspense, useMemo, useState } from 'react';
 import { Download, GitCompare, ImageOff } from 'lucide-react';
 import { safeImageSrc } from '@/lib/url';
-import { useCandidates } from '@/hooks/use-candidates';
+import { useCandidates, useBulkDecision, type BulkDecisionAction } from '@/hooks/use-candidates';
+import { BulkActionBar } from '@/components/candidates/bulk-action-bar';
 import { PageHeader } from '@/components/ui/page-header';
 import { StatusBadge } from '@/components/ui/status-badge';
 import { Pagination } from '@/components/ui/pagination';
@@ -76,7 +77,8 @@ function CandidatesInner() {
       const next = new Set(prev);
       if (next.has(id)) {
         next.delete(id);
-      } else if (next.size < MAX_COMPARE) {
+      } else {
+        // HBA O1-B — bulk 결정 위해 선택 무제한 (비교는 2~3건일 때만 활성).
         next.add(id);
       }
       return next;
@@ -113,6 +115,26 @@ function CandidatesInner() {
 
   const canCompare = selectedIds.size >= 2 && selectedIds.size <= MAX_COMPARE;
 
+  // HBA O1-B — 일괄 결정 (승인/보류/거절).
+  const bulkDecision = useBulkDecision();
+  const [bulkResult, setBulkResult] = useState<{ applied: number; skipped: number } | null>(null);
+  // 선택 후보 중 권리 불명확(이미지 or 상세설명 != CLEAR) 수 — bulk 승인 시 광고 부적격 주의 (현재 페이지 기준).
+  const unclearSelectedCount = selectedCandidates.filter(
+    (c) => c.product.imageRightsStatus !== 'CLEAR' || c.product.descriptionRightsStatus !== 'CLEAR',
+  ).length;
+  const handleBulkDecision = (action: BulkDecisionAction, reason?: string) => {
+    if (selectedIds.size === 0) return;
+    bulkDecision.mutate(
+      { candidateIds: Array.from(selectedIds), action, reason },
+      {
+        onSuccess: (res) => {
+          setBulkResult({ applied: res.applied, skipped: res.skipped });
+          setSelectedIds(new Set());
+        },
+      },
+    );
+  };
+
   return (
     <div className="space-y-6">
       <PageHeader
@@ -146,23 +168,24 @@ function CandidatesInner() {
 
       <FilterBar onChange={setFilter} runId={runId} resultCount={data?.total} />
 
-      {/* 선택 안내 (1개만 선택했을 때 비교 진입 불가 메시지) */}
+      {/* 선택/비교 안내 + 일괄 결정 결과 (HBA O1-B) */}
       {selectedIds.size === 1 && (
         <p
           role="status"
           aria-live="polite"
           className="rounded-md bg-blue-50 px-3 py-2 text-xs text-blue-700"
         >
-          비교하려면 1건을 더 선택하세요 (최대 {MAX_COMPARE}건).
+          1건 더 선택하면 비교(2~3건) 가능 · 또는 아래 바에서 일괄 결정
         </p>
       )}
-      {selectedIds.size === MAX_COMPARE && (
+      {bulkResult && (
         <p
           role="status"
           aria-live="polite"
-          className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800"
+          className="rounded-md bg-emerald-50 px-3 py-2 text-xs text-emerald-800"
         >
-          최대 {MAX_COMPARE}건까지 비교할 수 있습니다. 추가 선택은 비활성화됩니다.
+          일괄 결정 완료: {bulkResult.applied}건 적용
+          {bulkResult.skipped > 0 ? ` · ${bulkResult.skipped}건 스킵(타 워크스페이스/없음)` : ''}
         </p>
       )}
 
@@ -228,7 +251,7 @@ function CandidatesInner() {
                   const descRights: ImageRightsStatus = c.product.descriptionRightsStatus ?? 'UNKNOWN';
                   const categoryLabel = (c.product.categoryPath ?? []).join(' / ') || '—';
                   const isChecked = selectedIds.has(c.id);
-                  const reachedMax = selectedIds.size >= MAX_COMPARE && !isChecked;
+                  const reachedMax = false; // HBA O1-B — 선택 무제한 (비교 cap 제거, bulk 결정용)
                   return (
                     <tr
                       key={c.id}
@@ -306,6 +329,15 @@ function CandidatesInner() {
           <Pagination page={data.page} totalPages={data.totalPages} onPageChange={onPageChange} />
         </>
       )}
+
+      {/* HBA O1-B — 일괄 결정 바 (선택 ≥1 시 sticky 노출) */}
+      <BulkActionBar
+        selectedCount={selectedIds.size}
+        unclearCount={unclearSelectedCount}
+        pending={bulkDecision.isPending}
+        onDecision={handleBulkDecision}
+        onClear={() => setSelectedIds(new Set())}
+      />
 
       {/* 비교 패널 — 2~3개 선택 + 사용자가 "비교" 버튼 클릭 시 노출 */}
       {showComparison && selectedCandidates.length >= 2 && (

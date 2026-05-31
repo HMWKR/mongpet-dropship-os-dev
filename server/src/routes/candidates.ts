@@ -841,6 +841,39 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
   fastify.post('/:id/hold', { preHandler: requireRole(...OPERATOR_ROLES) }, decisionHandler('HOLD', 'HOLD'));
   fastify.post('/:id/reject', { preHandler: requireRole(...OPERATOR_ROLES) }, decisionHandler('REJECT', 'REJECTED'));
 
+  // ─── POST /candidates/bulk/{approve|hold|reject} — 다중 결정 (HBA O1-B 2026-05-31) ───
+  //   기존 단건 applyDecision(withWorkspaceTx + SEC-01 workspace 격리) 을 순차 재사용 — raw SQL 미사용(인젝션 0).
+  //   각 후보 개별 트랜잭션 → 부분 성공 보고(applied/skipped). 타 workspace/없는 후보는 skipped(SEC-01).
+  //   결정 기록은 단건과 동일하게 Decision.upsert(userId/type/reason/decidedAt) — 18-lock #8 감사 추적.
+  //   정적 경로(/bulk/*)가 param 경로(/:id/*)보다 우선 매칭(find-my-way) → 충돌 없음.
+  const bulkDecisionBody = z.object({
+    candidateIds: z.array(z.string().uuid()).min(1).max(100),
+    reason: z.string().max(1000).optional(),
+  });
+  const bulkDecisionHandler =
+    (type: DecisionType, status: CandidateStatus) =>
+    async (request: FastifyRequest, reply: FastifyReply) => {
+      const b = bulkDecisionBody.safeParse(request.body ?? {});
+      if (!b.success) return reply.status(400).send(fail('VALIDATION_ERROR', '본문이 올바르지 않습니다'));
+      const userId = request.authUser!.userId;
+      const workspaceId = request.authUser!.workspaceId;
+      const uniqueIds = Array.from(new Set(b.data.candidateIds));
+      let applied = 0;
+      for (const id of uniqueIds) {
+        const result = await applyDecision(id, workspaceId, userId, type, status, b.data.reason);
+        if (result) applied += 1;
+      }
+      return sendSuccess(reply, {
+        requested: uniqueIds.length,
+        applied,
+        skipped: uniqueIds.length - applied,
+        action: type,
+      });
+    };
+  fastify.post('/bulk/approve', { preHandler: requireRole(...OPERATOR_ROLES) }, bulkDecisionHandler('APPROVE', 'APPROVED'));
+  fastify.post('/bulk/hold', { preHandler: requireRole(...OPERATOR_ROLES) }, bulkDecisionHandler('HOLD', 'HOLD'));
+  fastify.post('/bulk/reject', { preHandler: requireRole(...OPERATOR_ROLES) }, bulkDecisionHandler('REJECT', 'REJECTED'));
+
   // POST /candidates/:id/watchlist — Decision + WatchlistItem
   fastify.post(
     '/:id/watchlist',
