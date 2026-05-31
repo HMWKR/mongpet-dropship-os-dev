@@ -1,0 +1,443 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O4 — 비교 와이어프레임 (레퍼런스 ↔ 우리 현재 ↔ 우리 개선)</title>
+<style>
+  :root{
+    --bg:#f8fafc; --card:#fff; --line:#cbd5e1; --ink:#0f172a; --muted:#475569;
+    --ref:#7c3aed;   /* 레퍼런스 보라 */
+    --us:#dc2626;    /* 우리 현재(격차) 빨강 */
+    --new:#16a34a;   /* 우리 개선 초록 */
+    --asset:#0d9488; /* 보존 자산 청록 */
+    --warn:#b45309;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:Pretendard,"Apple SD Gothic Neo",system-ui,-apple-system,"Segoe UI",sans-serif;
+       background:var(--bg); color:var(--ink); margin:0; padding:24px; line-height:1.6;}
+  .wrap{max-width:1340px; margin:0 auto;}
+  header.hd{background:#fff; border:1px solid var(--line); border-left:6px solid var(--ref);
+       border-radius:14px; padding:20px 24px; margin-bottom:8px;}
+  h1{font-size:1.5rem; margin:0 0 6px;}
+  .meta{color:var(--muted); font-size:.86rem; margin:0;}
+  .legend{display:flex; flex-wrap:wrap; gap:10px; margin:14px 0 4px; font-size:.8rem;}
+  .legend span{display:inline-flex; align-items:center; gap:6px; background:#fff;
+       border:1px solid var(--line); border-radius:999px; padding:4px 12px;}
+  .dot{width:11px; height:11px; border-radius:3px; display:inline-block;}
+  .d-ref{background:var(--ref);} .d-us{background:var(--us);}
+  .d-new{background:var(--new);} .d-asset{background:var(--asset);}
+
+  .intro{background:#fff; border:1px solid var(--line); border-radius:12px;
+       padding:16px 20px; margin:14px 0 28px; font-size:.9rem; color:var(--muted);}
+  .intro strong{color:var(--ink);}
+
+  /* 차원 블록 */
+  .dim{margin:0 0 34px;}
+  .dim-head{display:flex; align-items:baseline; gap:10px; flex-wrap:wrap; margin-bottom:12px;}
+  .dim-no{background:var(--ink); color:#fff; font-weight:700; font-size:.78rem;
+       border-radius:8px; padding:3px 9px;}
+  .dim-title{font-size:1.12rem; font-weight:700; margin:0;}
+  .dim-src{font-size:.78rem; color:var(--ref); background:#f5f3ff;
+       border:1px solid #ddd6fe; border-radius:999px; padding:2px 10px;}
+  .sev{font-size:.74rem; font-weight:700; border-radius:6px; padding:2px 8px; color:#fff;}
+  .sev.high{background:#dc2626;} .sev.med{background:#d97706;} .sev.low{background:#0891b2;}
+
+  .cmp{display:grid; grid-template-columns:1fr 1fr 1fr; gap:16px;}
+  .panel{background:var(--card); border:2px solid var(--line); border-radius:13px;
+       padding:14px 15px 16px; display:flex; flex-direction:column;}
+  .panel.ref{border-color:var(--ref);} .panel.us{border-color:var(--us);} .panel.new{border-color:var(--new);}
+  .ptag{font-size:.72rem; font-weight:700; letter-spacing:.02em; margin:0 0 4px;}
+  .panel.ref .ptag{color:var(--ref);} .panel.us .ptag{color:var(--us);} .panel.new .ptag{color:var(--new);}
+  .panel h3{margin:0 0 10px; font-size:.96rem;}
+
+  /* 와이어 박스 공통 */
+  .wire{border-radius:9px; min-height:178px; padding:10px; display:flex; flex-direction:column;
+       gap:7px; font-size:.78rem; background:#fff;}
+  .wire.skel{background:repeating-linear-gradient(45deg,#f1f5f9,#f1f5f9 10px,#e9edf3 10px,#e9edf3 20px);}
+  .bar{background:#eef2f7; border:1px solid #dbe2ea; border-radius:6px; padding:6px 8px;}
+  .row{display:flex; align-items:center; gap:6px; flex-wrap:wrap;}
+  .chip{display:inline-flex; align-items:center; gap:5px; font-size:.72rem;
+       background:#eef2ff; border:1px solid #c7d2fe; color:#3730a3; border-radius:999px; padding:3px 9px;}
+  .chip .x{font-weight:800; cursor:default; color:#6366f1;}
+  .chip.solid{background:#eef2ff;}
+  .chip.gray{background:#f1f5f9; border-color:#e2e8f0; color:#64748b;}
+  .agg{display:inline-block; font-size:.72rem; background:#fef9c3; border:1px solid #fde047;
+       color:#854d0e; border-radius:6px; padding:3px 9px;}
+  .count{font-weight:800; color:var(--new);}
+  .count-mute{color:#94a3b8;}
+  .btn{display:inline-block; font-size:.72rem; border-radius:6px; padding:4px 10px; font-weight:600;}
+  .btn.app{background:#dcfce7; color:#166534; border:1px solid #86efac;}
+  .btn.hold{background:#fef3c7; color:#92400e; border:1px solid #fcd34d;}
+  .btn.rej{background:#fee2e2; color:#991b1b; border:1px solid #fca5a5;}
+  .btn.dis{background:#f1f5f9; color:#94a3b8; border:1px solid #e2e8f0;}
+  .ck{width:13px;height:13px;border:1.5px solid #94a3b8;border-radius:3px;display:inline-block;}
+  .ck.on{background:var(--new);border-color:var(--new);}
+  .kpi{border:1px solid #e2e8f0; border-radius:8px; padding:8px 10px; background:#fafcff;}
+  .kpi .big{font-size:1.35rem; font-weight:800; line-height:1.1;}
+  .kpi .lbl{font-size:.68rem; color:#64748b;}
+  .kpi .delta-up{color:#16a34a; font-weight:700; font-size:.72rem;}
+  .kpi .delta-dn{color:#dc2626; font-weight:700; font-size:.72rem;}
+  .star{color:#f59e0b;}
+  svg.spark{display:block;}
+  .ph{flex:1; display:flex; align-items:center; justify-content:center; color:#94a3b8;
+      font-size:.74rem; text-align:center; border:1px dashed #cbd5e1; border-radius:8px; padding:10px;}
+
+  .note{font-size:.82rem; color:var(--muted); margin:10px 0 0; padding-top:8px;
+       border-top:1px dashed #e2e8f0;}
+  .note b{color:var(--ink);}
+  .verdict{margin-top:8px; font-size:.74rem; font-weight:700;}
+  .verdict.gap{color:var(--us);} .verdict.win{color:var(--new);} .verdict.strong{color:var(--ref);}
+
+  /* 보존 자산 우위 섹션 */
+  .assets{background:#f0fdfa; border:1px solid #99f6e4; border-radius:14px;
+       padding:20px 22px; margin:8px 0 30px;}
+  .assets h2{margin:0 0 4px; color:var(--asset); font-size:1.2rem;}
+  .assets .sub{margin:0 0 16px; font-size:.85rem; color:var(--muted);}
+  .acards{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .acard{background:#fff; border:1px solid #99f6e4; border-left:5px solid var(--asset);
+       border-radius:11px; padding:13px 14px;}
+  .acard h4{margin:0 0 6px; font-size:.92rem; color:var(--asset);}
+  .acard p{margin:0; font-size:.8rem; color:var(--muted);}
+  .acard .none{display:inline-block; margin-top:8px; font-size:.7rem; font-weight:700;
+       background:#ccfbf1; color:#0f766e; border-radius:999px; padding:2px 9px;}
+
+  .footer{font-size:.78rem; color:var(--muted); border-top:1px solid var(--line);
+       padding-top:14px; margin-top:8px;}
+  .footer code{background:#eef2f7; border-radius:4px; padding:1px 5px;}
+
+  @media (max-width:980px){ .cmp{grid-template-columns:1fr;} .acards{grid-template-columns:1fr;} }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="hd">
+    <h1>O4 — 비교 와이어프레임 · 레퍼런스 ↔ 우리 현재 ↔ 우리 개선</h1>
+    <p class="meta">도메인: 펫 커머스 운영자 콘솔(B2B · 운영툴+커머스+BI 교차) ·
+       레퍼런스: Linear · Retool · Stripe Dashboard · Amplitude/Mixpanel · Baymard · 무신사 ·
+       핵심여정: 소싱 후보 검수 → 결정 → 성과 대시보드 · 입력: W1/W3/W4 (2026-05-31)</p>
+    <div class="legend">
+      <span><i class="dot d-ref"></i> 레퍼런스(베스트 패턴)</span>
+      <span><i class="dot d-us"></i> 우리 현재(W3 격차)</span>
+      <span><i class="dot d-new"></i> 우리 개선(이번 세션 구현 완료)</span>
+      <span><i class="dot d-asset"></i> 보존 자산(레퍼런스에 없는 우위)</span>
+    </div>
+  </header>
+
+  <div class="intro">
+    각 격차 차원을 <strong>3열</strong>로 나란히 둔다. 가운데 열의 빨간 박스는 W3 격차 매트릭스가 짚은
+    <strong>이전 상태</strong>이고, 오른쪽 초록 박스는 <strong>이번 세션에 이미 구현·라이브 검증한 결과</strong>다.
+    개선은 레퍼런스 UX 패턴을 <strong>복제</strong>한 것이 아니라, 우리 고유 자산(권리 배지 · OpportunityScore 5차원 ·
+    AI 피팅 시작률 북극성) <strong>위에</strong> 얹어 재구성했다. 레퍼런스의 다크패턴(허위 긴급성·숨은 비용·취소 방해)은
+    운영 의사결정 도구의 <strong>완전 투명 원칙</strong>과 정반대이므로 차용 제외.
+  </div>
+
+  <!-- ============ 차원 1: 적용 필터 칩 ============ -->
+  <section class="dim">
+    <div class="dim-head">
+      <span class="dim-no">차원 1</span>
+      <h2 class="dim-title">적용 필터 칩 (개별 제거)</h2>
+      <span class="dim-src">Linear · Baymard(미충족 20%)</span>
+      <span class="sev high">격차 High</span>
+    </div>
+    <div class="cmp">
+      <div class="panel ref">
+        <p class="ptag">① 레퍼런스 (베스트)</p>
+        <h3>Linear — 적용 조건이 칩으로 가시</h3>
+        <div class="wire">
+          <div class="row">
+            <span class="chip">상태: 진행중 <span class="x">×</span></span>
+            <span class="chip">담당: 나 <span class="x">×</span></span>
+            <span class="chip">우선순위: 높음 <span class="x">×</span></span>
+          </div>
+          <div class="bar">툴바: + Filter &nbsp; | &nbsp; <u>Clear all</u></div>
+          <div class="bar">…리스트 (필터 결과)</div>
+        </div>
+        <p class="note"><b>강함:</b> 걸린 조건마다 개별 칩 + X. "무엇으로 좁혀졌나"가 항상 보이고
+          한 조건만 핀셋 해제 가능. <span class="verdict strong">레퍼런스 우위</span></p>
+      </div>
+      <div class="panel us">
+        <p class="ptag">② 우리 현재 (격차)</p>
+        <h3>집계 배지 + "초기화"만 존재</h3>
+        <div class="wire">
+          <div class="row">
+            <span class="agg">필터 3개 적용 중</span>
+            <span class="btn dis">초기화</span>
+          </div>
+          <div class="ph">어느 조건이 걸렸는지 추적 불가<br>개별 해제 불가 (전체 초기화만)</div>
+        </div>
+        <p class="note"><b>격차:</b> "필터 N개 적용 중" 집계 숫자만 — 카피 권리·상태·소스 중
+          무엇이 걸렸는지 알 수 없어 빈 결과 자가진단이 어렵다. <span class="verdict gap">개별 칩 부재</span></p>
+      </div>
+      <div class="panel new">
+        <p class="ptag">③ 우리 개선 (구현 완료)</p>
+        <h3>개별 제거 칩 — 권리 자산 위에 결합</h3>
+        <div class="wire">
+          <div class="row">
+            <span class="chip solid">카피 권리: 미확인 <span class="x">×</span></span>
+            <span class="chip solid">상태: 신규 <span class="x">×</span></span>
+            <span class="chip solid">카테고리: FOOD <span class="x">×</span></span>
+          </div>
+          <div class="bar"><u>초기화(Clear All)</u> — 기존 유지</div>
+          <div class="bar">…후보 리스트</div>
+        </div>
+        <p class="note"><b>해결책:</b> 집계 배지를 <b>개별 제거 가능한 칩</b>으로 분해.
+          권리 배지(보존 자산)의 CLEAR/UNCLEAR/UNKNOWN 라벨을 칩에 그대로 노출.
+          <span class="verdict win">O1-A 완료 · 라이브 검증</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 차원 2: 실시간 결과 수 ============ -->
+  <section class="dim">
+    <div class="dim-head">
+      <span class="dim-no">차원 2</span>
+      <h2 class="dim-title">실시간 결과 수</h2>
+      <span class="dim-src">Linear ∩ Baymard(미충족 42%) ∩ Mixpanel — 3중 수렴</span>
+      <span class="sev high">격차 High</span>
+    </div>
+    <div class="cmp">
+      <div class="panel ref">
+        <p class="ptag">① 레퍼런스 (베스트)</p>
+        <h3>실시간 매칭 카운트 + aria-live</h3>
+        <div class="wire">
+          <div class="bar">필터 적용 → <span class="count">128 results</span> 즉시 갱신</div>
+          <div class="bar">facet별 사전 건수: 진행중(84) · 완료(44)</div>
+          <div class="ph">스크린리더가 결과 변화를 음성 안내<br>(aria-live)</div>
+        </div>
+        <p class="note"><b>강함:</b> 조건을 바꿀 때마다 결과 수가 즉시 갱신 → 0건 옵션 헛클릭 방지.
+          <span class="verdict strong">레퍼런스 우위</span></p>
+      </div>
+      <div class="panel us">
+        <p class="ptag">② 우리 현재 (격차)</p>
+        <h3>data.total 반환되나 미노출</h3>
+        <div class="wire">
+          <div class="bar">API 응답에 <code>data.total</code> 존재…</div>
+          <div class="ph"><span class="count-mute">하지만 필터 영역에 결과 수 미표시</span><br>aria-live 없음</div>
+          <div class="bar">…후보 3건만 표시 → "왜 3개뿐?" 혼란</div>
+        </div>
+        <p class="note"><b>격차:</b> 백엔드는 총 개수를 주는데 화면에 안 보여,
+          누적 필터로 인한 빈 결과를 운영자가 스스로 진단할 단서가 없다. <span class="verdict gap">결과 수 미가시</span></p>
+      </div>
+      <div class="panel new">
+        <p class="ptag">③ 우리 개선 (구현 완료)</p>
+        <h3>리스트 헤드 "결과 N건" + aria-live</h3>
+        <div class="wire">
+          <div class="row">
+            <span class="chip solid">카피 권리: 미확인 <span class="x">×</span></span>
+            <span class="chip solid">상태: 신규 <span class="x">×</span></span>
+          </div>
+          <div class="bar">검색 결과 <span class="count">12건</span> &nbsp;<small>(필터 갱신 시 실시간)</small></div>
+          <div class="bar">…후보 리스트</div>
+        </div>
+        <p class="note"><b>해결책:</b> 적용 칩 바로 아래 <b>실시간 결과 N건</b> 노출 + <code>aria-live</code> 영역으로
+          스크린리더 안내. 칩 제거 → 결과 수 즉시 반영. <span class="verdict win">O1-A 완료 · 라이브 검증</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 차원 3: bulk 결정 ============ -->
+  <section class="dim">
+    <div class="dim-head">
+      <span class="dim-no">차원 3</span>
+      <h2 class="dim-title">대량(bulk) 결정</h2>
+      <span class="dim-src">Retool · Eleken bulk-action</span>
+      <span class="sev high">격차 High</span>
+    </div>
+    <div class="cmp">
+      <div class="panel ref">
+        <p class="ptag">① 레퍼런스 (베스트)</p>
+        <h3>PK 선택 영속 + 컨텍스트 액션 바</h3>
+        <div class="wire">
+          <div class="row"><span class="ck on"></span><span class="ck on"></span><span class="ck on"></span> 행 선택</div>
+          <div class="bar"><b>14건 선택</b> &nbsp; <span class="btn app">승인</span> <span class="btn hold">보류</span> <span class="btn rej">거절</span></div>
+          <div class="ph">페이지 넘김에도 선택 유지<br>대량 거절 = 확인 모달, 가역 = Undo 토스트</div>
+        </div>
+        <p class="note"><b>강함:</b> 선택이 필터·페이지를 가로질러 살아남아 범페이지 배치 처리.
+          <span class="verdict strong">레퍼런스 우위</span></p>
+      </div>
+      <div class="panel us">
+        <p class="ptag">② 우리 현재 (격차)</p>
+        <h3>체크박스 최대 3개 (비교 전용)</h3>
+        <div class="wire">
+          <div class="row"><span class="ck on"></span><span class="ck on"></span><span class="ck"></span> 최대 3개</div>
+          <div class="bar btn dis">비교하기 (결정 액션 없음)</div>
+          <div class="ph">범페이지 bulk 승인/거절 워크플로우 부재<br>한 건씩 개별 결정만</div>
+        </div>
+        <p class="note"><b>격차:</b> 체크박스가 "비교"용으로 3개 제한, 다건 승인·거절·워치리스트가 없어
+          검수 큐를 한 건씩 처리해야 한다. <span class="verdict gap">bulk 결정 부재</span></p>
+      </div>
+      <div class="panel new">
+        <p class="ptag">③ 우리 개선 (구현 완료)</p>
+        <h3>일괄 결정 액션 바 — 권리 게이트 결합</h3>
+        <div class="wire">
+          <div class="row"><span class="ck on"></span><span class="ck on"></span><span class="ck on"></span> 다중 선택</div>
+          <div class="bar"><b>5건 선택</b> &nbsp; <span class="btn app">승인</span> <span class="btn hold">보류</span> <span class="btn rej">거절</span></div>
+          <div class="bar"><span class="chip gray">권리 UNKNOWN 1건 — 승인 비활성 ⓘ</span></div>
+        </div>
+        <p class="note"><b>해결책:</b> 선택 시 <b>일괄 결정 액션 바</b> 등장(승인/보류/거절).
+          권리 불명확 후보는 18-lock #4에 따라 해당 결정 비활성+사유 — 자산이 안전장치로 작동.
+          <span class="verdict win">O1-B 완료 · 라이브 검증</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 차원 4: KPI 대시보드 북극성/기간비교 ============ -->
+  <section class="dim">
+    <div class="dim-head">
+      <span class="dim-no">차원 4</span>
+      <h2 class="dim-title">KPI 대시보드 — 북극성 / 기간 비교</h2>
+      <span class="dim-src">Amplitude(Tiered Metric) · Stripe(기간 delta)</span>
+      <span class="sev med">격차 Medium</span>
+    </div>
+    <div class="cmp">
+      <div class="panel ref">
+        <p class="ptag">① 레퍼런스 (베스트)</p>
+        <h3>진입 즉시 KPI ≤5 + vs 이전 기간</h3>
+        <div class="wire">
+          <div class="kpi">
+            <div class="lbl">활성화율</div>
+            <div class="big">62%</div>
+            <span class="delta-up">▲ +4.2% vs 지난 기간</span>
+          </div>
+          <div class="bar">큰 숫자 + baseline/target + sparkline + delta 화살표</div>
+        </div>
+        <p class="note"><b>강함:</b> 대시보드 진입 즉시 1순위 지표가 큰 숫자 + 기간 비교 delta로 보인다.
+          <span class="verdict strong">레퍼런스 우위</span></p>
+      </div>
+      <div class="panel us">
+        <p class="ptag">② 우리 현재 (격차)</p>
+        <h3>8 모듈 카드 · KPI 요약 0 · delta 없음</h3>
+        <div class="wire">
+          <div class="row">
+            <span class="bar">소싱</span><span class="bar">후보</span><span class="bar">Creative</span><span class="bar">Connector</span>
+          </div>
+          <div class="ph">진입 시 1순위 지표 2-click penalty<br>KpiCard에 trend(상승/하락) 필드 없음</div>
+        </div>
+        <p class="note"><b>격차:</b> 대시보드가 모듈 진입 카드 8개뿐이라 북극성 KPI를 보려면 클릭이 더 필요하고,
+          "지난주 대비" 비교가 없다. <span class="verdict gap">진입 KPI · 기간 비교 미노출</span></p>
+      </div>
+      <div class="panel new">
+        <p class="ptag">③ 우리 개선 (구현 완료)</p>
+        <h3>북극성 mini-card + 기간 비교 추세</h3>
+        <div class="wire">
+          <div class="kpi">
+            <div class="lbl"><span class="star">★</span> AI 피팅 시작률 (북극성)</div>
+            <div class="big">38.4%</div>
+            <span class="delta-up">▲ +5.1% vs 지난 기간</span>
+          </div>
+          <div class="bar">대시보드 상단 mini-card — 2-click penalty 제거</div>
+        </div>
+        <p class="note"><b>해결책:</b> 대시보드 상단에 <b>북극성 KPI mini-card</b>(O1-E) +
+          KpiCard에 <b>기간 비교 추세 화살표</b>(O1-D, 상승/하락 +N%). 별/임계 3단계 강조는 보존.
+          <span class="verdict win">O1-D · O1-E 완료</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 차원 5: 시계열 차트 ============ -->
+  <section class="dim">
+    <div class="dim-head">
+      <span class="dim-no">차원 5</span>
+      <h2 class="dim-title">시계열 차트 (추세)</h2>
+      <span class="dim-src">Amplitude · Mixpanel (일/주/월 동적 차트)</span>
+      <span class="sev high">격차 High</span>
+    </div>
+    <div class="cmp">
+      <div class="panel ref">
+        <p class="ptag">① 레퍼런스 (베스트)</p>
+        <h3>일/주/월 동적 추세 차트</h3>
+        <div class="wire">
+          <svg class="spark" width="100%" height="120" viewBox="0 0 240 120" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="0,90 40,72 80,80 120,55 160,48 200,34 240,28" fill="none" stroke="#7c3aed" stroke-width="3"/>
+            <line x1="0" y1="110" x2="240" y2="110" stroke="#cbd5e1" stroke-width="1"/>
+          </svg>
+          <div class="row"><span class="chip gray">일</span><span class="chip gray">주</span><span class="chip">월</span></div>
+        </div>
+        <p class="note"><b>강함:</b> 기간 단위를 전환하며 추세를 즉시 파악 → 데이터 기반 의사결정.
+          <span class="verdict strong">레퍼런스 우위</span></p>
+      </div>
+      <div class="panel us">
+        <p class="ptag">② 우리 현재 (격차)</p>
+        <h3>placeholder 3개 (BE 미구현 명시)</h3>
+        <div class="wire skel">
+          <div class="ph">시계열 미구현 — 추세 파악 불가<br>"BE 미구현" placeholder 3장</div>
+        </div>
+        <p class="note"><b>격차:</b> 피팅률·깔때기·구매 추세 자리가 빈 placeholder라 시간에 따른 변화를
+          전혀 볼 수 없다. <span class="verdict gap">시계열 미구현</span></p>
+      </div>
+      <div class="panel new">
+        <p class="ptag">③ 우리 개선 (구현 완료)</p>
+        <h3>의존성 0 · inline SVG 3 카드 (일/주/월)</h3>
+        <div class="wire">
+          <svg class="spark" width="100%" height="100" viewBox="0 0 240 100" preserveAspectRatio="none" aria-hidden="true">
+            <polyline points="0,78 40,64 80,70 120,50 160,40 200,30 240,22" fill="none" stroke="#16a34a" stroke-width="3"/>
+            <line x1="0" y1="92" x2="240" y2="92" stroke="#cbd5e1" stroke-width="1"/>
+          </svg>
+          <div class="row">
+            <span class="chip gray">일</span><span class="chip gray">주</span><span class="chip solid">월</span>
+            &nbsp;<small>피팅률 · 깔때기 · 구매 3 카드</small>
+          </div>
+        </div>
+        <p class="note"><b>해결책:</b> 일/주/월 전환 <b>시계열 차트 3종</b>(피팅률·깔때기·구매)을
+          <b>외부 차트 라이브러리 의존성 0</b>으로 inline SVG 구현 — 번들 부담 없이 추세 가시화.
+          <span class="verdict win">O1-C 완료 · 신규 구현</span></p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ 보존 자산 = 레퍼런스에 없는 우위 ============ -->
+  <section class="assets">
+    <h2>◆ 우리 고유 자산 — 레퍼런스에 없는 우위 (차용보다 우위)</h2>
+    <p class="sub">아래 자산은 Linear·Retool·Stripe·Amplitude·무신사 어디에도 없다. 위의 개선은 이 자산을
+       <strong>훼손하지 않고 그 위에</strong> 레퍼런스 UX를 얹은 것이다. 즉, 우리는 베스트 패턴을 따라가는 동시에
+       레퍼런스가 흉내 낼 수 없는 격차를 이미 보유한다.</p>
+    <div class="acards">
+      <div class="acard">
+        <h4>권리 배지 (18-lock #4)</h4>
+        <p>이미지 / 상세설명 / 카피 <b>3분리</b> + CLEAR·UNCLEAR·UNKNOWN + WCAG AAA.
+           레퍼런스 트러스트 배지보다 정교 — 필터 칩·bulk 게이트의 안전장치로 작동.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+      <div class="acard">
+        <h4>OpportunityScore 5차원</h4>
+        <p>마진 / 트렌드 / 경쟁(saturation·HHI·경쟁사수) / 사이즈 확보. 커머스 카드의 "가격" 자리를
+           점수·마진으로 치환하는 의사결정 근거.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+      <div class="acard">
+        <h4>AI 피팅 시작률 북극성 KPI</h4>
+        <p>PRD §18 #9 1순위 지표. Amplitude Tiered Metric과 정합하되 우리만의 핵심 IP —
+           기간 비교 화살표·mini-card 보강은 이 KPI를 강화하는 방향.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+      <div class="acard">
+        <h4>3계층 사이즈 IP</h4>
+        <p>sizeChart null vs undefined 구분까지 내려가는 사이즈 정밀도 — AI 피팅의 토대.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+      <div class="acard">
+        <h4>Guardrail 5종</h4>
+        <p>Product Truth / AI Disclosure / Claim Risk / SKU Ad Eligibility / UGC Consent —
+           발행·승인 게이트를 서버에서 강제.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+      <div class="acard">
+        <h4>petshop "외부 승인 ≠ 게시" 불변식</h4>
+        <p>HMAC 계약 기반 Connector. 후보는 제안만, 게시 결정권은 petshop 운영자 —
+           다크패턴 없는 완전 투명 의사결정 구조.</p>
+        <span class="none">레퍼런스 없음</span>
+      </div>
+    </div>
+  </section>
+
+  <div class="footer">
+    출처: W1 레퍼런스 해부 · W3 격차 매트릭스 · W4 보존/차용 권고 (모두 <code>_보관/benchmark-2026-05-31/</code>).
+    개선 열은 이번 세션 구현 완료 항목(O1-A~E) 반영. 와이어 박스는 구조 도해이며 실제 캡처 교체 시
+    <code>.wire</code>를 <code>&lt;img src="_screenshots/…png"&gt;</code>로 대체. 다크패턴(허위 긴급성·숨은 비용·취소 방해) 차용 제외.
+  </div>
+
+</div>
+</body>
+</html>

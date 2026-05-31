@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>O5 — A/B 변형안 (후보 필터 조정 효율 · CIG OS)</title>
+<style>
+  :root{
+    --bg:#f5f3ff; --card:#fff; --ink:#1a1a1a; --muted:#5b5b6b; --line:#ddd6fe;
+    --a:#2563eb; --a-bg:#eff6ff; --b:#db2777; --b-bg:#fdf2f8;
+    --ok:#16a34a; --ok-bg:#f0fdf4; --warn:#dc2626; --warn-bg:#fef2f2; --amber:#f59e0b;
+    --asset:#0d9488; --asset-bg:#f0fdfa;
+  }
+  *{box-sizing:border-box;}
+  body{font-family:Pretendard,system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
+    background:var(--bg); color:var(--ink); margin:0; padding:24px; line-height:1.65; -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1100px; margin:0 auto;}
+  header.doc{background:var(--card); border:1px solid var(--line); border-radius:16px; padding:22px 24px; margin-bottom:8px;}
+  h1{font-size:1.55rem; margin:0 0 6px;}
+  h2{font-size:1.2rem; margin:40px 0 14px; border-left:4px solid var(--b); padding-left:12px;}
+  h3{font-size:1rem; margin:0 0 8px;}
+  .meta{color:var(--muted); font-size:.86rem; margin:0;}
+  .pill{display:inline-block; font-size:.72rem; padding:2px 9px; border-radius:999px; background:#ede9fe; color:#6d28d9; margin-right:6px; font-weight:600;}
+  .ref{font-size:.78rem; color:var(--muted);}
+  .hyp{background:#fffbeb; border:1px dashed var(--amber); border-radius:12px; padding:16px 18px; margin:18px 0;}
+  .hyp .h0{display:block; font-weight:700; margin-bottom:8px; font-size:1.02rem;}
+  .hyp table{width:100%; border-collapse:collapse; margin-top:6px;}
+  .hyp td{padding:7px 8px; vertical-align:top; font-size:.9rem; border-top:1px solid #fde68a;}
+  .hyp td.lbl{width:78px; font-weight:700; color:#92400e; white-space:nowrap;}
+  .ab{display:grid; grid-template-columns:1fr 1fr; gap:18px;}
+  .variant{background:var(--card); border:2px solid var(--line); border-radius:14px; padding:18px; display:flex; flex-direction:column;}
+  .variant.a{border-color:var(--a);}
+  .variant.b{border-color:var(--b);}
+  .variant .tag{display:inline-block; font-size:.74rem; font-weight:700; padding:3px 10px; border-radius:999px; margin-bottom:10px;}
+  .variant.a .tag{background:var(--a-bg); color:var(--a);}
+  .variant.b .tag{background:var(--b-bg); color:var(--b);}
+  .note{font-size:.84rem; color:var(--muted); margin-top:auto; padding-top:10px;}
+  /* 모형(mock) UI */
+  .mock{border:1px solid var(--line); border-radius:10px; padding:12px; background:#fafafa; margin:10px 0;}
+  .mock .row{display:flex; flex-wrap:wrap; gap:6px; align-items:center;}
+  .badge-agg{display:inline-block; font-size:.78rem; padding:4px 10px; border-radius:8px; background:#eef2ff; color:#3730a3; font-weight:600;}
+  .chip{display:inline-flex; align-items:center; gap:5px; font-size:.78rem; padding:4px 6px 4px 10px; border-radius:999px; background:#fff; border:1px solid #c7d2fe; color:#3730a3;}
+  .chip .x{display:inline-flex; align-items:center; justify-content:center; width:18px; height:18px; border-radius:50%; background:#e0e7ff; color:#4338ca; font-weight:700; line-height:1;}
+  .count{font-size:.82rem; color:#0f766e; font-weight:700; margin-left:auto;}
+  .btn-clear{font-size:.76rem; padding:4px 10px; border-radius:8px; border:1px solid var(--line); background:#fff; color:var(--muted);}
+  table.data{width:100%; border-collapse:collapse; margin-top:10px; background:var(--card); border:1px solid var(--line); border-radius:12px; overflow:hidden;}
+  table.data th,table.data td{padding:10px 12px; text-align:left; font-size:.88rem; border-bottom:1px solid var(--line); vertical-align:top;}
+  table.data th{background:#faf5ff; font-weight:700; font-size:.8rem; color:#581c87;}
+  table.data tr:last-child td{border-bottom:none;}
+  .sev-high{color:var(--warn); font-weight:700;}
+  .sev-guard{color:var(--asset); font-weight:700;}
+  .dir-up{color:var(--ok); font-weight:700;}
+  .dir-down{color:var(--warn); font-weight:700;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:16px;}
+  .panel{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:16px;}
+  .panel.guard{border-color:var(--asset); background:var(--asset-bg);}
+  .panel.danger{border-color:var(--warn); background:var(--warn-bg);}
+  .panel.ok{border-color:var(--ok); background:var(--ok-bg);}
+  .panel h3{display:flex; align-items:center; gap:8px;}
+  ul.tight{margin:8px 0 0; padding-left:20px;}
+  ul.tight li{margin-bottom:6px; font-size:.9rem;}
+  .kv{font-size:.9rem;}
+  .kv b{display:inline-block; min-width:96px; color:var(--muted);}
+  .callout{background:#f0fdfa; border:1px solid #99f6e4; border-radius:12px; padding:14px 16px; margin:14px 0; font-size:.9rem;}
+  .callout b{color:#0f766e;}
+  .darkpattern{background:var(--warn-bg); border:1px solid #fecaca; border-radius:12px; padding:14px 16px; margin:14px 0; font-size:.88rem; color:#7f1d1d;}
+  .stat-grid{display:grid; grid-template-columns:repeat(3,1fr); gap:14px; margin-top:8px;}
+  .stat{background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; text-align:center;}
+  .stat .num{font-size:1.5rem; font-weight:800; color:#6d28d9;}
+  .stat .cap{font-size:.78rem; color:var(--muted); margin-top:4px;}
+  .timeline td{padding:9px 10px; border-bottom:1px solid var(--line); font-size:.88rem;}
+  .timeline td.wk{width:120px; font-weight:700; color:#6d28d9; white-space:nowrap;}
+  footer.doc{margin-top:36px; padding-top:16px; border-top:1px solid var(--line); font-size:.8rem; color:var(--muted);}
+  @media (max-width:768px){
+    .ab,.grid2,.stat-grid{grid-template-columns:1fr;}
+    body{padding:16px;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="doc">
+    <h1>O5 — A/B 변형안: 후보 필터 조정 효율 실험</h1>
+    <p class="meta">도메인: B2B 운영자 콘솔(소싱 후보 검수) · 레퍼런스: Linear · Baymard · Mixpanel · 대상 격차: W3 §A「적용 필터 가시화 / 결과 수 피드백」(둘 다 High) · 생성: 2026-05-31</p>
+    <p class="meta" style="margin-top:6px;"><span class="pill">작성</span>김시우(데이터) · 박소연(기획) &nbsp;|&nbsp; 산출물 계약: hyper-benchmark-audit O5 (artifact-templates §12)</p>
+  </header>
+
+  <!-- ============ (1) 가설 박스 ============ -->
+  <h2>1. 가설 (귀무 / 대립)</h2>
+  <div class="hyp">
+    <span class="h0">🔬 핵심 가설</span>
+    <p style="margin:0 0 10px; font-size:.94rem;">
+      소싱 후보 필터 영역에 <b>적용 필터 칩(개별 X 제거) + 실시간 결과 N건(aria-live)</b>(Linear 패턴)을 도입하면,
+      운영자가 누적된 필터 조건을 추적·개별 해제하는 동작이 단순해져 <b>필터 조정에 드는 시간이 -30% 감소</b>한다.
+    </p>
+    <table>
+      <tr>
+        <td class="lbl">귀무가설 H₀</td>
+        <td>변형 B(칩+결과수)는 변형 A(집계 배지만) 대비 <b>필터 조정 시간을 단축하지 못한다</b>. 즉 <code>μ(B) ≥ μ(A)</code> (조정 시간 평균이 같거나 더 길다).</td>
+      </tr>
+      <tr>
+        <td class="lbl">대립가설 H₁</td>
+        <td>변형 B는 변형 A 대비 <b>필터 조정 시간을 단축한다</b>. 단측: <code>μ(B) ≤ μ(A) × 0.70</code> (평균 30% 이상 단축).</td>
+      </tr>
+      <tr>
+        <td class="lbl">근거</td>
+        <td>W1 cross-cluster 3중 수렴(Linear∩Baymard∩Mixpanel) — "적용 필터 칩 + 실시간 결과 수 + Clear All"이 최고 ROI. <span class="ref">Baymard Product List UX 2025: 적용 필터 미가시화 미충족 20% / 결과수 미노출 미충족 42% [확인됨]</span></td>
+      </tr>
+      <tr>
+        <td class="lbl">메커니즘</td>
+        <td>현행은 "필터 N개 적용 중" <b>집계 배지 + 초기화</b>만 제공 → 어느 조건이 걸렸는지 추적 불가하여, 한 조건만 바꾸려 해도 <b>전체 초기화 후 재설정</b>하는 클릭 낭비 발생(W3 §A High). 칩 개별 X는 이 재설정 루프를 제거한다.</td>
+      </tr>
+    </table>
+  </div>
+  <div class="darkpattern">
+    🚫 <b>다크패턴 차용 금지(제약 준수):</b> 본 실험은 레퍼런스의 UX 명료성 패턴(칩·결과수)만 차용한다.
+    FTC Dark Patterns(허위 긴급성·숨은 비용·취소 방해)는 차용 대상이 아니다 — CIG OS는 운영자 의사결정 도구이므로 <b>완전 투명</b>이 정반대 원칙(W1 클러스터2 §8). 변형 B는 정보를 <b>숨기지 않고 더 드러내는</b> 방향이다.
+  </div>
+
+  <!-- ============ (2) Variant A vs B ============ -->
+  <h2>2. 변형 A(현행) vs 변형 B(개선)</h2>
+  <div class="ab">
+    <div class="variant a">
+      <span class="tag">변형 A · 대조군 (현 구현 그대로)</span>
+      <h3>집계 배지 + 초기화만</h3>
+      <div class="mock">
+        <div class="row">
+          <span class="badge-agg">필터 3개 적용 중</span>
+          <button class="btn-clear">초기화</button>
+        </div>
+        <p style="font-size:.78rem; color:var(--muted); margin:10px 0 0;">↑ 어떤 조건이 걸렸는지는 펼쳐봐야 알 수 있음. 한 조건만 풀려면 전체 초기화 후 재설정.</p>
+      </div>
+      <ul class="tight">
+        <li>"필터 N개 적용 중" 집계 배지만 노출</li>
+        <li>개별 필터 식별/해제 불가 (W3 §A High)</li>
+        <li>결과 수(<code>data.total</code>)는 반환되나 필터 영역에 <b>미노출</b>, <code>aria-live</code> 없음 (W3 §A High)</li>
+      </ul>
+      <p class="note">권리 배지·OpportunityScore·상태칩 8종·URL 동기화 등 <b>기존 자산 전부 유지</b>. 차이는 "적용 필터 표시 방식"뿐.</p>
+    </div>
+
+    <div class="variant b">
+      <span class="tag">변형 B · 실험군 (Linear 칩 패턴 차용)</span>
+      <h3>개별 제거 칩 + 실시간 결과 N건</h3>
+      <div class="mock">
+        <div class="row" style="margin-bottom:8px;">
+          <span class="chip">카피권리: 미확인 <span class="x" aria-label="제거">×</span></span>
+          <span class="chip">상태: 신규 <span class="x" aria-label="제거">×</span></span>
+          <span class="chip">카테고리: HARNESS <span class="x" aria-label="제거">×</span></span>
+          <span class="count" aria-live="polite">결과 12건</span>
+        </div>
+        <div class="row">
+          <button class="btn-clear">전체 초기화</button>
+        </div>
+        <p style="font-size:.78rem; color:var(--muted); margin:10px 0 0;">↑ 각 칩의 ×로 한 조건만 즉시 해제 → 결과수가 즉시 재계산되어 aria-live로 안내.</p>
+      </div>
+      <ul class="tight">
+        <li>적용 조건을 <b>개별 칩</b>으로 분해 + 칩별 × 제거 (Linear)</li>
+        <li>리스트 헤드에 <b>결과 N건</b> 노출 + <code>aria-live="polite"</code> (Baymard/KRDS 의무)</li>
+        <li>"전체 초기화"(Clear All)는 기존대로 유지</li>
+      </ul>
+      <p class="note">정보를 <b>더 드러내는</b> 변경(투명성↑). 다크패턴 0. 기존 자산은 A와 동일하게 전부 보존.</p>
+    </div>
+  </div>
+  <div class="callout">
+    <b>구현 정합 노트(O1-A 연속):</b> 이번 세션에 이미 구현된 O1-A(적용필터칩 개별 제거 + 실시간 결과 N건)가 곧 변형 B다.
+    따라서 본 A/B는 "신규 개발 검증"이 아니라 <b>출시한 개선의 효과 정량 측정 + 가드레일 비저하 확인</b> 목적이다. 변형 A는 칩/결과수 컴포넌트를 feature flag로 off 한 동일 빌드로 노출한다(코드 분기 단일화 → 측정 오염 방지).
+  </div>
+
+  <!-- ============ (3) 측정 지표 표 ============ -->
+  <h2>3. 측정 지표</h2>
+  <table class="data">
+    <thead>
+      <tr><th style="width:24%;">지표</th><th style="width:30%;">정의 / 조작적 측정</th><th style="width:18%;">도구</th><th style="width:14%;">기대 방향</th><th style="width:14%;">성공 기준</th></tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td><b>① 필터 조정 시간</b><br><span class="ref">(1차 지표 · primary)</span></td>
+        <td>필터 패널 첫 상호작용 → 결과 리스트 안정화(마지막 필터 이벤트 후 결과수 변경 없는 상태)까지 경과 시간. 세션별 중앙값.</td>
+        <td>제품 이벤트 로그 (filter_changed / results_settled)</td>
+        <td class="dir-down">▼ 감소</td>
+        <td><b>−30% 이상</b> (B 중앙값 ≤ A×0.70)</td>
+      </tr>
+      <tr>
+        <td>② 필터 재설정 클릭 수</td>
+        <td>"전체 초기화" 클릭 + 직후 5초 내 재적용 필터 수. 누적 필터 풀기 위한 초기화 의존도 프록시.</td>
+        <td>이벤트 로그 (clear_all, filter_applied)</td>
+        <td class="dir-down">▼ 감소</td>
+        <td>유의한 감소 (보조 근거)</td>
+      </tr>
+      <tr>
+        <td>③ 후보 검토 처리량</td>
+        <td>세션당 운영자가 Decision(승인/보류/거절/워치리스트)을 내린 후보 수 / 세션 시간.</td>
+        <td>Decision 로그 + AuditLog (18결정 #8)</td>
+        <td class="dir-up">▲ 증가 또는 비저하</td>
+        <td>저하 없음, 이상적 +5% 이상</td>
+      </tr>
+      <tr>
+        <td>④ 운영자 만족도 (SEQ)</td>
+        <td>"방금 후보 검수 작업이 얼마나 쉬웠습니까?" Single Ease Question 1–7. 세션 종료 시 인터셉트.</td>
+        <td>인앱 마이크로 설문</td>
+        <td class="dir-up">▲ 증가</td>
+        <td>평균 +0.5점 이상 (7점 척도)</td>
+      </tr>
+      <tr>
+        <td><span class="sev-guard">⑤ AI 피팅 시작률</span><br><span class="ref">(북극성 KPI · 가드레일)</span></td>
+        <td>PRD §18 #9 북극성. 이 실험의 직접 대상은 아니나, 소싱 검수 UX 변경이 다운스트림(승인→Creative→피팅 콘텐츠) 품질을 <b>훼손하지 않는지</b> 감시.</td>
+        <td>Performance Loop 집계 metrics</td>
+        <td class="sev-guard">━ 비저하 가드</td>
+        <td><b>하락 없음</b> (−2% 초과 하락 시 즉시 롤백)</td>
+      </tr>
+    </tbody>
+  </table>
+  <div class="panel guard" style="margin-top:14px;">
+    <h3>🛡️ 가드레일 설계 원칙 (자산 보존)</h3>
+    <p style="margin:6px 0 0; font-size:.9rem;">
+      변형 B는 <b>권리 배지(18-lock #4) · OpportunityScore 5차원 · 3계층 사이즈 IP · Guardrail 5종 · "외부 승인 ≠ 게시" 불변식</b>을 일절 건드리지 않는다.
+      북극성 지표(AI 피팅 시작률)는 1차 지표가 아니라 <b>비저하 가드레일</b>로만 둔다 — 필터 UX 최적화가 후보 품질·게시 정합·콘텐츠 전환을 역행시키지 않음을 보증하기 위함이다.
+    </p>
+  </div>
+
+  <!-- ============ (4) 표본 / 기간 / 유의수준 ============ -->
+  <h2>4. 표본 · 기간 · 유의수준</h2>
+  <div class="grid2">
+    <div class="panel">
+      <h3>실험 단위 &amp; 배정</h3>
+      <p class="kv"><b>실험 단위</b> 운영자(User) 단위 배정 — 동일 운영자가 두 변형을 오가면 학습 효과 오염되므로 <b>운영자별 고정</b>.</p>
+      <p class="kv"><b>배정 방식</b> 50:50 무작위 (User UUID 해시 버킷). RBAC Operator/Admin/Owner 역할 균형 보정.</p>
+      <p class="kv"><b>제외</b> 신규 온보딩 7일 미만 운영자(학습 노이즈), 일 1세션 미만 비활성 계정.</p>
+    </div>
+    <div class="panel">
+      <h3>표본 크기 산정</h3>
+      <p class="kv"><b>효과크기</b> 목표 −30% (대립가설), 보수적 검출 한계 −15%.</p>
+      <p class="kv"><b>α (유의수준)</b> 0.05 (단측 — 방향 명확).</p>
+      <p class="kv"><b>검정력 1−β</b> 0.80.</p>
+      <p class="kv"><b>필요 표본</b> 운영자 수가 제한적이면 <b>세션 단위 반복측정</b>으로 표본 확보. 운영자 풀이 작을 경우(내부 도구 특성) → 아래 ⑥ 대안 참조.</p>
+    </div>
+  </div>
+  <div class="stat-grid">
+    <div class="stat"><div class="num">50:50</div><div class="cap">무작위 배정 비율 (운영자 단위)</div></div>
+    <div class="stat"><div class="num">2주 (최소)</div><div class="cap">관측 기간 — 주중/주말 소싱 주기 1회 이상 포함</div></div>
+    <div class="stat"><div class="num">α=0.05 / 80%</div><div class="cap">단측 유의수준 / 검정력</div></div>
+  </div>
+  <div class="panel" style="margin-top:14px;">
+    <h3>⑥ 소표본 대안 (내부 운영자 도구 현실 반영) <span class="ref">— [강한추정] 운영자 풀이 통계 검정력에 못 미칠 경우</span></h3>
+    <ul class="tight">
+      <li><b>피험자 내 교차 설계(within-subject crossover):</b> 운영자별 1주 A → 1주 B (순서 무작위 카운터밸런싱). 동일 인원으로 검정력 확보, 개인차 통제.</li>
+      <li><b>분석 기법:</b> 세션 다수 → 운영자 임의효과(mixed-effects model) 또는 Wilcoxon signed-rank(시간 분포 우편향 대비 비모수).</li>
+      <li><b>정성 보강:</b> 정량 검정력 부족 시 SEQ + 5명 내외 사용성 인터뷰를 의사결정 보조 근거로 동급 취급(소표본 내부도구 표준).</li>
+    </ul>
+  </div>
+
+  <!-- ============ (5) 성공 / 롤백 기준 ============ -->
+  <h2>5. 성공 / 롤백 기준</h2>
+  <div class="grid2">
+    <div class="panel ok">
+      <h3>✅ 성공 (변형 B 전면 채택)</h3>
+      <ul class="tight">
+        <li><b>1차:</b> 필터 조정 시간 −30% 이상, 단측 p &lt; 0.05 (소표본 시 crossover 기준 충족).</li>
+        <li><b>가드레일 동시 충족:</b> AI 피팅 시작률 하락 없음(−2% 이내), 후보 검토 처리량 비저하.</li>
+        <li><b>보조:</b> SEQ 만족도 +0.5점 이상 또는 재설정 클릭 수 유의 감소.</li>
+        <li>→ feature flag 100% on, 변형 A 코드 경로 제거 일정 등록.</li>
+      </ul>
+    </div>
+    <div class="panel danger">
+      <h3>⛔ 롤백 / 보류</h3>
+      <ul class="tight">
+        <li><b>즉시 롤백(킬 스위치):</b> AI 피팅 시작률 −2% 초과 하락, 또는 후보 검토 처리량 −5% 초과 하락, 또는 신규 콘솔 에러/접근성 회귀 발생.</li>
+        <li><b>보류(불충분):</b> 1차 지표 개선이 통계적으로 유의하지 않음(p ≥ 0.05) &amp; 효과크기 −15% 미만 → 기간 연장 또는 칩 인터랙션 재설계.</li>
+        <li><b>혼합 결과:</b> 시간은 단축됐으나 만족도/처리량 저하 → 칩 밀도·aria-live 빈도 튜닝 후 재실험.</li>
+      </ul>
+    </div>
+  </div>
+  <div class="callout">
+    <b>윤리·투명성 가드:</b> 운영자(내부 사용자) 대상 실험이므로 사전 고지 + 옵트아웃 제공. 측정은 작업 행동 로그(개인 식별 최소)만 사용하며,
+    <b>고객 개인정보는 저장하지 않는다</b>(금지#6 정합). 다크패턴 0 — 변형 B는 정보를 숨기지 않고 드러내는 방향이라 윤리 리스크가 구조적으로 낮다.
+  </div>
+
+  <!-- 운영 타임라인 -->
+  <h2>6. 운영 타임라인 (요약)</h2>
+  <table class="data timeline">
+    <tr><td class="wk">W0 (준비)</td><td>feature flag + 이벤트 스키마(filter_changed / results_settled / clear_all / decision_made) 계측 검증, A/A 테스트로 버킷 균형·계측 무결성 확인.</td></tr>
+    <tr><td class="wk">W1–W2</td><td>50:50 노출(또는 crossover 1주 교대). 가드레일 대시보드 일일 모니터링 — 킬 스위치 임계 자동 알림(NotificationRule).</td></tr>
+    <tr><td class="wk">W2 종료</td><td>1차 지표 + 가드레일 + SEQ 분석. §5 기준 대조 → 채택 / 롤백 / 연장 결정.</td></tr>
+    <tr><td class="wk">W3 (후속)</td><td>채택 시 100% 롤아웃 + 변형 A 경로 제거. 보류 시 재설계 의제를 SESSION-HANDOFF로 이관.</td></tr>
+  </table>
+
+  <footer class="doc">
+    <p><b>출처 정합:</b> 가설·격차 = W3 §A「적용 필터 가시화/결과 수 피드백」(High, [확인됨]) · 차용 패턴 = W1 cross-cluster 3중 수렴(Linear∩Baymard∩Mixpanel) · 보존 자산/가드레일 = W4 §보존(권리 배지·OpportunityScore·AI 피팅 북극성 KPI) · 변형 B = 이번 세션 구현 O1-A.</p>
+    <p><b>신뢰도:</b> 격차·차용 근거 [확인됨]. 효과크기 −30%·소표본 대안 [강한추정]. 운영자 풀 규모에 따른 검정력 [확인필요] — W0 A/A 단계에서 실측 후 §4 표본 산정 확정.</p>
+    <p><b>제약 준수:</b> 다크패턴 차용 0 · 한국어 · 단일 자기완결 HTML · 외부 이미지 없음(인라인 모형 UI). · 작성: 김시우(데이터)+박소연(기획), HBA O5.</p>
+  </footer>
+
+</div>
+</body>
+</html>
