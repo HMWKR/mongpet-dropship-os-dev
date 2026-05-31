@@ -120,6 +120,10 @@ const OM = 'json';
 /** 페이지당 상품 출력 — default 50 (max 200). limit 미지정 시 default. */
 const DEFAULT_LIMIT = 50;
 
+/** R-HBA (2026-05-31) — exact-N 내부 페이지네이션. limit>200 시 pg 증가로 누적. */
+const DOMEGGOOK_PAGE_SIZE = 200; // 도매꾹 sz 최대
+const DOMEGGOOK_MAX_PAGES = 8; // 안전 상한 (최대 1600 raw)
+
 /** 정렬 — `se` 검색어 사용시 정확도 / `rd` 미사용시 도매꾹 랭킹. */
 const DEFAULT_SORT_WITH_KEYWORD = 'se';
 const DEFAULT_SORT_NO_KEYWORD = 'rd';
@@ -140,30 +144,55 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
   // ─── search ───────────────────────────────────────────────────────────────────
 
   protected async executeSearch(query: WholesaleSearchQuery): Promise<WholesaleRawProduct[]> {
-    const url = this.buildListUrl(query);
-    const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(30_000) });
+    // R-HBA (2026-05-31) — exact-N 내부 페이지네이션. 도매꾹 sz 는 페이지당 최대 200 이므로
+    //   limit 이 200 초과면 pg 를 증가시키며 누적한다. sourceProductId dedup 으로 중복/‘pg 무시’ 방어:
+    //   한 페이지가 신규 0건이거나 PAGE_SIZE 미만이면 소진으로 간주하고 종료(무한루프 차단).
+    const limit = query.limit ?? DEFAULT_LIMIT;
+    const seen = new Set<string>();
+    const acc: WholesaleRawProduct[] = [];
 
-    this.updateRateLimit(response);
+    for (let pg = 1; pg <= DOMEGGOOK_MAX_PAGES && acc.length < limit; pg += 1) {
+      const url = this.buildListUrl({ ...query, limit: DOMEGGOOK_PAGE_SIZE }, pg);
+      const response = await fetch(url, { method: 'GET', signal: AbortSignal.timeout(30_000) });
+      this.updateRateLimit(response);
 
-    if (!response.ok) {
-      const err = new Error(
-        `[DOMEGGOOK] search HTTP ${response.status}: ${response.statusText}`,
-      ) as Error & { status: number };
-      err.status = response.status;
-      throw err;
+      if (!response.ok) {
+        // 첫 페이지 실패 = 검색 실패(circuit breaker 대상). 이후 페이지 실패 = 누적분 보존 후 종료.
+        if (pg === 1) {
+          const err = new Error(
+            `[DOMEGGOOK] search HTTP ${response.status}: ${response.statusText}`,
+          ) as Error & { status: number };
+          err.status = response.status;
+          throw err;
+        }
+        break;
+      }
+
+      const body = (await this.safeParseBody(response)) as DomeggookListResponse | null;
+      if (!body || typeof body !== 'object') {
+        if (pg === 1) throw new Error('[DOMEGGOOK] search: 응답 body parse 실패');
+        break;
+      }
+
+      // 도매꾹 응답 envelope: { domeggook: { header, list: { item: [...] } } } 또는 직접 { header, list }
+      const root = body.domeggook ?? body;
+      const items = root.list?.item ?? [];
+      const itemsArray = Array.isArray(items) ? items : [items];
+
+      let added = 0;
+      for (const item of itemsArray) {
+        const product = this.mapListItemToProduct(item);
+        if (product.sourceProductId && !seen.has(product.sourceProductId)) {
+          seen.add(product.sourceProductId);
+          acc.push(product);
+          added += 1;
+        }
+      }
+      // 소진(페이지 부족) 또는 pg 무시(신규 0건) → 종료.
+      if (itemsArray.length < DOMEGGOOK_PAGE_SIZE || added === 0) break;
     }
 
-    const body = (await this.safeParseBody(response)) as DomeggookListResponse | null;
-    if (!body || typeof body !== 'object') {
-      throw new Error('[DOMEGGOOK] search: 응답 body parse 실패');
-    }
-
-    // 도매꾹 응답 envelope: { domeggook: { header, list: { item: [...] } } } 또는 직접 { header, list }
-    const root = body.domeggook ?? body;
-    const items = root.list?.item ?? [];
-    const itemsArray = Array.isArray(items) ? items : [items];
-
-    return itemsArray.map((item) => this.mapListItemToProduct(item));
+    return acc.slice(0, limit);
   }
 
   // ─── getProduct ───────────────────────────────────────────────────────────────
@@ -209,7 +238,7 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
 
   // ─── URL 빌더 ────────────────────────────────────────────────────────────────
 
-  private buildListUrl(query: WholesaleSearchQuery): string {
+  private buildListUrl(query: WholesaleSearchQuery, page?: number): string {
     const params = new URLSearchParams({
       ver: VER_LIST,
       mode: 'getItemList',
@@ -223,6 +252,8 @@ export class DomeggookAdapter extends BaseWholesaleSourcingAdapter {
     if (query.keyword) params.set('kw', query.keyword);
     if (query.minSupplyPrice !== undefined) params.set('mnp', String(query.minSupplyPrice));
     if (query.maxSupplyPrice !== undefined) params.set('mxp', String(query.maxSupplyPrice));
+    // R-HBA (2026-05-31) — exact-N 페이지네이션. pg 2+ 에서만 설정(1 은 default).
+    if (page && page > 1) params.set('pg', String(page));
 
     // R41-A (송민호, 2026-05-27): categoryPath[0] → 도매꾹 ca 파라미터 설정.
     // R41-C (송민호, 2026-05-27): species 정보 존재 시 PRODUCT_KIND_BY_SPECIES 매핑 우선 사용.

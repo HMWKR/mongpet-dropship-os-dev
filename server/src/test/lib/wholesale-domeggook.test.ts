@@ -167,6 +167,77 @@ describe('DomeggookAdapter.search() — 응답 매핑', () => {
   });
 });
 
+describe('DomeggookAdapter.search() — R-HBA exact-N 내부 페이지네이션', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** no=startNo..startNo+count-1 의 list item count 개 생성. */
+  function mockItems(startNo: number, count: number): unknown[] {
+    return Array.from({ length: count }, (_, i) => ({
+      no: startNo + i,
+      title: `상품 ${startNo + i}`,
+      price: 1000 + i,
+      thumb: `https://img.example.com/${startNo + i}.jpg`,
+      deli: { who: 'B', fee: '2500' },
+    }));
+  }
+
+  it('limit>200 → pg 증가로 다중 페이지 누적 + 정확히 limit 만큼 slice', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        mockJsonResponse({ domeggook: { header: { numberOfPages: 2 }, list: { item: mockItems(1, 200) } } }),
+      )
+      .mockResolvedValueOnce(
+        mockJsonResponse({ domeggook: { header: { numberOfPages: 2 }, list: { item: mockItems(201, 60) } } }),
+      );
+
+    const a = new DomeggookAdapter(credentials, log);
+    const results = await a.search({ keyword: '강아지', limit: 250 });
+
+    expect(results).toHaveLength(250); // 200 + 50 (260 누적 후 slice)
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+    // 1페이지엔 pg 없음(default 1), 2페이지엔 pg=2.
+    expect(fetchSpy.mock.calls[0]![0] as string).not.toContain('pg=');
+    expect(fetchSpy.mock.calls[1]![0] as string).toContain('pg=2');
+    // sz 는 매 페이지 200(DOMEGGOOK_PAGE_SIZE).
+    expect(fetchSpy.mock.calls[0]![0] as string).toContain('sz=200');
+  });
+
+  it('pg 무시(동일 페이지 반복) → 신규 0건 감지 후 종료 (무한루프/중복 차단)', async () => {
+    // 매 호출 동일 200건 반환 — pg 파라미터가 무시되는 최악 케이스 시뮬.
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation(() =>
+        Promise.resolve(
+          mockJsonResponse({ domeggook: { header: { numberOfPages: 5 }, list: { item: mockItems(1, 200) } } }),
+        ),
+      );
+
+    const a = new DomeggookAdapter(credentials, log);
+    const results = await a.search({ keyword: '강아지', limit: 250 });
+
+    // 페이지1=200 신규 → 페이지2=동일(신규 0) → 종료. 중복 0, 무한루프 0.
+    expect(results).toHaveLength(200);
+    expect(fetchSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('limit<=200 → 단일 페이지 (페이지네이션 미발동, 기존 동작)', async () => {
+    const fetchSpy = vi
+      .spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce(
+        mockJsonResponse({ domeggook: { header: { numberOfPages: 1 }, list: { item: mockItems(1, 30) } } }),
+      );
+
+    const a = new DomeggookAdapter(credentials, log);
+    const results = await a.search({ keyword: '강아지', limit: 50 });
+
+    expect(results).toHaveLength(30); // 30건만 존재 (< limit 50)
+    expect(fetchSpy).toHaveBeenCalledTimes(1); // 30 < 200 → 단일 페이지 종료
+  });
+});
+
 describe('DomeggookAdapter.getProduct() — 권리 매핑 (18 lock #4)', () => {
   afterEach(() => {
     vi.restoreAllMocks();

@@ -297,8 +297,8 @@ export function enrichKeywordWithPetPrefix(
  *   over-fetch 후 dedup/권리필터 감쇄분을 흡수하고 통과분을 정확히 targetCount 로 trim.
  */
 const DEFAULT_SOURCING_LIMIT = 50; // createRunSchema.searchIntent.limit default 정합
-const SOURCING_OVERFETCH_FACTOR = 2; // 어댑터당 targetCount×2 회수 (필터 감쇄 버퍼)
-const SOURCING_ADAPTER_FETCH_MAX = 200; // 도매꾹 sz max / 오너클랜 first 합리 상한
+const SOURCING_OVERFETCH_FACTOR = 1.5; // 어댑터당 targetCount×1.5 회수 (필터/dedup 감쇄 버퍼; 2 어댑터 합산 ~3×)
+const SOURCING_ADAPTER_FETCH_MAX = 400; // 어댑터 내부 페이지네이션 상한 (과도 호출 방지). 어댑터가 limit>200 시 자동 페이지 순회.
 
 async function runSourcingInBackground(ctx: {
   runId: string;
@@ -349,7 +349,7 @@ async function runSourcingInBackground(ctx: {
     //   정확히 targetCount 로 trim (부족 시 가용분 전부 + SOURCING_COUNT_SHORTFALL 로그).
     const targetCount = searchIntent.limit ?? DEFAULT_SOURCING_LIMIT;
     const overFetchLimit = Math.min(
-      targetCount * SOURCING_OVERFETCH_FACTOR,
+      Math.ceil(targetCount * SOURCING_OVERFETCH_FACTOR),
       SOURCING_ADAPTER_FETCH_MAX,
     );
 

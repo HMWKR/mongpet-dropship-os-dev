@@ -189,6 +189,10 @@ const PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY: Record<
 
 export { PRODUCT_KIND_TO_OWNERCLAN_CATEGORY_KEY, PRODUCT_KIND_BY_SPECIES_TO_OWNERCLAN_CATEGORY_KEY };
 
+/** R-HBA (2026-05-31) — exact-N cursor 페이지네이션 상수. limit 을 채울 때까지 endCursor 로 순회. */
+const OWNERCLAN_PAGE_SIZE = 100; // 페이지당 first
+const OWNERCLAN_MAX_PAGES = 8; // 안전 상한 (최대 800 raw)
+
 const ITEMS_QUERY = `
   query AllItems($search: String, $first: Int!, $after: String, $category: String) {
     allItems(search: $search, first: $first, after: $after, category: $category) {
@@ -394,18 +398,35 @@ export class OwnerclanAdapter extends BaseWholesaleSourcingAdapter {
       }
     }
 
-    const data = await this.graphqlFetch<OwnerclanItemsResponse>(ITEMS_QUERY, {
-      search: query.keyword ?? null,
-      first: query.limit ?? 50,
-      after: null,
-      category: categoryKey,
-    });
+    // R-HBA (2026-05-31) — exact-N cursor 페이지네이션. limit 을 채울 때까지 pageInfo.endCursor 로 순회.
+    //   페이지가 비거나 hasNextPage=false/endCursor 부재면 소진으로 간주하고 종료(무한루프 차단).
+    const limit = query.limit ?? 50;
+    const acc: WholesaleRawProduct[] = [];
+    let after: string | null = null;
 
-    const edges = data.allItems?.edges ?? [];
-    return edges
-      .map((edge) => edge.node)
-      .filter((node): node is OwnerclanItem => !!node)
-      .map((node) => this.mapItemToProduct(node));
+    for (let page = 0; page < OWNERCLAN_MAX_PAGES && acc.length < limit; page += 1) {
+      // 명시 타입 annotation — 루프 내 after↔data 추론 사이클(TS7022) 차단.
+      const data: OwnerclanItemsResponse = await this.graphqlFetch<OwnerclanItemsResponse>(
+        ITEMS_QUERY,
+        {
+          search: query.keyword ?? null,
+          first: Math.min(limit - acc.length, OWNERCLAN_PAGE_SIZE),
+          after,
+          category: categoryKey,
+        },
+      );
+
+      const edges = data.allItems?.edges ?? [];
+      for (const edge of edges) {
+        if (edge.node) acc.push(this.mapItemToProduct(edge.node));
+      }
+
+      const pageInfo = data.allItems?.pageInfo;
+      if (edges.length === 0 || !pageInfo?.hasNextPage || !pageInfo.endCursor) break;
+      after = pageInfo.endCursor ?? null;
+    }
+
+    return acc.slice(0, limit);
   }
 
   // ─── getProduct ────────────────────────────────────────────────────────────
