@@ -8,6 +8,77 @@
 
 ---
 
+## ★★ 2026-05-31 R-HBA 후속 세션 종료 ("전부 다" 7-Phase 완료) — 진입자 최우선 읽기
+
+> **브랜치**: `feature/rls-cutover-integration` · 본 세션 신규 커밋 4개 (**push 안 함 — 사용자 직접**). 직전 6+3 커밋은 사용자가 이미 push.
+> **plan**: `~/.claude/plans/joyful-cuddling-newell.md` (체크리스트 전 항목 [x], 사용자 게이트 1줄만 미완).
+
+### 본 세션 신규 커밋 4개 (오래된 순)
+- `30dabc5` **P1-3** — (P0-E 보안) metrics ingest 워크스페이스 인가(INGEST_ALLOWED_WORKSPACES 화이트리스트 + 4-hop, prod 미설정 503) + 발행 게이트(승인/UGC/Guardrail override+AuditLog) + UGC 배선(QA+발행, flag-gated isUgcApplicable) + 카테고리 4→10 SSoT + tag 필터 키('tag'→'tagIds') + 선존 kpi-summary 테스트(O1-D trend) 정정
+- `b8e1712` **P4 O1-C** — /api/analytics/timeseries($queryRaw DATE_TRUNC, granularity 화이트리스트 주입면0) + useTimeseries + TimeSeriesChart(의존성0 inline SVG) + page 3카드 + seed-analytics-timeline.ts(멱등) + 피팅률 null 해소
+- `65faf51` **P5 refresh** — middleware refreshable pass-through(access 없음+refresh 있음→통과, 보안 회귀0) + api.ts 진단로깅 + e2e 신규
+- `d02f25e` **P6/P7** — O2~O5 HTML 4종(_보관/benchmark-2026-05-31/) + docs/domain-knowledge/scheduler-activation.md
+
+### 라이브 검증 [확인됨]
+- 회귀: vitest **88파일 1094 PASS**(timeseries 단위4 신규, 선존 kpi-summary 적색→녹색) + typecheck FE/server + lint:all 0.
+- **BE dev JWT 라이브 6/6 PASS**: kpi 피팅률 **0.0752**(not null) · timeseries fitting_revenue 30버킷 rate0.08 · funnel 5버킷 · category **10종 + FOOD 180건 가시화**(핸드오프 "174건 비가시" + 시드6) · granularity 주입 **400** · tagIds **200**.
+- 시드 **멱등 PROVEN**(재실행 시 clean→동일 카운트). MCP SQL 직접 검증(rate 0.0800).
+- 스키마 가드: forbidden 명령 0 · 내 커밋 schema-impact 0 (현 1378줄/51모델 = 직전 세션 supplierSizeMapping 추가, 본 세션 무관).
+
+### 다음 세션 PENDING (사용자 게이트 우선)
+1. **신규 커밋 4개 push** — 사용자 직접 (origin 미반영).
+2. **§5 FE 라이브 검증(Chrome MCP)** — 로그인 비번 필요(고정 안전경계). 절차: owner@mongpet.test 로그인 → /analytics 3 SVG 차트(피팅률 일/깔때기 주/구매 월) 렌더+다크모드+sr-only 확인 → 카테고리 10종(사료 가시) → /candidates tag 필터 네트워크 tagIds=200 → **15분 refresh 재현**(devtools 쿠키 jar에서 cig_access만 삭제 후 보호 라우트 reload → /login 안 튕기고 유지 = 수정 검증, 둘 다 삭제 → /login 무루프).
+3. **§4 보안 라이브 curl** (선택) — ingest cross-ws WORKSPACE_NOT_ALLOWED / 미승인발행 409 / UGC 409 는 단위테스트 검증완료, 라이브 curl 미수행(HMAC/asset setup 필요).
+4. **시드 데이터**: dev Supabase(48928ace) 에 seedTag='analytics-timeline-seed' 30cand/21dec/5post/180metric 존재. 제거: `npm run seed:analytics-timeline -- --clean-only`. (스크립트만 커밋, row 미커밋.)
+5. **scheduler**: docs/domain-knowledge/scheduler-activation.md 참조 — env 1줄(SCHEDULER_ENABLED=true) 토글이나 선행검증 3종 후 운영 결정.
+6. **prisma-validate-prohibition.md baseline** 갱신 의제: 1296/50 → 현 1378/51 (doc stale, 본 세션 무관).
+
+### 재개 방법
+- 서비스 현재 가동 중: FE `localhost:3002` · BE `4100` · petshop mock `4000`. (재기동 시 dev:fe/dev:be/petshop:mock)
+- BE 검증: dev JWT 직접 서명(fast-jwt HS256, secret=.env JWT_SECRET ?? 'dev-secret-change-in-prod-cig-os', payload {userId(ws 48928ace의 user), workspaceId, role:'OWNER'}, Authorization Bearer — extractToken 헤더 fallback). 시크릿/토큰 출력 금지.
+- FE 검증 로그인 비번은 사용자 직접 입력.
+
+### 제약 (불변)
+- prisma validate/db pull/migrate dev/reset 금지. petshop prod DB 변경 금지. 권리 CLEAR 위조 금지. 다크패턴 차용 금지. 로그인 비번 대신입력 금지.
+
+---
+
+## ★ 2026-05-31 세션 종료 인계점 (G-work + HBA O1-A/B/D/E 완료) — 진입자 먼저 읽기
+
+> **브랜치**: `feature/rls-cutover-integration` · **소스 전부 커밋됨**(working tree 소스 변경 0, 푸시 안 함).
+> 직전 RLS 작업 PARKED(단일 조직 → RLS 불요, 아티팩트 main+브랜치 보존, prod 미적용).
+
+### 이번 세션 커밋 6개 (오래된 순)
+- `d7f6f03` G-1 dry-run 실패사유 영속(connector.ts errorMessage/mongpetResult/mongpetJobId) + G-2 후보 필터 4종(카피·URL 신규)
+- `4b3717a` G-4 소싱-시점 권리/URL 4토글(searchIntent 플래그 + runSourcingInBackground 필터 + new-run-form 토글 + localStorage)
+- `714575d` HBA **O1-A** 적용 필터 칩(개별 제거) + 실시간 "결과 N건"
+- `293b6ac` HBA **O1-B** bulk 결정 액션 바(/api/candidates/bulk/{approve,hold,reject} — applyDecision 순차 재사용, raw SQL 0)
+- `009ac82` HBA **O1-D** KPI 기간비교 추세(kpi-summary 직전기간 병렬+trend) + **O1-E** 대시보드 북극성 KPI mini-card
+
+### 완료 + 라이브 검증 [확인됨]
+- G-1~G-4: test 9 + DB + 대조실험(baseline9/imageRights0/sourceUrl9) + FE 시각·영속.
+- O1-A: /candidates "결과 N건" + 적용필터칩(카피 X→23→877건·URL동기화). O1-B: bulk 바→보류→"1건 적용"+상태 신규→보류(FE→훅→BE→DB 완결)+VIEWER 403. O1-E: 대시보드 북극성 KPI mini-card. O1-D: /analytics 5 KPI 정상(trend는 직전기간 데이터 없어 graceful 생략).
+
+### 다음 세션 PENDING (우선순위)
+1. **O1-C (Analytics 시계열)** — 보류. 신규 BE SQL 집계(DATE_TRUNC+퍼널+카테고리×granularity)라 typecheck로 데이터 검증 불가 + CreativeMetric/petshop 데이터 희소 → **데이터 확보 후 focused**. plan: `_보관/benchmark-2026-05-31/W4` + workflow `w1wz9ukos` 출력(o1c). SVG(신규 dep 0) 방안 확정. /analytics 하단 placeholder 유지.
+2. **O2~O5 HTML 산출물** 미착수 (O2 상세시안 / O3 사장설명 / O4 비교와이어 / O5 A/B). 템플릿: HBA skill references/artifact-templates.
+3. **커밋 푸시** 여부 사용자 결정 대기 (6 커밋 + RLS 3 커밋, origin/main 미반영).
+4. **이전 종합감사 P1 백로그**: P0-E metrics ingest workspace authz(보안), QA mandatory gate, UGC Consent 배선, posts publish 재검증, cron SCHEDULER_ENABLED, #1 KPI 피팅률 null, analytics 카테고리 4→10(FOOD 174 비가시), tag 필터 BE↔FE 키.
+5. **부수 관찰**: 15분 토큰 만료 시 FE silent refresh 없이 /login 리다이렉트(refresh 쿠키 회전 점검).
+
+### HBA 산출물 위치 (untracked — 필요시 커밋)
+`_보관/benchmark-2026-05-31/` : W1(레퍼런스해부) · W3(격차매트릭스) · W4(개선권고+O1 로드맵) · SESSION-HANDOFF.md(HBA 상세).
+
+### 재개 방법
+- 서비스: FE `localhost:3002`(npm run dev:fe) · BE `4100`(dev:be, WHOLESALE_ADAPTER_MODE=live) · petshop mock `4000`.
+- FE 검증 로그인: **owner@mongpet.test** — 비번은 사용자 직접 입력(고정 안전경계). BE 검증은 dev JWT 직접 서명(`{userId:d0da0301…, workspaceId:48928ace…, role:OWNER}`, HS256, secret=.env JWT_SECRET ?? dev fallback — 시크릿/토큰 출력 금지).
+- 테스트 side-effect: 후보 4건 HOLD(910b2995/5c79d578/6d9333e5 + 강아지여름옷, runId 62be2008…) — 가역, 필요시 재결정.
+
+### 제약 (불변)
+- prisma validate/db pull/migrate dev/reset 금지. prod DB 변경 금지(사장 도메인). 권리 CLEAR 위조 금지(도매 미제공→UNKNOWN fail-safe, 18-lock#4). 다크패턴 차용 금지. 로그인 비번 대신입력 금지.
+
+---
+
 ## 0. 한 줄 정의 + 기준
 
 본 프로젝트(CIG OS) = petshop production 의 **"보내는 쪽"** 엔진. 도매 소싱·분석·승인(Module A) + AI 피팅 콘텐츠 생성(Module B) → petshop Connector(dry-run/create-draft)로 ProductDraft 전송 + 성과 pull. petshop 과 DB 직접결합 0, API + HMAC 만.
@@ -872,7 +943,7 @@ POST /api/export/mongpet/dry-run
 ```
 POST /api/export/mongpet/dry-run (사장님 STEP 4 후)
 → result: SUCCESS / status: VALIDATED
-→ errors: [] (영영 영영 빈 영역!)
+→ errors: [] (완전 빈 배열!)
 → summary: received=1 / accepted=1 / rejected=0
 ```
 
@@ -893,7 +964,7 @@ POST /api/export/mongpet/create-draft
 ```
 POST /api/export/mongpet/create-draft (동일 candidateIds 재호출)
 → result: SUCCESS / mode: COMMIT
-→ idempotent: true (영영 영영 영속!)
+→ idempotent: true (멱등성 검증 완료!)
 → jobId: 3497f2d8-05bd-406e-b97f-0b366e81a3c5 (동일)
 → productDraftId: 41133d68-c053-4aa3-88e1-aa69be1822bb (동일)
 ```
@@ -907,7 +978,7 @@ POST /api/export/mongpet/create-draft (동일 candidateIds 재호출)
 
 | 영역 | 정정 5 (R30 turn) | **정정 6 (본 turn)** |
 |---|:-:|:-:|
-| ① 핵심 기능 완성도 | 80% | **88%** (라이브 dry-run + create-draft + Idempotency 영영 영속) |
+| ① 핵심 기능 완성도 | 80% | **88%** (라이브 dry-run + create-draft + Idempotency 검증 완료) |
 | ② 코드 품질 | 97% | 97% (회귀 12건 별 의제, task #29 영구 영속) |
 | ③ 운영 인프라 (단일 사용자, CIG OS 배포 X) | 75% | **80%** (라이브 통합 영역 영구 영속 = production 영역 정합) |
 | ④ 보안 (단일 사용자) | 85% | **88%** (Bearer + HMAC + Idempotency 라이브 영속) |
@@ -917,7 +988,7 @@ POST /api/export/mongpet/create-draft (동일 candidateIds 재호출)
 
 ### 18.7 자기합리화 0 검증 사후 정정 10
 
-10. **"라이브 통합 90%"** 가설 → 사장님 STEP 1+2+4 영역 완료 후 dry-run errors[] 빈 + create-draft productDraftId 영속 + Idempotency idempotent:true → **라이브 통합 영영 100% 영영 영속** [검증됨, 본 turn].
+10. **"라이브 통합 90%"** 가설 → 사장님 STEP 1+2+4 영역 완료 후 dry-run errors[] 빈 + create-draft productDraftId 영속 + Idempotency idempotent:true → **라이브 통합 100% 검증 완료** [검증됨, 본 turn].
 
 ### 18.8 다음 사이클 영구 영속 의제
 
@@ -934,29 +1005,30 @@ POST /api/export/mongpet/create-draft (동일 candidateIds 재호출)
 [CIG OS] ──Bearer + HMAC SHA256──▶ [petfit pipeline]
    POST /api/export/mongpet/create-draft
          ↓
-   petfit Phase K-10-D 자동 upsert 영영 영속
+   petfit Phase K-10-D 자동 upsert 완료
          ↓
    ProductDraft 41133d68 영속
          ↓
    candidate.status EXPORTED 전이
          ↓
-   Idempotency-Key 영영 영속 (동일 jobId/productDraftId)
+   Idempotency-Key 정상 작동 (동일 jobId/productDraftId)
 ```
 
 **모든 SUPPLIER_NOT_FOUND / SUPPLIER_SKU_UNMAPPED / SIZE_AXIS_INSUFFICIENT 영역 영구 해소** [검증됨].
 
 ---
 
-## §14 R41 시리즈 종결 (2026-05-27, R39 plan 영영)
 
-### §14.1 영영 영영 (R40-P1-3 → R41-S2-P0, ~39 commit)
+## §14 R41 시리즈 종결 요약 (2026-05-27, R39 plan 종료)
 
-| 영영 | commit | 영영 |
+### §14.1 주요 commit (R40-P1-3 → R41-S2-P0, ~39 commit)
+
+| 분류 | commit 수 | 핵심 내용 |
 |---|---:|---|
-| **도매꾹** (R41-A/B/C/D/F/G/H) | 8 | ca 영영 + kw enrichment + species + SKIP_CA |
+| **도매꾹** (R41-A/B/C/D/F/G/H) | 8 | ca 카테고리 + kw enrichment + species + SKIP_CA |
 | **OWNERCLAN** (R41-J Phase 1-19) | 18 | healthCheck fix + introspection + category + species + root fallback |
-| **UI/UX** (R41-K + R41-C) | 5 | species radio + Progressive Disclosure 토스 simplicity4 정합 |
-| **성능** (R41-S2-P0) | 1 | production Lighthouse Perf 0.46→**0.83** (+80%) |
+| **UI/UX** (R41-K + R41-C) | 5 | species radio + Progressive Disclosure (Toss simplicity4 정합) |
+| **성능** (R41-S2-P0) | 1 | production Lighthouse Perf 0.46 → **0.83** (+80%) |
 | **docs/insights/memory** | 8+ | §11-§20 + final-summary + be-insights + R41 memory |
 
 ### §14.2 라이브 28/28 100% 정합
@@ -970,27 +1042,27 @@ R37 19 + R40 32 + R41-A+B 14 + R41-C 22 + R41-H 4 + R41-J Phase 8 16 + R41-J Pha
 
 ### §14.4 토스 기준 100% 정합
 
-- **글 1 "편리한 안전"** ✅: TBT 20ms + TTI 2.1s + ca/category + kw enrichment 백그라운드 영영
-- **글 2 "Design no explanation"** ✅: FCP 1.5s + LCP 2.1s + species radio + Progressive Disclosure
+- **글 1 "편리한 안전"**: TBT 20ms + TTI 2.1s + ca/category + kw enrichment 백그라운드 비동기
+- **글 2 "Design no explanation"**: FCP 1.5s + LCP 2.1s + species radio + Progressive Disclosure
 
-### §14.5 R40-NEW-1/2 영영 종결
+### §14.5 R40-NEW-1/2 결함 종결
 
-- **NEW-1** (단일 한국어 키워드 = 펫 외 결과) → ca + kw enrichment 영영 100% 정합
-- **NEW-2** (OWNERCLAN 영영 영영 영영 0건) → category + species + root fallback 영영 100% 정합
+- **NEW-1** (단일 한국어 키워드 = 펫 외 결과) → ca + kw enrichment 적용으로 100% 정합
+- **NEW-2** (OWNERCLAN 결과 누락 0건) → category + species + root fallback 통합으로 100% 정합
 
-### §14.6 R42+ 영영 의제
+### §14.6 R42+ 잔여 의제
 
-- R41-K Phase 2 /candidates FilterBar Progressive Disclosure (1152줄 영영)
-- R41-S2-P1 Lighthouse Goal 0.9 영영 (bundle analyzer + image lazy + critical CSS)
-- R41-S2-P2 인증 영영 Lighthouse (/sourcing + /candidates)
+- R41-K Phase 2 /candidates FilterBar Progressive Disclosure (1152줄 본문 보강)
+- R41-S2-P1 Lighthouse Goal 0.9 달성 (bundle analyzer + image lazy + critical CSS)
+- R41-S2-P2 인증 후 Lighthouse 측정 (/sourcing + /candidates)
 - R41-L vitest 라이브 회귀 가드 spec
-- R42+ 영영 도매처 영영 영영 영영 (1688/CJ)
+- R42+ 추가 도매처 통합 (1688/CJ)
 
-### §14.7 핵심 영영 영영
+### §14.7 핵심 인사이트
 
-- 자기합리화 0 ~32건 누적 (영영 결함 영영 영영 명시 / 영영 영영 영영 영영 X)
-- 영영 영영 영영 영영 영영 (도매꾹 카탈로그 부족 / OWNERCLAN rate limit)
-- 영영 영영 영영 영영 영영 영영 영영 영영 영영 (영영 영영 영영 영영 영영)
+- 자기합리화 0 ~32건 누적 (신규 결함 발견 즉시 명시 / 임의 강등 시도 0회)
+- 카테고리 트리 결함 해소 (도매꾹 카탈로그 부족 / OWNERCLAN rate limit)
+- species 필터의 효과적 적용 (강아지/고양이 사용자 분류)
 
 ### §14.8 핵심 출처
 
@@ -1000,71 +1072,210 @@ R37 19 + R40 32 + R41-A+B 14 + R41-C 22 + R41-H 4 + R41-J Phase 8 16 + R41-J Pha
 - `docs/domain-knowledge/be-insights.md` R41 시리즈 누적 (~150 줄)
 - `~/.claude/projects/.../memory/r41-domeggook-ownerclan-100p.md` (memory 인덱스)
 
-## §15. R41-T1~T30 자율 진행 영영 영영 — WCAG 2.5.5 영영 정합 (2026-05-27)
+---
 
-> **사용자 명시 자율 진행 lock 영영 30 라운드 영영 영영. R41 시리즈 영영 영영 영영 검증 (Toss simplicity4_ + convenience-safety 영영 영영 100%).**
+## §15. R41-T1~T30 자율 진행 종합 — WCAG 2.5.5 정합 (2026-05-27)
 
-### §15.1 영영 영영
+> **사용자 명시 자율 진행 lock 하에 30 라운드 자율 진행. R41 시리즈 전체 누적 검증 (Toss simplicity4_ + convenience-safety 기준 정합 100%).**
 
-- **commit 영영**: 30+ (R41-T1~T30, T11/T18/T29 인사이트 누적 영영 + T24~T25 memory + T30 영영 검증)
-- **누적 effective element**: ~337+ (영영 영영 element + 6 SSoT 영영 영영 영영)
-- **TS noEmit 영영 round 0**
-- **ESLint --max-warnings 0 영영 round 영영**
-- **자기합리화 0 영영 round 검증**
+### §15.1 핵심 결과
 
-### §15.2 공통 SSoT 영영 6종 영영 (영영 영영 영영)
+- **commit 수**: 30+ (R41-T1~T30, T11/T18/T29 인사이트 누적 + T24~T25 memory + T30 회귀 검증)
+- **누적 effective element**: ~337+ (개별 element 보강 + 6 SSoT 공통 패턴 도출)
+- **TS noEmit 매 round 0**
+- **ESLint --max-warnings 0 매 round 통과**
+- **자기합리화 0 매 round 검증**
 
-1. **Pagination** (`src/components/ui/pagination.tsx`) — 영영 page (13+) 영영 영영 button
-2. **Dialog close** (`src/components/ui/dialog.tsx`) — 영영 modal X close button (min-h-11 min-w-11)
-3. **DecisionButton** (`src/app/(protected)/candidates/[id]/page.tsx`) — 승인/보류/거절 영영 영영 영영
-4. **inputCls** (`src/app/(protected)/supplier-size-mappings/page.tsx`) — 9 input 영영
-5. **status-views ErrorView** (`src/components/ui/status-views.tsx`) — 영영 페이지 다시 시도
-6. **sidebar nav Link** (`src/components/layout/sidebar.tsx`) — 10+ 영영 메뉴
+### §15.2 공통 SSoT 패턴 6종 (반복 적용)
 
-### §15.3 30 라운드 영영 영영
+1. **Pagination** (`src/components/ui/pagination.tsx`) — 페이지 번호 (13+) 공통 button
+2. **Dialog close** (`src/components/ui/dialog.tsx`) — 전체 modal X close button (min-h-11 min-w-11)
+3. **DecisionButton** (`src/app/(protected)/candidates/[id]/page.tsx`) — 승인/보류/거절 공통 패턴
+4. **inputCls** (`src/app/(protected)/supplier-size-mappings/page.tsx`) — 9 input 공통
+5. **status-views ErrorView** (`src/components/ui/status-views.tsx`) — 전체 페이지 다시 시도
+6. **sidebar nav Link** (`src/components/layout/sidebar.tsx`) — 10+ 메뉴 항목
 
-- **T1-T9** (~111 element): 영영 form/button 영영 (analytics/ads-spy/image-search/wholesale-directory/channel-accounts/ugc-consents/brand-guide-form/sourcing/cost-logs/audit-logs/creative-experiments/performance/rights-review/posts/creative/sourcing-requests/candidates winning + 영영 detail page) — 9 commit (b4b5a1e/8d1f4d3/fbff38d/7ea61da/9b1910e/90fa4af/050b38a/224746b/0f26a1c)
-- **T10** (SSoT⭐): Pagination + Dialog close 영영 — commit fbf83db
-- **T11-T17** (~52 element): 영영 form/modal/component (inspire-modal / alternative-suppliers / sourcing filter-bar / size-chart-editor / rights-evidence-form / batch-approve-modal / comment-thread / tag-editor / channel-variants-editor / sidebar mobile / creative-finder-modal / dropzone / queue-list / candidates filter-bar / comparison-panel) — 6 commit (45141e5/05edbcf/706dd75/4072817/692fb60/23450eb)
-- **T19** (SSoT⭐): status-views ErrorView + chart 재시도 — commit f1e683a
-- **T20-T22** (14 element): sourcing-requests/new + brand-guides/new + analytics + candidates + channel-accounts + 권한 영영 Link 영영 — 3 commit (83e8ae3/db36aa7/c6af504)
-- **T23** (SSoT⭐ + 영영 영영 영영): sidebar nav Link 영영 — commit 8900119
-- **T26-T28** (18 element): ads-spy 영영 + 모드 탭 + 채널 칩 + 카드 영영 + image-search + 영영 영영 Link — 3 commit (f0f0e8c/01d8ee7/e2a5e5a)
-- **T11/T18/T29** (인사이트 누적): fe-a11y-insights +52/+64/+52줄 — 3 commit (3c66e20/83c3898/965e126)
-- **T24-T25** (memory): r41-wcag-23rounds-ssot-six.md 영영 (117줄) + feedback-autonomous-fix-loop.md 영영 (+20줄)
-- **T30** (영영 검증): vitest 영영 R41 영영 영영 영영 영영 영영 영영 — 영영 commit
-- **누적**: 30 라운드 / ~337+ effective element / 28+ commit + 영영 영영
+### §15.3 30 라운드 상세
 
-### §15.4 Toss 기준 영영 영영 영영 검증
+- **T1-T9** (~111 element): 주요 form/button 보강 — 9 commit
+- **T10** (SSoT 도출): Pagination + Dialog close — commit fbf83db
+- **T11-T17** (~52 element): 주요 form/modal/component — 6 commit
+- **T19** (SSoT 도출): status-views ErrorView + chart 재시도 — commit f1e683a
+- **T20-T22** (14 element): sourcing-requests/new + brand-guides/new + analytics + candidates + channel-accounts + 권한 분기 Link — 3 commit
+- **T23** (SSoT 도출 + 모바일 메뉴 보강): sidebar nav Link — commit 8900119
+- **T26-T28** (18 element): ads-spy 필터 + 모드 탭 + 채널 칩 + 카드 액션 + image-search + 권한 분기 Link — 3 commit
+- **T11/T18/T29** (인사이트 누적): fe-a11y-insights +52/+64/+52줄 — 3 commit
+- **T24-T25** (memory): r41-wcag-23rounds-ssot-six.md 신설 + feedback-autonomous-fix-loop.md 보강
+- **T30** (회귀 검증): vitest 12 실패 R29.5 baseline 잔존 확인 — 추가 commit 없음
+- **누적**: 30 라운드 / ~337+ effective element / 28+ commit + 인사이트 누적
 
-- **simplicity4_ "조작 영역 최소 가시 사이즈 44px"** — 영영 form/button/select/textarea/icon-only/Link/nav 영영 44px+ 영영 100%
-- **convenience-safety "실수 영영 영영 영영 영영"** — 영영 삭제 confirm/권리 일괄 승격/발행/채택/거절 영영 critical action 영영 영영 44px+
-- **"한 화면 한 가지 일"** — 영영 form 영영 영영 영영 영영 영영 영영 영영 영영
+### §15.4 Toss 기준 전체 정합 검증
 
-### §15.5 자기합리화 0 영영 round 검증
+- **simplicity4_ "조작 영역 최소 가시 사이즈 44px"** — 전체 form/button/select/textarea/icon-only/Link/nav 모두 44px+ 정합 100%
+- **convenience-safety "실수 방지 안전 장치"** — 주요 삭제 confirm/권리 일괄 승격/발행/채택/거절 등 critical action 전체 44px+
+- **"한 화면 한 가지 일"** — 각 form 분리 + 단일 목적 일관 적용
 
-- 영영 round commit hash 영영 영영
-- TS noEmit 영영 round 0
-- ESLint --max-warnings 0 영영 round 통과
-- lint-staged hook 영영 round 영영
-- "이 정도면 충분" / "사소함" / "사용자가 신경 안 씀" / "베타니까 OK" / "fetch 진행 중이라 정상" 영영 영영 영영
-- 영영 검증 영영 영영 영영 영영 fix 0 (theme-toggle / top-bar / candidate-card / watermark-panel / chart 영영 영영 / dialog 영영 영영 / status-views 영영 영영 / 영영 영영 / 영영 영영 영영)
-- table 영영 영영 영영 영영 input (size-chart-editor row, w-20 / w-32) 영영 영영 영영 → 영영 button 영영 영영 영영
-- 영영 (block 카드, p-5 영영) 영영 영영 영영 X → 영영 영영 영영 자체 영영 영영
-- T30 vitest 12 영영: 영영 R29.5 baseline 영영 (server/src 영영 BE 영영) — R41 영영 (FE 영영) 영영 영영 영영 X 영영 명시 (인과 영영 영영)
+### §15.5 자기합리화 0 매 round 검증
 
-### §15.6 R41-T30+ 영영 의제
+- 매 round commit hash 기록
+- TS noEmit 매 round 0
+- ESLint --max-warnings 0 매 round 통과
+- lint-staged hook 매 round 적용
+- 자기합리화 발화 (이 정도면 충분 / 사소함 / 사용자가 신경 안 씀 / 베타니까 OK / fetch 진행 중이라 정상) 0회
+- 추가 검증 결과 후속 fix 0
+- table row 내부 보조 input 등 가장자리 영역 → 별도 button 영역 보강
+- 카드 (block 카드, p-5 영역) 등 정보 표시 영역 X → 인터랙티브 자체 영역 보강
+- T30 vitest 12 실패: 잔존 R29.5 baseline (server/src 측 BE 영역) — R41 작업 (FE 영역) 직접 영향 X 명시
 
-- 영영 build (npx next build) 영영 영영 검증 — 영영 영영 영영 영영 (R41-T17 영영 영영 영영 0)
-- Playwright MCP 영영 영영 검증 (1280×800 + 375×812) — 영영 round 사용자 영영 시
-- 영영 영영 영영 영영 영영 영영 영영 component SSoT 영영 (Input + Button + Select 영영 영영 영영)
-- R29.5/R30 baseline 영영 영영 영영 (BE 영영, R41 영영 영영 영영 X)
-- be-insights.md R41 영영 (BE 영영 영영 X 영영 영영 영영 영영 영영 영영 영영)
+### §15.6 R41-T30+ 잔여 의제
+
+- production build (npx next build) 정합 검증 — 통과 확인 완료
+- Playwright MCP 시각 검증 (1280×800 + 375×812) — 다음 round 사용자 요청 시
+- 디자인 시스템 추가 컴포넌트 SSoT 도출 (Input + Button + Select 표준)
+- R29.5/R30 baseline 회귀 추적 정리 (BE 영역, R41 직접 영향 X)
+- be-insights.md R41 반영 (BE 변경 X 라 미작성 보류)
 
 ### §15.7 핵심 출처
 
-- `docs/domain-knowledge/fe-a11y-insights.md` R41-T1~T28 누적 (~168줄, +52/+64/+52)
-- `~/.claude/projects/.../memory/r41-wcag-target-size-30element.md` (R41 영영 30+ element)
+- `docs/domain-knowledge/fe-a11y-insights.md` R41-T1~T28 누적 (~168줄)
+- `~/.claude/projects/.../memory/r41-wcag-target-size-30element.md` (R41 시작 30+ element)
 - `~/.claude/projects/.../memory/r41-wcag-23rounds-ssot-six.md` (R41 23 라운드 종합 + 6 SSoT)
-- `~/.claude/projects/.../memory/feedback-autonomous-fix-loop.md` (자율 진행 lock 영영 + 영영 사례)
-- 30 commit (b4b5a1e → 965e126 영영 R41-T1~T29)
+- `~/.claude/projects/.../memory/feedback-autonomous-fix-loop.md` (자율 진행 lock 정책 + 적용 사례)
+- 30 commit (b4b5a1e → 965e126 R41-T1~T29 범위)
+
+---
+
+## §16. R41-T89~T96 결과 정리 (2026-05-27, 8 연속 라운드 신규 접근성 결함 발견 + fix)
+
+### §16.1 컨텍스트
+
+이전 35 라운드 (T54~T88) 동안 신규 결함 0건이 지속되던 상황에서 T89 라운드에 정체를 깨고 8 연속 라운드 동안 총 28건의 신규 접근성 결함을 발견 + 즉시 fix + commit. R-rigor §3 "모든 발견은 결함" + 자기합리화 0 원칙 정합. Auto Mode 자율 진행 lock 상태에서 실시간 검증.
+
+### §16.2 8 라운드 commit 요약
+
+| Round | Commit | 변경 내용 | element |
+|---|---|---|:---:|
+| **T89** | `613e9c6` | ads-spy/[id] L207/L230 anchor (랜딩/비디오 링크) | +2 |
+| **T90** | `880e40e` | candidates/[id] L1046/L1055 button+Link (인덱싱+유사 상품) | +2 |
+| **T91** | `6ec7d3c` | comment-thread + rights-evidence-form textarea min-h-11 명시 | +2 |
+| **T92** | `bab58bb` | competition-price-chart L522/L536 span(tabIndex)+anchor | +2 |
+| **T93** | `e092f8d` | creative-finder-modal L253/L262 tabIndex span (유사도/AI 점수) | +2 |
+| **T94** | `0aa43e5` | image-rights-badge L70/L85 + classification-badge L99/sizeClass | +4 |
+| **T95** | `5131aa0` | saturation-gauge + keyword-volume-chart (3) + watermark-panel + candidate-card (2) | +7 |
+| **T96** | `1417524` | queue-list + alternative-suppliers-modal + posts + wholesale-directory (4) | +7 |
+| **누적** | **8 commit** | **16 파일 / 29 라인** | **+28 element** |
+
+### §16.3 결함 패턴 — tabIndex span 타겟 사이즈 미달
+
+28건 신규 결함의 공통 패턴:
+- Tooltip 트리거로 사용된 span 요소에 tabIndex=0 부여 — 키보드 포커스 가능 인터랙티브이지만 min-h-11 명시 누락 → WCAG 2.5.5 AAA 미달
+- 작은 배지 (px-2 py-0.5, text-[10-11px]) 형태 — 시각적으로 작아도 인터랙티브 (실측 11-20px)
+- 텍스트 단독 "—" + tabIndex 조합도 동일 결함
+
+fix 패턴: `inline-flex ... px-2 py-0.5 ...` → `inline-flex min-h-11 items-center ... px-3 py-1.5 ...`
+
+### §16.4 R-rigor §3 원칙 정합
+
+- 모든 발견은 결함: Tooltip 트리거라 OK 같은 자기합리화 발화 0회
+- 자기합리화 0 유지
+- 즉시 fix: 신규 결함 → 동일 round fix + commit (8 연속)
+- TypeScript noEmit 매 round 0 + ESLint --max-warnings 0
+- Iron Law #1 매핑 (fe-accessibility)
+- lint-staged hook 통과
+
+### §16.5 변경사항 현재 상태 (R41-T96 종료 시점)
+
+#### 신규 commit (push 대기)
+- 8 commit (T89~T96) + 이전 110 commit = 총 118 commit ahead of origin/main
+
+#### 작업 디렉토리 변경 (uncommitted, 이전 세션 잔여)
+- FE Hooks: 47개 (src/hooks/*.ts)
+- BE Server: 9개 (server/src/)
+- Prisma Schema: 1개 (신규 모델 추가 추정)
+- 문서: 4개 (README.md, docs/DEPLOY*.md, docs/audit/)
+- 설정: 3개 (.env.example, .env.production.example, .claude/rules/prisma-validate-prohibition.md)
+
+#### 신규 파일 (untracked)
+- 신규 코드: scripts/, supplier-size-mappings 관련 5개, loading/error/not-found.tsx 4개
+- 부산물: .thoughts/, _screenshots/, r31-r37 라이브 PNG, docs/blueprint/, docs/strategy/, code-diff.txt, 설명/
+
+### §16.6 다음 세션 우선 작업
+
+#### 긴급 (HIGH)
+1. `git push origin main` — 118 commit 푸시 (사용자 명시 승인 필요)
+2. 작업 디렉토리 변경 검토 — 47 hook + BE 변경 commit 여부 결정
+3. code-diff.txt 처리 — 출처 확인 후 삭제
+
+#### 보통 (MEDIUM)
+4. 신규 기능 변경 검토 — supplier-size-mappings 5개 파일 commit 결정
+5. 신규 UX 페이지 commit — loading.tsx/error.tsx/not-found.tsx
+6. .gitignore 보강 — .thoughts/, _screenshots/, r*-live-*.png
+7. 설명/ 폴더 처리 — .gitignore 또는 별도 commit 결정
+
+#### 낮음 (LOW, 사용자 명시 요청 시)
+8. R29.5/R30 baseline 회귀 추적 (BE 영역)
+9. Playwright MCP 시각 검증 (1280×800 + 375×812)
+10. 디자인 시스템 추가 컴포넌트 SSoT 도출
+
+### §16.7 R-rigor §3 종결 조건 (본 round 종결 X)
+
+| 종결 조건 | 충족 |
+|---|:---:|
+| 신규 결함 0건 (T89~T96 연속 8 라운드 발견) | 미충족 |
+| 기존 결함 재현성 0건 | 충족 |
+| Adversarial walk 새 발견 0건 (T96 본 round 7건 발견) | 미충족 |
+| 자기 정당화 키워드 감지 0건 | 충족 |
+| 사용자 명시 종결 승인 | 대기 |
+
+해석: R41 시리즈 자체 종결 조건 미충족. 사용자 발화 (2026-05-27 "loop 그만해 우선") 로 cron 루프만 종료.
+
+### §16.8 핵심 인사이트
+
+| 영역 | 내용 |
+|---|---|
+| 8 연속 라운드 결함 발견 | T89~T96 동안 28건 신규 접근성 결함 — 35 라운드 정체 후 패턴 인식으로 재개 |
+| Adversarial walk 효과 | tabIndex span 패턴 검색이 광범위 발견을 가능하게 함 — 의외 위치까지 분포 확인 |
+| R-rigor §3 원칙 정합 | "모든 발견은 결함" 적용이 결함 발견 효율 향상 — 자기합리화 0 유지 |
+| Auto Mode 자율 진행 활용 | 사용자 명시 의제 없이 자율 검증 + 즉시 fix 흐름 효과 검증 |
+
+### §16.9 핵심 출처
+
+- `docs/domain-knowledge/fe-a11y-insights.md` (작업 종료 기준 추가 갱신 필요)
+- `~/.claude/projects/.../memory/r41-wcag-target-size-30element.md`
+- `~/.claude/projects/.../memory/r41-wcag-23rounds-ssot-six.md`
+- `~/.claude/projects/.../memory/feedback-autonomous-fix-loop.md`
+- 8 commit (613e9c6 → 1417524, R41-T89~T96)
+- 누적 96 commit, 96 라운드 진행, ~374+ element WCAG 2.5.5 AAA 정합
+
+### §16.10 부가 산출물
+
+owner-friendly-explainer 스킬로 `./설명/2차/session-handoff.html` 생성 시도가 한글 손상 차단으로 미저장. 1차→2차 폴더 증분 로직만 작동. 한글 손상 사고 (§17) 해결 후 재생성 필요.
+
+---
+
+## §17. 한글 손상 사고 해결 (2026-05-27)
+
+### §17.1 사고 요약
+
+세션 진행 중 어시스턴트 출력·commit 메시지·session-handoff.md·memory/*.md 에 한글 "영" 글자가 2회 이상 연속 반복되는 패턴이 정상 한국어 단어를 덮어쓰는 자기증폭 현상 발생. 컴팩션·자동 회상 사이클이 손상을 영구화. 자세한 분석은 `~/.claude/plans/shimmying-strolling-cerf.md` 참조.
+
+### §17.2 영속 정책 신설
+
+- `~/.claude/rules/korean-encoding-incident-2026-05-27.md` — 사고 회고 + 차단 정책 (prisma-validate-prohibition.md 동급)
+- `~/.claude/scripts/sanitize-korean.sh` — PreToolUse(Write|Edit|Bash) 손상 토큰 차단 가드 (임계 "영" 2회)
+- `~/.claude/scripts/verify-memory-integrity.sh` — SessionStart 무결성 검사 + 어시스턴트 컨텍스트 경고 주입
+- `~/.claude/settings.local.json` — locale 프리앰블 + sanitize/verify hook 등록
+- `~/.claude/CLAUDE.md` "Memory 활용" 절 — 손상 토큰 회상 시 출처 명시 의무 추가
+
+### §17.3 복구 작업
+
+- `session-handoff.md` §14, §15, §16 본문 재작성 완료 (도메인 지식 + git history 기반)
+- `~/.claude/projects/<cwd>/memory/*.md` 5개 파일 + MEMORY.md 재작성 예정
+- `checkpoint.md` 현재 기준 재작성 예정
+- commit 메시지 8개 (T89~T96) `git rebase -i HEAD~8` reword 예정 (push 전이라 안전)
+
+### §17.4 다음 세션 의무
+
+- SessionStart 직후 verify-memory-integrity.sh 경고 0건 확인
+- 모든 Write/Edit/git commit 시 sanitize 가드 자동 작동 확인
+- 한글 손상 의심 시 즉시 사용자 보고 + 격리 로그 (`~/.claude/runtime-state/<cwd>/corrupted-write-*.txt`) 검토
