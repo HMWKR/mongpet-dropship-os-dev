@@ -97,6 +97,7 @@ export type PrismaMock = {
   };
 } & {
   $transaction: ReturnType<typeof vi.fn>;
+  $queryRaw: ReturnType<typeof vi.fn>;
 };
 
 /**
@@ -126,6 +127,9 @@ export function createPrismaMock(): PrismaMock {
     }
     return Promise.all(arg as unknown[]);
   });
+
+  // $queryRaw — 시계열(DATE_TRUNC) 등 raw SQL 라우트용. 기본 [] (미사용 테스트 무영향).
+  mock.$queryRaw = vi.fn().mockResolvedValue([]);
 
   return mock as PrismaMock;
 }

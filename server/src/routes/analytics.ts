@@ -6,10 +6,11 @@
  * 본 라우트는 Performance Loop 의 KPI 대시보드를 위한 읽기 전용 분석 API.
  * docs/integration/kpi-dashboard.md §5 설계 정합.
  *
- * 라우트 3종:
+ * 라우트 4종:
  *   GET /analytics/kpi-summary         - 5 KPI 카드 요약 (현재 + 전 기간 비교)
  *   GET /analytics/funnel              - 후보→승인→Export→게시 깔때기
- *   GET /analytics/category-comparison - 카테고리별 비교 (APPAREL/HARNESS/LEASH/ACCESSORY)
+ *   GET /analytics/category-comparison - 카테고리별 비교 (PRODUCT_KIND_LABELS 10종 SSoT)
+ *   GET /analytics/timeseries          - 시계열 집계 (DATE_TRUNC, day/week/month — HBA O1-C)
  *
  * 보안:
  *   - 전 라우트 authenticate.
@@ -40,6 +41,7 @@ import {
   measureCategoryRevenue,
 } from '../lib/analytics/hypothesis-queries.js';
 import { PRODUCT_KIND_LABELS, type ProductKindCode } from '@shared/types/connector-contract.js';
+import { Prisma } from '@prisma/client';
 
 // VIEWER 도 분석 화면 읽기 허용 — kpi-dashboard.md §5-4 보안 정책.
 // 단 결정 액션(approve/reject/override)은 별도 라우트의 OPERATOR+ 유지.
@@ -450,6 +452,133 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
     return sendSuccess(reply, {
       period: { from: from.toISOString(), to: to.toISOString() },
       categories: categoryResults,
+    });
+  });
+
+  // ── GET /analytics/timeseries (HBA O1-C, 2026-05-31, 송민호 + 김시우) ─────────
+  // 시계열 집계 — DATE_TRUNC 버킷팅 (Prisma aggregate 가 date_trunc 미지원이라 $queryRaw 사용).
+  //
+  // 주입 안전 (자기합리화 0): granularity 는 enum 화이트리스트 → 서버 상수 토큰만 리터럴화한다.
+  //   request 의 어떤 값도 raw SQL 문자열에 직접 들어가지 않으며, workspace_id/from/to 는 파라미터 바인드.
+  //   (hypothesis-queries.ts 의 "raw 금지" 정책의 명시적 예외 — DATE_TRUNC 가 유일한 raw 필요 지점.
+  //    workspace_id JOIN 술어 바인드로 nested-where 와 동등한 격리를 보장한다.)
+  const TIMESERIES_METRICS = ['fitting_revenue', 'conversion_funnel', 'category_roas'] as const;
+  const GRANULARITIES = ['day', 'week', 'month'] as const;
+  // 검증된 enum → 서버 소유 상수 토큰 (request 값 미접촉 — 주입면 0).
+  const TRUNC_UNIT: Record<(typeof GRANULARITIES)[number], string> = {
+    day: 'day',
+    week: 'week',
+    month: 'month',
+  };
+  const timeseriesQuerySchema = z.object({
+    metric: z.enum(TIMESERIES_METRICS),
+    granularity: z.enum(GRANULARITIES).default('day'),
+    from: z.string().datetime().optional(),
+    to: z.string().datetime().optional(),
+  });
+
+  fastify.get('/timeseries', async (request, reply) => {
+    const q = timeseriesQuerySchema.safeParse(request.query);
+    if (!q.success) {
+      return reply.status(400).send(fail('VALIDATION_ERROR', '쿼리 파라미터가 올바르지 않습니다'));
+    }
+    const workspaceId = request.authUser!.workspaceId;
+    const { from, to } = resolvePeriod(q.data);
+    const { metric, granularity } = q.data;
+    const unit = TRUNC_UNIT[granularity]; // 화이트리스트 통과 → 안전 리터럴
+    const trunc = (col: string) => Prisma.raw(`date_trunc('${unit}', ${col})`);
+
+    let buckets: Array<{ bucketStart: string; values: Record<string, number | null> }> = [];
+
+    if (metric === 'fitting_revenue') {
+      const rows = await prisma.$queryRaw<
+        Array<{ bucket_start: Date; fitting_starts: number; impressions: number; purchases: number }>
+      >(Prisma.sql`
+        SELECT ${trunc('cm.collected_at')} AS bucket_start,
+          SUM(CASE WHEN cm.metric_type = 'fitting_starts' THEN cm.value ELSE 0 END) AS fitting_starts,
+          SUM(CASE WHEN cm.metric_type = 'impressions' THEN cm.value ELSE 0 END) AS impressions,
+          SUM(CASE WHEN cm.metric_type = 'purchases' THEN cm.value ELSE 0 END) AS purchases
+        FROM creative_metrics cm
+        JOIN creative_posts cp ON cp.id = cm.post_id
+        JOIN creative_assets ca ON ca.id = cp.asset_id
+        JOIN creative_briefs cb ON cb.id = ca.brief_id
+        WHERE cb.workspace_id = ${workspaceId}::uuid
+          AND cm.collected_at >= ${from} AND cm.collected_at < ${to}
+          AND cm.metric_type IN ('fitting_starts', 'impressions', 'purchases')
+        GROUP BY 1 ORDER BY 1
+      `);
+      buckets = rows.map((r) => {
+        const impressions = Number(r.impressions);
+        const fittingStarts = Number(r.fitting_starts);
+        return {
+          bucketStart: r.bucket_start.toISOString(),
+          values: {
+            fittingStarts,
+            impressions,
+            // 분모 0 → null (calcFittingStartRate 정합 — 표본부족 표시).
+            fittingStartRate: impressions > 0 ? fittingStarts / impressions : null,
+            purchases: Number(r.purchases),
+          },
+        };
+      });
+    } else if (metric === 'conversion_funnel') {
+      // LEFT JOIN fan-out 대비 COUNT(DISTINCT ...) — candidate 당 decision/export 다중 시 중복 차단.
+      const rows = await prisma.$queryRaw<
+        Array<{ bucket_start: Date; candidates: bigint; approved: bigint; exported: bigint }>
+      >(Prisma.sql`
+        SELECT ${trunc('sc.created_at')} AS bucket_start,
+          COUNT(DISTINCT sc.id) AS candidates,
+          COUNT(DISTINCT d.id) FILTER (WHERE d.type = 'APPROVE') AS approved,
+          COUNT(DISTINCT ej.id) AS exported
+        FROM sourcing_candidates sc
+        JOIN sourcing_runs sr ON sr.id = sc.run_id
+        LEFT JOIN decisions d ON d.candidate_id = sc.id
+        LEFT JOIN export_jobs ej ON ej.candidate_id = sc.id
+        WHERE sr.workspace_id = ${workspaceId}::uuid
+          AND sc.created_at >= ${from} AND sc.created_at < ${to}
+        GROUP BY 1 ORDER BY 1
+      `);
+      buckets = rows.map((r) => ({
+        bucketStart: r.bucket_start.toISOString(),
+        values: {
+          candidates: Number(r.candidates),
+          approved: Number(r.approved),
+          exported: Number(r.exported),
+        },
+      }));
+    } else {
+      // category_roas — MVP 버킷 단위(후보-카테고리 조인 없음: Brief↔candidate FK 부재).
+      //   진짜 per-category ROAS 는 후속(Brief.mongpetProductId ↔ candidate 매핑 확립 후). 주석 명시.
+      const rows = await prisma.$queryRaw<Array<{ bucket_start: Date; purchases: number; ad_spend: number }>>(
+        Prisma.sql`
+          SELECT ${trunc('cm.collected_at')} AS bucket_start,
+            SUM(CASE WHEN cm.metric_type = 'purchases' THEN cm.value ELSE 0 END) AS purchases,
+            SUM(CASE WHEN cm.metric_type = 'ad_spend' THEN cm.value ELSE 0 END) AS ad_spend
+          FROM creative_metrics cm
+          JOIN creative_posts cp ON cp.id = cm.post_id
+          JOIN creative_assets ca ON ca.id = cp.asset_id
+          JOIN creative_briefs cb ON cb.id = ca.brief_id
+          WHERE cb.workspace_id = ${workspaceId}::uuid
+            AND cm.collected_at >= ${from} AND cm.collected_at < ${to}
+            AND cm.metric_type IN ('purchases', 'ad_spend')
+          GROUP BY 1 ORDER BY 1
+        `,
+      );
+      buckets = rows.map((r) => {
+        const purchases = Number(r.purchases);
+        const adSpend = Number(r.ad_spend);
+        return {
+          bucketStart: r.bucket_start.toISOString(),
+          values: { purchases, adSpend, roas: adSpend > 0 ? purchases / adSpend : null },
+        };
+      });
+    }
+
+    return sendSuccess(reply, {
+      metric,
+      granularity,
+      period: { from: from.toISOString(), to: to.toISOString() },
+      buckets,
     });
   });
 

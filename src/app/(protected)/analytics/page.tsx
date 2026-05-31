@@ -7,9 +7,9 @@
  *   1. PageHeader + 기간 선택기 (from/to)
  *   2. PRD §18 #9 안내 (AI 피팅 시작률 1순위 강조)
  *   3. 5 KPI 카드 그리드 — #1(피팅률)은 primary, #2~#5는 일반
- *   4. 시계열 차트 3 슬롯 — 일/주/월 placeholder (BE 시계열 API 미구현 명시)
+ *   4. 시계열 차트 3개 — 일(피팅률)/주(깔때기)/월(구매) (BE /timeseries inline SVG, HBA O1-C)
  *   5. 4단계 깔때기 + 의사결정 도넛 (2-col)
- *   6. 4 카테고리 비교 (APPAREL/HARNESS/LEASH/ACCESSORY)
+ *   6. 카테고리 비교 (PRODUCT_KIND_LABELS 10종 SSoT)
  *
  * 권한 (BE 정합 — kpi-dashboard.md §5-4):
  *   - VIEWER 도 200 — 분석 화면은 운영 의사결정 지원. 결정 액션과 분리.
@@ -20,7 +20,7 @@
  *   - 사용자가 from/to 입력 시 ISO 8601 datetime 변환 → 3 useQuery 가 자동 재호출.
  *
  * 자기합리화 0:
- *   - 시계열 차트는 BE 미구현이라 placeholder 명시 — "기능 자체 제거" 회피.
+ *   - 시계열 차트는 BE /timeseries(HBA O1-C) inline SVG — 빈 버킷 시 차트가 자체 빈 상태 표기.
  *   - 의사결정 도넛은 BE 가 HOLD/REJECT/WATCHLIST 분리 emit 안하므로 2분기(승인 vs 그 외) 한계 명시.
  *
  * Tailwind 표준 클래스만 — arbitrary value 0.
@@ -38,12 +38,13 @@ import { KpiCard } from '@/components/analytics/kpi-card';
 import { FunnelChart } from '@/components/analytics/funnel-chart';
 import { CategoryComparison } from '@/components/analytics/category-comparison';
 import { DecisionDonut } from '@/components/analytics/decision-donut';
-import { TimeSeriesPlaceholder } from '@/components/analytics/time-series-placeholder';
+import { TimeSeriesChart, type ChartSeries } from '@/components/analytics/time-series-chart';
 import { HypothesisCard } from '@/components/analytics/hypothesis-card';
 import {
   useKpiSummary,
   useFunnel,
   useCategoryComparison,
+  useTimeseries,
 } from '@/hooks/use-analytics';
 import {
   useHypothesisValidation,
@@ -106,6 +107,10 @@ export default function AnalyticsPage() {
   const kpi = useKpiSummary(periodQuery);
   const funnel = useFunnel(periodQuery);
   const category = useCategoryComparison(periodQuery);
+  // HBA O1-C 시계열 3 — 일(피팅률) / 주(깔때기) / 월(구매).
+  const tsFitting = useTimeseries('fitting_revenue', 'day', periodQuery);
+  const tsFunnel = useTimeseries('conversion_funnel', 'week', periodQuery);
+  const tsRoas = useTimeseries('category_roas', 'month', periodQuery);
   // R22-2 가설 8건 진행 — 기간 쿼리 무관 (BE 라우트가 from/to 미수신).
   const hypothesis = useHypothesisValidation();
 
@@ -121,6 +126,9 @@ export default function AnalyticsPage() {
     void kpi.refetch();
     void funnel.refetch();
     void category.refetch();
+    void tsFitting.refetch();
+    void tsFunnel.refetch();
+    void tsRoas.refetch();
     hypothesis.refetchAll();
   };
 
@@ -287,7 +295,7 @@ export default function AnalyticsPage() {
         )}
       </section>
 
-      {/* 시계열 3 슬롯 placeholder */}
+      {/* 시계열 3 차트 (HBA O1-C) — 일(피팅률) / 주(깔때기) / 월(구매) */}
       <section aria-labelledby="ts-section-heading" className="space-y-3">
         <h3
           id="ts-section-heading"
@@ -295,7 +303,29 @@ export default function AnalyticsPage() {
         >
           시계열 (일 / 주 / 월)
         </h3>
-        <TimeSeriesPlaceholder />
+        <div className="grid gap-4 lg:grid-cols-3">
+          <TimeSeriesCard
+            title="AI 피팅 시작률 추세 (일)"
+            query={tsFitting}
+            series={[{ key: 'fittingStartRate', label: 'AI 피팅 시작률', color: '#6366f1' }]}
+            format={(v) => `${(v * 100).toFixed(1)}%`}
+          />
+          <TimeSeriesCard
+            title="전환 깔때기 추세 (주)"
+            query={tsFunnel}
+            series={[
+              { key: 'candidates', label: '후보', color: '#3b82f6' },
+              { key: 'approved', label: '승인', color: '#22c55e' },
+              { key: 'exported', label: 'Export', color: '#a855f7' },
+            ]}
+          />
+          <TimeSeriesCard
+            title="구매 추세 (월)"
+            query={tsRoas}
+            series={[{ key: 'purchases', label: '구매 수', color: '#ec4899' }]}
+            note="per-category ROAS 는 후속 — 광고비↔카테고리 매핑 확립 후 (현 MVP 는 전체 구매 추세)."
+          />
+        </div>
       </section>
 
       {/* 깔때기 + 의사결정 도넛 */}
@@ -350,7 +380,7 @@ export default function AnalyticsPage() {
           id="category-section-heading"
           className="text-sm font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400"
         >
-          카테고리별 비교 (APPAREL / HARNESS / LEASH / ACCESSORY)
+          카테고리별 비교 (카테고리 10종)
         </h3>
         <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
           {category.isPending ? (
@@ -473,6 +503,44 @@ export default function AnalyticsPage() {
           </div>
         </div>
       </section>
+    </div>
+  );
+}
+
+// ─── 시계열 카드 (HBA O1-C) ─────────────────────────────────────────────────
+
+/** 시계열 1 카드 — 제목 + 로딩/에러/빈 상태 + TimeSeriesChart. */
+function TimeSeriesCard({
+  title,
+  query,
+  series,
+  format,
+  note,
+}: {
+  title: string;
+  query: ReturnType<typeof useTimeseries>;
+  series: ChartSeries[];
+  format?: (v: number) => string;
+  note?: string;
+}) {
+  return (
+    <div className="rounded-lg border bg-white dark:bg-slate-900 p-4">
+      <h4 className="mb-3 text-sm font-medium text-slate-700 dark:text-slate-200">{title}</h4>
+      {query.isPending ? (
+        <p className="text-sm text-slate-400" role="status" aria-live="polite">
+          불러오는 중…
+        </p>
+      ) : query.data ? (
+        <TimeSeriesChart
+          buckets={query.data.buckets}
+          granularity={query.data.granularity}
+          series={series}
+          format={format}
+        />
+      ) : (
+        <p className="text-sm text-slate-500 dark:text-slate-400">데이터 없음.</p>
+      )}
+      {note && <p className="mt-2 text-[11px] text-slate-400">{note}</p>}
     </div>
   );
 }

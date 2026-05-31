@@ -19,6 +19,7 @@
     "e2e:connector": "vitest run server/src/test/routes/connector-success.test.ts server/src/test/routes/connector-channel-variants.test.ts server/src/test/petshop-mock/petshop-mock.test.ts",
     "petshop:mock": "tsx server/src/test/petshop-mock/run.ts",
     "cleanup:dev-runs": "tsx server/scripts/cleanup-dev-runs.ts",
+    "seed:analytics-timeline": "tsx --env-file=.env server/scripts/seed-analytics-timeline.ts",
     "prepare": "husky"
   },
   "lint-staged": {

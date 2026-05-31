@@ -1292,6 +1292,25 @@ export interface AnalyticsPeriodQuery {
   to?: string;
 }
 
+// ─── HBA O1-C — 시계열 (GET /api/analytics/timeseries) ───────────────────────
+
+/** 시계열 metric 종류 — BE /timeseries 정합. */
+export type TimeseriesMetric = 'fitting_revenue' | 'conversion_funnel' | 'category_roas';
+/** 시계열 granularity — day/week/month (kpi-dashboard.md §2-2). */
+export type Granularity = 'day' | 'week' | 'month';
+/** 시계열 1 버킷 — bucketStart(ISO UTC) + metric 별 values(분모 0 시 null). */
+export interface TimeseriesBucket {
+  bucketStart: string;
+  values: Record<string, number | null>;
+}
+/** GET /api/analytics/timeseries 응답. */
+export interface TimeseriesResponse {
+  metric: TimeseriesMetric;
+  granularity: Granularity;
+  period: AnalyticsPeriod;
+  buckets: TimeseriesBucket[];
+}
+
 // ─── R22-2 — 가설 8건 검증 진행 (이도윤 R21-4 BE 정합) ─────────────────────────
 
 /**

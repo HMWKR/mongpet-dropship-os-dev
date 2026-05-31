@@ -406,3 +406,65 @@ describe("GET /api/analytics/hypothesis-validation — 가설 8건 진행 상태
     expect(res.json().error.code).toBe("VALIDATION_ERROR");
   });
 });
+
+describe('GET /api/analytics/timeseries — HBA O1-C 시계열', () => {
+  it('fitting_revenue → 200 + 버킷 매핑 + 비율 계산 (impressions=0 → rate null)', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([
+      { bucket_start: new Date('2026-05-01T00:00:00Z'), fitting_starts: 80, impressions: 1000, purchases: 5 },
+      { bucket_start: new Date('2026-05-02T00:00:00Z'), fitting_starts: 0, impressions: 0, purchases: 0 },
+    ]);
+    const res = await app.inject({
+      method: 'GET',
+      url: `${BASE}/timeseries?metric=fitting_revenue&granularity=day`,
+      headers: authHeader(app, claimsA.OPERATOR),
+    });
+    expect(res.statusCode).toBe(200);
+    const body = res.json();
+    expect(body.data.metric).toBe('fitting_revenue');
+    expect(body.data.granularity).toBe('day');
+    expect(body.data.buckets).toHaveLength(2);
+    expect(body.data.buckets[0].values.fittingStartRate).toBeCloseTo(0.08, 4);
+    expect(body.data.buckets[0].values.impressions).toBe(1000);
+    // 분모 0 → null (0/0 합리화 차단).
+    expect(body.data.buckets[1].values.fittingStartRate).toBeNull();
+  });
+
+  it('conversion_funnel → bigint COUNT 을 number 로 강제 변환', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([
+      { bucket_start: new Date('2026-05-04T00:00:00Z'), candidates: 7n, approved: 5n, exported: 0n },
+    ]);
+    const res = await app.inject({
+      method: 'GET',
+      url: `${BASE}/timeseries?metric=conversion_funnel&granularity=week`,
+      headers: authHeader(app, claimsA.OPERATOR),
+    });
+    expect(res.statusCode).toBe(200);
+    const b0 = res.json().data.buckets[0];
+    expect(b0.values.candidates).toBe(7);
+    expect(b0.values.approved).toBe(5);
+    expect(b0.values.exported).toBe(0);
+  });
+
+  it('잘못된 granularity → 400 + raw SQL 미실행 (enum 화이트리스트 — 주입면 0)', async () => {
+    const res = await app.inject({
+      method: 'GET',
+      url: `${BASE}/timeseries?metric=fitting_revenue&granularity=daily`,
+      headers: authHeader(app, claimsA.OPERATOR),
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('VALIDATION_ERROR');
+    // request 값이 raw SQL 에 닿기 전 Zod 가 차단 → $queryRaw 호출 0.
+    expect(prismaMock.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it('VIEWER 도 200 (읽기 허용 정책)', async () => {
+    prismaMock.$queryRaw.mockResolvedValueOnce([]);
+    const res = await app.inject({
+      method: 'GET',
+      url: `${BASE}/timeseries?metric=category_roas&granularity=month`,
+      headers: authHeader(app, claimsA.VIEWER),
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.buckets).toEqual([]);
+  });
+});

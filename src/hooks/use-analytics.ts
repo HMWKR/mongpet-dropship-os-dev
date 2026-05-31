@@ -24,7 +24,10 @@ import type {
   AnalyticsPeriodQuery,
   CategoryComparisonResponse,
   FunnelResponse,
+  Granularity,
   KpiSummaryResponse,
+  TimeseriesMetric,
+  TimeseriesResponse,
 } from '@/types';
 
 // ─── queryKey 팩토리 ─────────────────────────────────────────────────────────
@@ -39,6 +42,15 @@ export const analyticsKeys = {
     [
       ...analyticsKeys.all,
       'category-comparison',
+      q.from ?? null,
+      q.to ?? null,
+    ] as const,
+  timeseries: (metric: TimeseriesMetric, granularity: Granularity, q: AnalyticsPeriodQuery) =>
+    [
+      ...analyticsKeys.all,
+      'timeseries',
+      metric,
+      granularity,
       q.from ?? null,
       q.to ?? null,
     ] as const,
@@ -104,6 +116,31 @@ export function useCategoryComparison(query: AnalyticsPeriodQuery = {}) {
       api.get<CategoryComparisonResponse>(
         withQuery('/api/analytics/category-comparison', query),
       ),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+/**
+ * 시계열 집계 (HBA O1-C) — metric × granularity 별 버킷 시리즈.
+ *
+ * buildPeriodQuery 는 from/to 만 처리하므로 metric/granularity 는 별도로 직렬화한다.
+ * queryKey 에 metric/granularity 포함 → 차트별 독립 캐시.
+ */
+export function useTimeseries(
+  metric: TimeseriesMetric,
+  granularity: Granularity,
+  query: AnalyticsPeriodQuery = {},
+) {
+  return useQuery<TimeseriesResponse, ApiError>({
+    queryKey: analyticsKeys.timeseries(metric, granularity, query),
+    queryFn: () => {
+      const params = new URLSearchParams();
+      params.set('metric', metric);
+      params.set('granularity', granularity);
+      if (query.from) params.set('from', query.from);
+      if (query.to) params.set('to', query.to);
+      return api.get<TimeseriesResponse>(`/api/analytics/timeseries?${params.toString()}`);
+    },
     staleTime: 5 * 60 * 1000,
   });
 }
