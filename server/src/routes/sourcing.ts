@@ -119,6 +119,18 @@ const createRunSchema = z.object({
        * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약).
        */
       species: z.enum(['DOG', 'CAT', 'BOTH']).default('DOG').optional(),
+      /**
+       * 소싱-시점 권리/판매 URL 사전 필터 4종 (사장 2026-05-31).
+       * 체크 시 candidate 생성 전 해당 조건 미충족 상품 제외 (FE 폼 토글 + localStorage 영속).
+       *  - requireImageRights      : imageRightsStatus === 'CLEAR' 만 (도매꾹 getProduct 승격분만 통과)
+       *  - requireDescriptionRights: descriptionRightsStatus === 'CLEAR' 만 (도매 API 미제공 → 현재 0건)
+       *  - requireCopyRights       : copyRightsStatus === 'CLEAR' 만 (도매 API 미제공 → 현재 0건)
+       *  - requireSourceUrl        : sourceUrl 에 '://' 보유만 (실판매 상품)
+       */
+      requireImageRights: z.boolean().optional(),
+      requireDescriptionRights: z.boolean().optional(),
+      requireCopyRights: z.boolean().optional(),
+      requireSourceUrl: z.boolean().optional(),
     })
     .passthrough(),
   businessConditions: z
@@ -397,6 +409,48 @@ async function runSourcingInBackground(ctx: {
         );
         groups = filtered;
       }
+    }
+
+    // ─── 권리/판매 URL 사전 필터 (사장 요청 2026-05-31) ──────────────────────
+    // 소싱 시점에 candidate 생성 전 권리/URL 필터. searchIntent 4 플래그(.passthrough()).
+    //   dedupe 와 동일 패턴(groups 재할당 + log.info). enrichment(multi-supplier) 이후라
+    //   groups 의 product 권리필드는 이미 CLEAR/UNCLEAR/UNKNOWN 확정 상태.
+    //   주의: descriptionRights/copyRights 는 도매 API 미제공 → 항상 UNKNOWN →
+    //         해당 토글 ON 시 0건 (FE 폼에 안내 병기). image 는 도매꾹 getProduct 승격분만, URL 은 대부분 통과.
+    const rightsFilter = searchIntent as {
+      requireImageRights?: boolean;
+      requireDescriptionRights?: boolean;
+      requireCopyRights?: boolean;
+      requireSourceUrl?: boolean;
+    };
+    if (
+      rightsFilter.requireImageRights ||
+      rightsFilter.requireDescriptionRights ||
+      rightsFilter.requireCopyRights ||
+      rightsFilter.requireSourceUrl
+    ) {
+      const beforeRights = groups.length;
+      groups = groups.filter((g) => {
+        const p = g.product;
+        if (rightsFilter.requireImageRights && p.imageRightsStatus !== 'CLEAR') return false;
+        if (rightsFilter.requireDescriptionRights && p.descriptionRightsStatus !== 'CLEAR') return false;
+        if (rightsFilter.requireCopyRights && p.copyRightsStatus !== 'CLEAR') return false;
+        if (rightsFilter.requireSourceUrl && !(p.sourceUrl ?? '').includes('://')) return false;
+        return true;
+      });
+      log.info(
+        {
+          runId,
+          requireImageRights: !!rightsFilter.requireImageRights,
+          requireDescriptionRights: !!rightsFilter.requireDescriptionRights,
+          requireCopyRights: !!rightsFilter.requireCopyRights,
+          requireSourceUrl: !!rightsFilter.requireSourceUrl,
+          before: beforeRights,
+          after: groups.length,
+          skipped: beforeRights - groups.length,
+        },
+        'RIGHTS_URL_FILTER — 소싱 시점 권리/URL 필터 적용 후 후보 제외',
+      );
     }
 
     // F13 (R30 code-review max, 2026-05-26) — SupplierSizeMapping prefetch 1회 (per-candidate N+1 회피).

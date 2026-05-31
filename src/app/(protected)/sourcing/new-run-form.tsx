@@ -11,7 +11,7 @@
  *
  * categoryPath 는 쉼표 구분 입력(예: DOG,APPAREL,WINTER). targetMarginRate 는 % 입력 → 0~1 변환.
  */
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -49,6 +49,11 @@ const formSchema = z
     //   CAT: 고양이 카테고리 (13_04_10 사료 등) + "고양이" prefix
     //   BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약)
     species: z.enum(['DOG', 'CAT', 'BOTH']).default('DOG'),
+    // 권리/판매 URL 사전 필터 4종 (사장 2026-05-31) — 소싱 시점 후보 진입 전 필터. localStorage 영속.
+    requireImageRights: z.boolean().default(false),
+    requireDescriptionRights: z.boolean().default(false),
+    requireCopyRights: z.boolean().default(false),
+    requireSourceUrl: z.boolean().default(false),
   })
   // Z-28 fix (2026-05-26) — D-Z-CIG-011/014 키워드 또는 카테고리 최소 1개 require.
   //   이전: keyword + categoryPath 양쪽 optional → 빈 입력 sourcing run → "(키워드 없음)" 13/17 결함.
@@ -65,6 +70,14 @@ const formSchema = z
     }
   });
 type FormValues = z.infer<typeof formSchema>;
+
+// 권리/판매 URL 필터 localStorage 키 + 필드 타입 (선택이 다음 소싱에도 유지되도록 영속).
+const RIGHTS_FILTER_KEY = 'mongpet-sourcing-new-run-rights-filters';
+type RightsFilterField =
+  | 'requireImageRights'
+  | 'requireDescriptionRights'
+  | 'requireCopyRights'
+  | 'requireSourceUrl';
 
 export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDone: () => void }) {
   const router = useRouter();
@@ -97,6 +110,11 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
       dedupe: false,
       // R41-C Phase 2 — species default DOG (18-lock #1 펫 종합 영역 중 강아지 우선).
       species: 'DOG',
+      // 권리/판매 URL 사전 필터 — default false (mount 시 localStorage 로 마지막 선택 복원).
+      requireImageRights: false,
+      requireDescriptionRights: false,
+      requireCopyRights: false,
+      requireSourceUrl: false,
     },
     mode: 'onBlur',
   });
@@ -107,6 +125,52 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
     const next = platforms.includes(p) ? platforms.filter((x) => x !== p) : [...platforms, p];
     setValue('platforms', next, { shouldDirty: true, shouldValidate: true });
   };
+
+  // 권리/판매 URL 필터 영속 (사장 2026-05-31) — 선택이 다음 소싱에도 유지되도록 localStorage.
+  const reqImage = watch('requireImageRights');
+  const reqDesc = watch('requireDescriptionRights');
+  const reqCopy = watch('requireCopyRights');
+  const reqUrl = watch('requireSourceUrl');
+  // 저장 effect 가 mount 초기값(false)으로 localStorage 를 덮어쓰지 않도록 첫 실행 skip (복원 clobber race 방지).
+  const skipFirstRightsSaveRef = useRef(true);
+  // mount 시 마지막 선택 복원 (SSR 가드 + try-catch).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    try {
+      const raw = window.localStorage.getItem(RIGHTS_FILTER_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as Partial<Record<RightsFilterField, boolean>>;
+      if (typeof saved.requireImageRights === 'boolean') setValue('requireImageRights', saved.requireImageRights);
+      if (typeof saved.requireDescriptionRights === 'boolean')
+        setValue('requireDescriptionRights', saved.requireDescriptionRights);
+      if (typeof saved.requireCopyRights === 'boolean') setValue('requireCopyRights', saved.requireCopyRights);
+      if (typeof saved.requireSourceUrl === 'boolean') setValue('requireSourceUrl', saved.requireSourceUrl);
+    } catch {
+      // 손상된 저장값 무시 (기본값 유지).
+    }
+  }, [setValue]);
+  // 변경 시 저장 (primitive deps → 안정, setItem idempotent).
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    // 첫 실행(mount)은 skip — 복원(load) 전 초기값 false 로 저장값을 덮어쓰는 race 방지.
+    if (skipFirstRightsSaveRef.current) {
+      skipFirstRightsSaveRef.current = false;
+      return;
+    }
+    try {
+      window.localStorage.setItem(
+        RIGHTS_FILTER_KEY,
+        JSON.stringify({
+          requireImageRights: reqImage,
+          requireDescriptionRights: reqDesc,
+          requireCopyRights: reqCopy,
+          requireSourceUrl: reqUrl,
+        }),
+      );
+    } catch {
+      // 저장 실패는 UX 비차단.
+    }
+  }, [reqImage, reqDesc, reqCopy, reqUrl]);
 
   const onSubmit = handleSubmit((values) => {
     // R37 Phase B 4차 — categoryPath 단일 dropdown 값 → 1-element array (BE searchIntent.categoryPath 정합).
@@ -122,6 +186,11 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
           limit: values.limit,
           // R41-C Phase 2 — species 영역 BE 전달.
           species: values.species,
+          // 권리/판매 URL 사전 필터 (사장 2026-05-31) — true 인 것만 전송 (BE 미설정=false).
+          requireImageRights: values.requireImageRights || undefined,
+          requireDescriptionRights: values.requireDescriptionRights || undefined,
+          requireCopyRights: values.requireCopyRights || undefined,
+          requireSourceUrl: values.requireSourceUrl || undefined,
         },
         businessConditions: {
           // Z-10 (2026-05-26) — marginPct UI 제거. BE default 0.4 자동 적용.
@@ -323,6 +392,48 @@ export function NewRunForm({ workspaceId, onDone }: { workspaceId: string; onDon
                 </p>
               </div>
             </label>
+          </fieldset>
+
+          {/* 권리/판매 URL 사전 필터 (사장 2026-05-31) — 소싱 시점 후보 진입 전 필터. 선택은 다음 소싱에도 유지. */}
+          <fieldset className="rounded-md border border-slate-200 bg-slate-50 px-4 py-3 dark:border-slate-700 dark:bg-slate-800">
+            <legend className="px-1 text-sm font-medium text-slate-700 dark:text-slate-200">
+              권리 / 판매 사전 필터
+            </legend>
+            <p className="mb-2 text-xs text-slate-500 dark:text-slate-400">
+              체크한 조건을 만족하는 상품만 소싱 단계에서 후보로 수집합니다. 선택은 다음 소싱에도 유지됩니다.
+            </p>
+            <div className="space-y-2">
+              {(
+                [
+                  { name: 'requireImageRights', label: '이미지 권리 확인됨만', note: null },
+                  { name: 'requireSourceUrl', label: '판매 URL 있는 것만', note: null },
+                  {
+                    name: 'requireDescriptionRights',
+                    label: '상세설명 권리 확인됨만',
+                    note: '도매 API 미제공 — 켜면 결과 0건일 수 있음 (소싱 후 권리검수에서 확정)',
+                  },
+                  {
+                    name: 'requireCopyRights',
+                    label: '카피 권리 확인됨만',
+                    note: '도매 API 미제공 — 켜면 결과 0건일 수 있음 (소싱 후 권리검수에서 확정)',
+                  },
+                ] as const
+              ).map((opt) => (
+                <label key={opt.name} className="flex items-start gap-3 text-sm text-slate-600 dark:text-slate-300">
+                  <input
+                    type="checkbox"
+                    {...register(opt.name)}
+                    className="mt-0.5 h-4 w-4 rounded border-slate-300 text-primary focus:ring-primary"
+                  />
+                  <div className="flex-1">
+                    <span className="font-medium text-slate-700 dark:text-slate-200">{opt.label}</span>
+                    {opt.note && (
+                      <p className="mt-0.5 text-xs text-amber-700 dark:text-amber-500">⚠ {opt.note}</p>
+                    )}
+                  </div>
+                </label>
+              ))}
+            </div>
           </fieldset>
         </div>
       )}

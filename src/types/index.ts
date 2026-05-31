@@ -84,6 +84,14 @@ export interface CreateSourcingRunInput {
      * - BOTH: ca 부재 + "반려" prefix (도매꾹 single category 제약).
      */
     species?: 'DOG' | 'CAT' | 'BOTH';
+    /**
+     * 소싱-시점 권리/판매 URL 사전 필터 4종 (사장 2026-05-31). createRunSchema.searchIntent 정합.
+     * true 인 것만 전송(BE 미설정=false). 도매 API 미제공으로 description/copy 는 현재 0건.
+     */
+    requireImageRights?: boolean;
+    requireDescriptionRights?: boolean;
+    requireCopyRights?: boolean;
+    requireSourceUrl?: boolean;
   };
   businessConditions: {
     targetMarginRate?: number;
