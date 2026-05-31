@@ -91,8 +91,16 @@ async function performRefresh(): Promise<boolean> {
       method: 'POST',
       credentials: 'include',
     });
+    // 진단 로깅 (HBA 2026-05-31) — 이전엔 무로깅이라 silent refresh 실패 원인 파악이 어려웠음.
+    //   토큰/cookie 값은 미출력(HttpOnly — JS 접근 불가). dev 한정(production 노이즈 회피).
+    if (!res.ok && process.env.NODE_ENV !== 'production') {
+      console.warn(`[silent-refresh] /api/auth/refresh 실패 status=${res.status} — /login 이동 예정`);
+    }
     return res.ok;
-  } catch {
+  } catch (err) {
+    if (process.env.NODE_ENV !== 'production') {
+      console.warn('[silent-refresh] 네트워크/abort 실패 — /login 이동 예정', err);
+    }
     return false;
   }
 }

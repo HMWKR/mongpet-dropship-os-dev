@@ -1,12 +1,13 @@
 /**
  * Next.js middleware — SSR 단계 인증 가드 (R25-1 옵션 C 강화, 2026-05-24, 이서현).
  *
- * 동작:
+ * 동작 (HBA 2026-05-31 — refreshable pass-through 추가):
  *  - matcher 에 매칭되는 모든 라우트(보호 + /login)를 가로챈다.
- *  - 보호 라우트 + cookie 없음 → /login 으로 308 redirect.
- *  - 보호 라우트 + cookie 있음 → NextResponse.next() (페이지 통과).
- *  - /login + cookie 있음 → / 로 308 redirect (이미 인증된 사용자 자동 리다이렉트 — 콘솔 0 정합).
- *  - /login + cookie 없음 → NextResponse.next() (로그인 폼 노출).
+ *  - 인증 가능 = access cookie 존재 OR refresh cookie 존재 (access 15분 evict 후에도 refresh 로 치유).
+ *  - 보호 라우트 + 인증 불가(둘 다 없음) → /login 으로 308 redirect.
+ *  - 보호 라우트 + 인증 가능 → NextResponse.next() (access 부재면 클라 silent refresh 가 me 401 에서 치유).
+ *  - /login + 인증 가능 → / 로 308 redirect (이미 인증 — 콘솔 0 정합).
+ *  - /login + 인증 불가 → NextResponse.next() (로그인 폼 노출).
  *
  * 책임 분리:
  *  - middleware: cookie 존재만 검증 (1차 가드). 빠르고 edge 런타임 호환.
@@ -81,6 +82,9 @@ import { NextResponse, type NextRequest } from 'next/server';
  */
 const ACCESS_COOKIE_NAME_PROD = '__Host-cig_access';
 const ACCESS_COOKIE_NAME_DEV = 'cig_access';
+// Refresh cookie 이름 — BE auth-cookies.ts refreshCookieName() 정합 (양쪽 prefix fallback).
+const REFRESH_COOKIE_NAME_PROD = '__Host-cig_refresh';
+const REFRESH_COOKIE_NAME_DEV = 'cig_refresh';
 
 const LOGIN_PATH = '/login';
 const ROOT_PATH = '/';
@@ -99,22 +103,42 @@ function getAccessCookieValue(request: NextRequest): string | undefined {
   return undefined;
 }
 
+/**
+ * Refresh cookie 존재 확인 (HBA, 2026-05-31) — access(15분)는 만료 시 브라우저가 evict 하지만
+ * refresh(30일)가 남아 있으면 "refreshable" 로 판정하여 네비게이션을 통과시킨다.
+ * getAccessCookieValue 와 동형 (PROD prefix → DEV fallback).
+ */
+function getRefreshCookieValue(request: NextRequest): string | undefined {
+  const prodCookie = request.cookies.get(REFRESH_COOKIE_NAME_PROD)?.value;
+  if (prodCookie) return prodCookie;
+  const devCookie = request.cookies.get(REFRESH_COOKIE_NAME_DEV)?.value;
+  if (devCookie) return devCookie;
+  return undefined;
+}
+
 export function middleware(request: NextRequest): NextResponse {
-  const accessCookieValue = getAccessCookieValue(request);
-  const hasCookie = Boolean(accessCookieValue);
+  const hasAccess = Boolean(getAccessCookieValue(request));
+  // HBA O1-refresh — access 부재라도 refresh 존재 시 "refreshable" (네비게이션 통과 → 클라 silent refresh).
+  const hasRefresh = Boolean(getRefreshCookieValue(request));
+  const isAuthenticatable = hasAccess || hasRefresh;
   const isLoginPath = request.nextUrl.pathname === LOGIN_PATH;
 
   if (isLoginPath) {
-    // /login 분기 — 인증된 사용자는 / 로 redirect, 미인증자는 통과.
-    if (hasCookie) {
+    // /login 분기 — 인증 가능(access 또는 refresh)하면 / 로 redirect, 둘 다 없으면 통과.
+    if (isAuthenticatable) {
       const rootUrl = new URL(ROOT_PATH, request.url);
       return NextResponse.redirect(rootUrl);
     }
     return NextResponse.next();
   }
 
-  // 보호 라우트 분기 — cookie 있으면 통과, 없으면 /login redirect.
-  if (hasCookie) {
+  // 보호 라우트 분기:
+  //   - access 있음 → 통과 (기존).
+  //   - access 없음 + refresh 있음 → 통과(refreshable). AuthGuard/api.ts 가 me 401 → silent refresh 로 치유.
+  //   - 둘 다 없음 → /login (진짜 미인증, 터미널).
+  // 보안 (회귀 0): 통과 후에도 모든 /api/* 가 BE authenticate(jwtVerify 서명+만료)를 거치므로 1차 가드
+  //   우회는 무의미 — 위조 refresh cookie 는 BE 401 → api.ts bailToLogin → /login. 신규 인가 표면 0.
+  if (isAuthenticatable) {
     return NextResponse.next();
   }
   const loginUrl = new URL(LOGIN_PATH, request.url);

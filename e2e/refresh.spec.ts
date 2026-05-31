@@ -117,3 +117,48 @@ test('access cookie 만료(시뮬) 시 silent refresh 가 새 cookie 를 발급�
   expect(accessAfterRefresh, 'silent refresh 후 새 cig_access cookie 미발급').toBeTruthy();
   expect(accessAfterRefresh!.value, 'cig_access cookie 회전 안 됨').not.toBe('invalid.jwt.token');
 });
+
+/**
+ * HBA 2026-05-31 (이서현) — middleware "refreshable pass-through" 회귀 가드.
+ *
+ * 위 테스트는 middleware redirect 를 우회하려 가짜 access cookie 를 시드했다(실제 15분 evict 와 다름).
+ * 본 테스트는 *가짜 시드 없이* access 만 삭제(=실제 access cookie evict 재현) → refresh 만 남은 상태에서
+ * 보호 라우트 네비게이션이 /login 으로 튕기지 않고 silent refresh 로 페이지가 유지되는지 검증한다.
+ *
+ * 수정 전: middleware 가 access 없음 → /login redirect (silent refresh 기회 없음).
+ * 수정 후: refresh 존재 → refreshable 통과 → AuthGuard me 401 → silent refresh → 보호 페이지 유지.
+ */
+test('access 만 삭제(refresh 유지, 가짜 시드 없음) 시 refreshable 통과 → 보호 라우트 유지', async ({
+  page,
+  context,
+}) => {
+  let refreshCalls = 0;
+  let refreshOk = 0;
+  page.on('response', (resp) => {
+    if (resp.url().endsWith('/api/auth/refresh')) {
+      refreshCalls += 1;
+      if (resp.ok()) refreshOk += 1;
+    }
+  });
+
+  await uiLoginExpectingDashboard(page, OWNER);
+
+  // access 만 삭제 — refresh 유지. (가짜 access 시드 없음 = 실제 15분 evict 재현.)
+  await context.clearCookies({ name: COOKIE_ACCESS });
+  const afterClear = await context.cookies();
+  expect(afterClear.find((c) => c.name === COOKIE_ACCESS), 'access 삭제 실패').toBeFalsy();
+
+  // 보호 라우트 네비게이션 — 수정 전엔 middleware 가 /login 으로 redirect 했음.
+  await page.goto('/sourcing');
+
+  await page
+    .waitForResponse((resp) => resp.url().endsWith('/api/auth/refresh'), { timeout: 10_000 })
+    .catch(() => {});
+
+  // 핵심 회귀 가드 — /login 으로 튕기지 않고 보호 라우트 유지.
+  await expect(page, 'refreshable 통과 실패 — /login 으로 redirect 됨').toHaveURL(/\/sourcing/, {
+    timeout: 10_000,
+  });
+  expect(refreshCalls, 'silent refresh 미발동').toBeGreaterThanOrEqual(1);
+  expect(refreshOk, 'refresh 200 0건').toBeGreaterThanOrEqual(1);
+});
