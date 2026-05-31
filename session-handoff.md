@@ -10,25 +10,30 @@
 
 ## ★★ 2026-05-31 R-HBA 후속 세션 종료 ("전부 다" 7-Phase 완료) — 진입자 최우선 읽기
 
-> **브랜치**: `feature/rls-cutover-integration` · 본 세션 신규 커밋 4개 (**push 안 함 — 사용자 직접**). 직전 6+3 커밋은 사용자가 이미 push.
-> **plan**: `~/.claude/plans/joyful-cuddling-newell.md` (체크리스트 전 항목 [x], 사용자 게이트 1줄만 미완).
+> **브랜치**: `feature/rls-cutover-integration` · 본 세션 신규 커밋 **6개 + push 완료**(origin 반영). 직전 6+3 커밋도 사용자 push 완료.
+> **plan**: `~/.claude/plans/joyful-cuddling-newell.md` (7-Phase 전 항목 완료). + 소싱 근본수정(카테고리/수량) 추가 완료·라이브 검증.
 
 ### 본 세션 신규 커밋 4개 (오래된 순)
 - `30dabc5` **P1-3** — (P0-E 보안) metrics ingest 워크스페이스 인가(INGEST_ALLOWED_WORKSPACES 화이트리스트 + 4-hop, prod 미설정 503) + 발행 게이트(승인/UGC/Guardrail override+AuditLog) + UGC 배선(QA+발행, flag-gated isUgcApplicable) + 카테고리 4→10 SSoT + tag 필터 키('tag'→'tagIds') + 선존 kpi-summary 테스트(O1-D trend) 정정
 - `b8e1712` **P4 O1-C** — /api/analytics/timeseries($queryRaw DATE_TRUNC, granularity 화이트리스트 주입면0) + useTimeseries + TimeSeriesChart(의존성0 inline SVG) + page 3카드 + seed-analytics-timeline.ts(멱등) + 피팅률 null 해소
 - `65faf51` **P5 refresh** — middleware refreshable pass-through(access 없음+refresh 있음→통과, 보안 회귀0) + api.ts 진단로깅 + e2e 신규
 - `d02f25e` **P6/P7** — O2~O5 HTML 4종(_보관/benchmark-2026-05-31/) + docs/domain-knowledge/scheduler-activation.md
+- `4bd7908` chore(handoff) 본 ★★ 섹션
+- `3eccf3a` **소싱 근본수정** — (1) 제품별 카테고리 분류 복원: multi-supplier getProduct enrichment 머지에 categoryPath 승격(도매꾹 getItemList 는 category 미제공→categoryPath=[]→deriveKind ACCESSORY 일괄이던 것을, 이미 호출되던 getItemView 실 category 로 제품별 분류). (2) 요청수량=결과수량: over-fetch×2(어댑터 max 200) 후 통과분을 정확히 targetCount trim + 부족 시 SHORTFALL 로그.
 
 ### 라이브 검증 [확인됨]
 - 회귀: vitest **88파일 1094 PASS**(timeseries 단위4 신규, 선존 kpi-summary 적색→녹색) + typecheck FE/server + lint:all 0.
 - **BE dev JWT 라이브 6/6 PASS**: kpi 피팅률 **0.0752**(not null) · timeseries fitting_revenue 30버킷 rate0.08 · funnel 5버킷 · category **10종 + FOOD 180건 가시화**(핸드오프 "174건 비가시" + 시드6) · granularity 주입 **400** · tagIds **200**.
 - 시드 **멱등 PROVEN**(재실행 시 clean→동일 카운트). MCP SQL 직접 검증(rate 0.0800).
 - 스키마 가드: forbidden 명령 0 · 내 커밋 schema-impact 0 (현 1378줄/51모델 = 직전 세션 supplierSizeMapping 추가, 본 세션 무관).
+- **FE Playwright 라이브(2026-05-31 추가)**: 24 페이지 전수 렌더 0 에러 + /analytics 3 SVG 차트·카테고리 10(사료 180)·피팅률 7.5% + refresh 자연 evict 복구(me 401→refresh 200→retry 200) + 후보 필터 918→19 + 테마토글.
+- **소싱 근본수정 라이브(3eccf3a)**: 키워드 단독 "강아지" limit=12 라이브 런 → 생성 **정확히 12** + domeggook 후보 **6 카테고리 분류**(TOY/APPAREL/ACCESSORY/CARE/HARNESS/HEALTH — 이전엔 전부 ACCESSORY). deriveKind 사료→FOOD 처리 검증됨(사료 키워드/FOOD 선택 시 노출). 테스트 런 runId 92753e90(후보 12 잔존, cleanup:dev-runs 로 정리 가능).
 
-### 다음 세션 PENDING (사용자 게이트 우선)
-1. **신규 커밋 4개 push** — 사용자 직접 (origin 미반영).
-2. **§5 FE 라이브 검증(Chrome MCP)** — 로그인 비번 필요(고정 안전경계). 절차: owner@mongpet.test 로그인 → /analytics 3 SVG 차트(피팅률 일/깔때기 주/구매 월) 렌더+다크모드+sr-only 확인 → 카테고리 10종(사료 가시) → /candidates tag 필터 네트워크 tagIds=200 → **15분 refresh 재현**(devtools 쿠키 jar에서 cig_access만 삭제 후 보호 라우트 reload → /login 안 튕기고 유지 = 수정 검증, 둘 다 삭제 → /login 무루프).
-3. **§4 보안 라이브 curl** (선택) — ingest cross-ws WORKSPACE_NOT_ALLOWED / 미승인발행 409 / UGC 409 는 단위테스트 검증완료, 라이브 curl 미수행(HMAC/asset setup 필요).
+### 다음 세션 PENDING (남은 항목)
+1. ~~신규 커밋 push~~ **완료** (6 커밋 origin 반영: 30dabc5/b8e1712/65faf51/d02f25e/4bd7908/3eccf3a).
+2. ~~§5 FE 라이브 검증~~ **완료** (Playwright 24페이지 + 차트/카테고리/refresh/필터 — 위 라이브 검증 참조).
+3. **§4 보안 라이브 curl** (선택, 미실시) — ingest cross-ws WORKSPACE_NOT_ALLOWED / 미승인발행 409 / UGC 409 는 단위테스트 검증완료, 라이브 curl 미수행(HMAC/asset setup 필요).
+3b. **소싱 exact-N 후속(선택)**: 현재 over-fetch×2(어댑터 max 200) 단일콜 — targetCount>~380 또는 권리필터 강감쇄 시 다중페이지 페이지네이션 필요(genuine 카탈로그 제약 시 SHORTFALL 로그). domeggook pg / ownerclan after cursor 루프가 후속 의제.
 4. **시드 데이터**: dev Supabase(48928ace) 에 seedTag='analytics-timeline-seed' 30cand/21dec/5post/180metric 존재. 제거: `npm run seed:analytics-timeline -- --clean-only`. (스크립트만 커밋, row 미커밋.)
 5. **scheduler**: docs/domain-knowledge/scheduler-activation.md 참조 — env 1줄(SCHEDULER_ENABLED=true) 토글이나 선행검증 3종 후 운영 결정.
 6. **prisma-validate-prohibition.md baseline** 갱신 의제: 1296/50 → 현 1378/51 (doc stale, 본 세션 무관).
