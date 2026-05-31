@@ -291,9 +291,11 @@ interface Props {
   onChange: (filter: CandidateFilter) => void;
   /** runId 는 부모(useSearchParams)로 전달받아 본 컴포넌트 외부에서 고정 — FilterBar 는 변경하지 않음. */
   runId?: string;
+  /** 현재 필터 결과 수 (data.total) — 헤더에 "결과 N건" 노출 (HBA O1-A, 실시간 결과 피드백). */
+  resultCount?: number;
 }
 
-export function FilterBar({ onChange, runId }: Props) {
+export function FilterBar({ onChange, runId, resultCount }: Props) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -363,6 +365,57 @@ export function FilterBar({ onChange, runId }: Props) {
     }
   };
 
+  // ─── 적용 필터 칩 (HBA O1-A 2026-05-31) — 활성 필터를 개별 제거 가능한 칩으로 분해.
+  //   keyword 는 검색창에 이미 가시 → 칩 제외. cross-cluster #1 차용 (Linear/Baymard/Mixpanel).
+  const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+  if (filter.status) {
+    const o = STATUS_OPTIONS.find((s) => s.value === filter.status);
+    activeChips.push({ key: 'status', label: `상태: ${o?.label ?? filter.status}`, onRemove: () => update({ status: undefined }) });
+  }
+  if (allRightsClear) {
+    activeChips.push({
+      key: 'allRights',
+      label: '권리: 이미지+상세설명 확인됨',
+      onRemove: () => update({ imageRightsStatus: undefined, descriptionRightsStatus: undefined }),
+    });
+  } else {
+    if (filter.imageRightsStatus) {
+      const o = RIGHTS_OPTIONS.find((r) => r.value === filter.imageRightsStatus);
+      activeChips.push({ key: 'img', label: `이미지: ${o?.label ?? filter.imageRightsStatus}`, onRemove: () => update({ imageRightsStatus: undefined }) });
+    }
+    if (filter.descriptionRightsStatus) {
+      const o = RIGHTS_OPTIONS.find((r) => r.value === filter.descriptionRightsStatus);
+      activeChips.push({ key: 'desc', label: `상세설명: ${o?.label ?? filter.descriptionRightsStatus}`, onRemove: () => update({ descriptionRightsStatus: undefined }) });
+    }
+  }
+  if (filter.copyRightsStatus) {
+    const o = RIGHTS_OPTIONS.find((r) => r.value === filter.copyRightsStatus);
+    activeChips.push({ key: 'copy', label: `카피: ${o?.label ?? filter.copyRightsStatus}`, onRemove: () => update({ copyRightsStatus: undefined }) });
+  }
+  if (filter.platform) {
+    const o = PLATFORM_OPTIONS.find((p) => p.value === filter.platform);
+    activeChips.push({ key: 'platform', label: `플랫폼: ${o?.label ?? filter.platform}`, onRemove: () => update({ platform: undefined }) });
+  }
+  for (const cat of filter.categoryPath ?? []) {
+    const o = CATEGORY_OPTIONS.find((c) => c.value === cat);
+    activeChips.push({ key: `cat-${cat}`, label: `카테고리: ${o?.label ?? cat}`, onRemove: () => toggleCategory(cat) });
+  }
+  if (typeof filter.minSupplyPrice === 'number' && filter.minSupplyPrice > PRICE_MIN) {
+    activeChips.push({ key: 'minPrice', label: `공급가 ≥ ${filter.minSupplyPrice.toLocaleString('ko-KR')}원`, onRemove: () => update({ minSupplyPrice: undefined }) });
+  }
+  if (typeof filter.maxSupplyPrice === 'number' && filter.maxSupplyPrice < PRICE_MAX) {
+    activeChips.push({ key: 'maxPrice', label: `공급가 ≤ ${filter.maxSupplyPrice.toLocaleString('ko-KR')}원`, onRemove: () => update({ maxSupplyPrice: undefined }) });
+  }
+  if (typeof filter.minMarginRate === 'number' && filter.minMarginRate > 0) {
+    activeChips.push({ key: 'margin', label: `마진율 ≥ ${filter.minMarginRate}%`, onRemove: () => update({ minMarginRate: undefined }) });
+  }
+  if (typeof filter.minScore === 'number' && filter.minScore > 0) {
+    activeChips.push({ key: 'score', label: `기회점수 ≥ ${filter.minScore}`, onRemove: () => update({ minScore: undefined }) });
+  }
+  if (filter.hasImages) activeChips.push({ key: 'hasImages', label: '이미지 있음', onRemove: () => update({ hasImages: undefined }) });
+  if (filter.hasKc) activeChips.push({ key: 'hasKc', label: 'KC 인증', onRemove: () => update({ hasKc: undefined }) });
+  if (filter.hasSourceUrl) activeChips.push({ key: 'hasSourceUrl', label: '판매 URL 있음', onRemove: () => update({ hasSourceUrl: undefined }) });
+
   // ─── 렌더 ────────────────────────────────────────────────────────────────
 
   return (
@@ -395,6 +448,17 @@ export function FilterBar({ onChange, runId }: Props) {
             aria-label={`필터 ${activeCount}개 적용 중`}
           >
             필터 {activeCount}개 적용 중
+          </span>
+        )}
+
+        {/* 실시간 결과 수 (HBA O1-A) — 필터 적용 후 몇 건인지 즉시 피드백 (aria-live). */}
+        {typeof resultCount === 'number' && (
+          <span
+            className="text-xs font-medium text-slate-500 dark:text-slate-400"
+            role="status"
+            aria-live="polite"
+          >
+            결과 {resultCount.toLocaleString('ko-KR')}건
           </span>
         )}
 
@@ -436,6 +500,28 @@ export function FilterBar({ onChange, runId }: Props) {
           )}
         </button>
       </div>
+
+      {/* 적용 필터 칩 (HBA O1-A 2026-05-31) — 활성 필터 개별 제거 가능 칩. cross-cluster #1. */}
+      {activeChips.length > 0 && (
+        <div
+          className="flex flex-wrap items-center gap-1.5 border-b px-3 py-2 sm:px-4"
+          aria-label="적용된 필터"
+        >
+          <span className="text-xs text-slate-500 dark:text-slate-400">적용됨</span>
+          {activeChips.map((chip) => (
+            <button
+              key={chip.key}
+              type="button"
+              onClick={chip.onRemove}
+              aria-label={`${chip.label} 필터 제거`}
+              className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border bg-slate-50 dark:bg-slate-800 px-2.5 py-1 text-xs text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-primary"
+            >
+              {chip.label}
+              <X className="h-3 w-3" aria-hidden />
+            </button>
+          ))}
+        </div>
+      )}
 
       {/* 상태 칩 (항상 노출 — 가장 빈도 높은 차원).
           R11 [High] MOBILE-FILTERBAR-CHIP-OVERFLOW 해소 — flex-wrap 으로 줄바꿈 허용 + 모바일 작은 padding +

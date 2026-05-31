@@ -144,7 +144,7 @@ function CandidatesInner() {
         }
       />
 
-      <FilterBar onChange={setFilter} runId={runId} />
+      <FilterBar onChange={setFilter} runId={runId} resultCount={data?.total} />
 
       {/* 선택 안내 (1개만 선택했을 때 비교 진입 불가 메시지) */}
       {selectedIds.size === 1 && (
