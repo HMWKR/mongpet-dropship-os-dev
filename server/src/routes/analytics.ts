@@ -239,15 +239,53 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
     }
     const workspaceId = request.authUser!.workspaceId;
     const { from, to } = resolvePeriod(q.data);
+    // HBA O1-D (2026-05-31) — 직전 동일 길이 기간 [from-Δ, from) 대비 추세 delta.
+    const periodMs = to.getTime() - from.getTime();
+    const priorFrom = new Date(from.getTime() - periodMs);
+    const priorTo = from;
+    // 추세 helper — 양쪽 값 존재 시만 (한쪽 null=표본부족 → undefined → FE 미렌더). 상대 |변화율|<1%=보합.
+    const trendOf = (current: number | null, prior: number | null) => {
+      if (current === null || prior === null) return undefined;
+      const delta = current - prior;
+      const deltaPercent = prior !== 0 ? (delta / Math.abs(prior)) * 100 : undefined;
+      const direction: 'UP' | 'DOWN' | 'FLAT' =
+        deltaPercent === undefined
+          ? delta > 0
+            ? 'UP'
+            : delta < 0
+              ? 'DOWN'
+              : 'FLAT'
+          : Math.abs(deltaPercent) < 1
+            ? 'FLAT'
+            : deltaPercent > 0
+              ? 'UP'
+              : 'DOWN';
+      return { direction, delta, deltaPercent };
+    };
 
-    const [fittingRate, approveResult, exportResult, publishResult, sourcingRoi] =
-      await Promise.all([
-        calcFittingStartRate(workspaceId, from, to),
-        calcApproveRate(workspaceId, from, to),
-        calcExportRate(workspaceId, from, to),
-        calcPublishRate(workspaceId, from, to),
-        calcSourcingRoi(workspaceId, from, to),
-      ]);
+    const [
+      fittingRate,
+      approveResult,
+      exportResult,
+      publishResult,
+      sourcingRoi,
+      pFitting,
+      pApprove,
+      pExport,
+      pPublish,
+      pRoi,
+    ] = await Promise.all([
+      calcFittingStartRate(workspaceId, from, to),
+      calcApproveRate(workspaceId, from, to),
+      calcExportRate(workspaceId, from, to),
+      calcPublishRate(workspaceId, from, to),
+      calcSourcingRoi(workspaceId, from, to),
+      calcFittingStartRate(workspaceId, priorFrom, priorTo),
+      calcApproveRate(workspaceId, priorFrom, priorTo),
+      calcExportRate(workspaceId, priorFrom, priorTo),
+      calcPublishRate(workspaceId, priorFrom, priorTo),
+      calcSourcingRoi(workspaceId, priorFrom, priorTo),
+    ]);
 
     return sendSuccess(reply, {
       period: { from: from.toISOString(), to: to.toISOString() },
@@ -258,6 +296,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
           value: fittingRate,
           target: 0.25,
           alert: 0.15,
+          trend: trendOf(fittingRate, pFitting),
         },
         {
           id: 'approve_rate',
@@ -266,6 +305,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
           target: 0.4,
           alert: 0.2,
           meta: { total: approveResult.total, approved: approveResult.approved },
+          trend: trendOf(approveResult.rate, pApprove.rate),
         },
         {
           id: 'export_rate',
@@ -274,6 +314,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
           target: 0.85,
           alert: 0.6,
           meta: { approved: exportResult.approved, exported: exportResult.exported },
+          trend: trendOf(exportResult.rate, pExport.rate),
         },
         {
           id: 'publish_rate',
@@ -282,6 +323,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
           target: 0.9,
           alert: 0.7,
           meta: { total: publishResult.total, published: publishResult.published },
+          trend: trendOf(publishResult.rate, pPublish.rate),
         },
         {
           id: 'sourcing_roi',
@@ -289,6 +331,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
           value: sourcingRoi,
           target: 50000,
           alert: 10000,
+          trend: trendOf(sourcingRoi, pRoi),
         },
       ],
     });

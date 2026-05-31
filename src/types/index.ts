@@ -1233,6 +1233,12 @@ export interface KpiCard {
   target: number;
   alert: number;
   meta?: Record<string, number>;
+  /** HBA O1-D — vs 이전 동일 기간 추세 (양쪽 값 존재 시만, 한쪽 표본부족이면 undefined). */
+  trend?: {
+    direction: 'UP' | 'DOWN' | 'FLAT';
+    delta: number;
+    deltaPercent?: number;
+  };
 }
 
 /** GET /api/analytics/kpi-summary 응답. */

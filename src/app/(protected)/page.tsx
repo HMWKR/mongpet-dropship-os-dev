@@ -9,6 +9,8 @@
 import Link from 'next/link';
 import { useMe } from '@/hooks/use-auth';
 import { hasRole } from '@/lib/auth';
+import { useKpiSummary } from '@/hooks/use-analytics';
+import { KpiCard } from '@/components/analytics/kpi-card';
 import type { UserRole } from '@/types';
 
 interface ModuleCard {
@@ -37,6 +39,9 @@ const MODULES: ModuleCard[] = [
 export default function Home() {
   const { data: me } = useMe();
   const visible = MODULES.filter((m) => !m.requireRoles || hasRole(me?.role, m.requireRoles));
+  // HBA O1-E — 진입 즉시 북극성 지표(AI 피팅 시작률) 요약. 기간 미설정 → BE default 30일. VIEWER 도 200.
+  const kpiQuery = useKpiSummary({});
+  const fittingKpi = kpiQuery.data?.kpis.find((k) => k.id === 'fitting_start_rate');
   return (
     <div className="space-y-6">
       <div>
@@ -45,6 +50,25 @@ export default function Home() {
           도매 소싱 → MongPet Draft → 콘텐츠 → 성과 루프. 외부 승인 ≠ MongPet 게시.
         </p>
       </div>
+
+      {/* HBA O1-E — 북극성 KPI mini-card (진입 즉시 1순위 지표 가시화, /analytics 2-click penalty 제거) */}
+      {fittingKpi && (
+        <div className="rounded-lg border border-amber-200 bg-gradient-to-r from-amber-50 to-white p-4 dark:border-amber-800 dark:from-slate-800 dark:to-slate-900">
+          <div className="mb-2 flex items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-amber-700 dark:text-amber-300">북극성 지표 (PRD §18 #9)</p>
+            <Link href="/analytics" className="text-xs font-medium text-primary hover:underline">
+              성과 분석 →
+            </Link>
+          </div>
+          <div className="max-w-sm">
+            <KpiCard kpi={fittingKpi} primary />
+          </div>
+        </div>
+      )}
+      {kpiQuery.isLoading && (
+        <div className="h-32 animate-pulse rounded-lg bg-slate-100 dark:bg-slate-800" aria-hidden />
+      )}
+
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {visible.map((m) => (
           <Link

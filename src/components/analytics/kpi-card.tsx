@@ -27,7 +27,7 @@
  *
  * Tailwind 표준 클래스만 — arbitrary value 0 (JIT 함정 회피).
  */
-import { Star, Target, AlertTriangle, Minus, TrendingUp } from 'lucide-react';
+import { Star, Target, AlertTriangle, Minus, TrendingUp, TrendingDown } from 'lucide-react';
 import type { KpiCard as KpiCardType } from '@/types';
 
 type Tier = 'success' | 'warning' | 'danger' | 'neutral';
@@ -219,6 +219,37 @@ export function KpiCard({ kpi, primary = false }: Props) {
             </>
           )}
         </p>
+        {/* HBA O1-D — vs 이전 기간 추세 (양쪽 표본 존재 시만 BE 가 trend 부여). */}
+        {kpi.trend && (
+          <p className="mt-1 flex items-center gap-1 text-[11px]">
+            {kpi.trend.direction === 'UP' ? (
+              <TrendingUp className="h-3 w-3 text-emerald-600" aria-hidden />
+            ) : kpi.trend.direction === 'DOWN' ? (
+              <TrendingDown className="h-3 w-3 text-red-600" aria-hidden />
+            ) : (
+              <Minus className="h-3 w-3 text-slate-400" aria-hidden />
+            )}
+            <span
+              className={
+                kpi.trend.direction === 'UP'
+                  ? 'text-emerald-700 dark:text-emerald-400'
+                  : kpi.trend.direction === 'DOWN'
+                    ? 'text-red-700 dark:text-red-400'
+                    : 'text-slate-500 dark:text-slate-400'
+              }
+            >
+              {kpi.trend.direction === 'FLAT'
+                ? '이전 기간과 보합'
+                : `이전 기간 대비 ${
+                    kpi.trend.deltaPercent !== undefined
+                      ? `${kpi.trend.deltaPercent > 0 ? '+' : ''}${kpi.trend.deltaPercent.toFixed(1)}%`
+                      : kpi.trend.delta > 0
+                        ? '상승'
+                        : '하락'
+                  }`}
+            </span>
+          </p>
+        )}
       </div>
 
       {/* 게이지 — value null 시도 트랙만 표시 (시각 일관성). */}
