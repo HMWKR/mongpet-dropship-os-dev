@@ -12,9 +12,17 @@ import { z } from 'zod';
 import { rlsPrisma as prisma } from '../lib/prisma-rls.js';
 import { sendSuccess, sendCreated, sendPaginated, fail } from '../utils/response.js';
 import { authenticate, requireRole } from '../middleware/auth.js';
+import { checkUgcConsent, isUgcApplicable } from '../lib/guardrail.js';
 
 const OPERATOR_ROLES = ['OWNER', 'ADMIN', 'OPERATOR'] as const;
 const idParam = z.object({ id: z.string().uuid() });
+
+// 발행 게이트 — override(Owner/Admin + 사유) 시에만 Guardrail FAIL 자산 발행 (18 lock #8).
+const publishBodySchema = z.object({
+  externalUrl: z.string().url().optional(),
+  isOverride: z.boolean().default(false),
+  overrideReason: z.string().max(1000).optional(),
+});
 
 const scheduleSchema = z.object({
   assetId: z.string().uuid(),
@@ -60,22 +68,105 @@ export async function creativePostsRoutes(fastify: FastifyInstance): Promise<voi
     return sendCreated(reply, post);
   });
 
-  // POST /posts/:id/publish — MVP 수동/mock 발행 (실제 SNS API는 환경·약관 의제)
+  // POST /posts/:id/publish — 발행 게이트 통과 시에만 PUBLISHED (서버 강제, 18 lock #6/#8).
+  //   (1) 승인 게이트: APPROVED/SCHEDULED 자산만 (외부 승인 ≠ 게시 불변식).
+  //   (2) UGC 동의 재검증: usesUgc 자산은 발행 시점에 동의 유효성 재확인(시간 의존 가드).
+  //   (3) Guardrail FAIL 게이트: 저장된 GuardResult FAIL 은 Owner/Admin override(사유+로그)로만 발행.
   fastify.post('/posts/:id/publish', { preHandler: requireRole(...OPERATOR_ROLES) }, async (request, reply) => {
     const p = idParam.safeParse(request.params);
     if (!p.success) return reply.status(400).send(fail('VALIDATION_ERROR', '잘못된 ID'));
-    const body = z.object({ externalUrl: z.string().url().optional() }).safeParse(request.body ?? {});
+    const body = publishBodySchema.safeParse(request.body ?? {});
     if (!body.success) return reply.status(400).send(fail('VALIDATION_ERROR', '본문 오류'));
-    // SEC-01 — post 가 호출자 workspace 소속(asset.brief.workspaceId)인지 검증
+    const { externalUrl, isOverride, overrideReason } = body.data;
+    const authUser = request.authUser!;
+
+    // SEC-01 — post 가 호출자 workspace 소속인지 검증 + 게이트용 asset 상태/brief.spec 포함.
     const post = await prisma.creativePost.findFirst({
-      where: { id: p.data.id, asset: { brief: { workspaceId: request.authUser!.workspaceId } } },
+      where: { id: p.data.id, asset: { brief: { workspaceId: authUser.workspaceId } } },
+      select: {
+        id: true,
+        assetId: true,
+        asset: { select: { status: true, brief: { select: { spec: true } } } },
+      },
     });
     if (!post) return reply.status(404).send(fail('NOT_FOUND', 'post 없음'));
-    const updated = await prisma.creativePost.update({
-      where: { id: p.data.id },
-      data: { status: 'PUBLISHED', publishedAt: new Date(), externalUrl: body.data.externalUrl },
+
+    // (1) 승인 게이트 — schedule 게이트와 정합. SCHEDULED 는 정상 예약발행 경로라 허용.
+    if (post.asset.status !== 'APPROVED' && post.asset.status !== 'SCHEDULED') {
+      return reply.status(409).send(fail('NOT_APPROVED', '승인된(APPROVED) 콘텐츠만 발행할 수 있습니다'));
+    }
+
+    // (2) UGC 동의 재검증 — usesUgc 자산만 (assetRef = asset.id 규약). 동의는 만료될 수 있어 발행 시점이 결정적.
+    if (isUgcApplicable(post.asset.brief.spec)) {
+      const consent = await prisma.ugcUsageConsent.findFirst({
+        where: { workspaceId: authUser.workspaceId, assetRef: post.assetId },
+        orderBy: { grantedAt: 'desc' },
+        select: { expiresAt: true },
+      });
+      const ugc = checkUgcConsent({ hasConsent: !!consent, expiresAt: consent?.expiresAt ?? null });
+      if (ugc.status === 'FAIL') {
+        return reply
+          .status(409)
+          .send(fail('UGC_CONSENT_INVALID', ugc.details[0]?.message ?? 'UGC 사용 동의가 유효하지 않습니다'));
+      }
+    }
+
+    // (3) Guardrail FAIL 게이트 — 저장된 최신 FAIL 은 override 로만 발행.
+    const failing = await prisma.guardResult.findFirst({
+      where: { targetType: 'creative_asset', targetId: post.assetId, status: 'FAIL' },
+      orderBy: { createdAt: 'desc' },
+      select: { guardType: true },
     });
-    await prisma.creativeAsset.update({ where: { id: post.assetId }, data: { status: 'PUBLISHED' } });
+    if (failing) {
+      if (!isOverride) {
+        return reply
+          .status(409)
+          .send(fail('GUARDRAIL_FAILED', 'Guardrail 검사에 실패한 콘텐츠는 override 로만 발행할 수 있습니다'));
+      }
+      if (authUser.role !== 'OWNER' && authUser.role !== 'ADMIN') {
+        return reply.status(403).send(fail('OVERRIDE_FORBIDDEN', 'override 는 Owner/Admin 만 가능합니다'));
+      }
+      if (!overrideReason) {
+        return reply.status(400).send(fail('OVERRIDE_REASON_REQUIRED', 'override 사유가 필요합니다'));
+      }
+    }
+
+    // (4) 발행 원자화 — post/asset PUBLISHED + (override 시) OverrideLog + AuditLog.
+    const ops: Prisma.PrismaPromise<unknown>[] = [
+      prisma.creativePost.update({
+        where: { id: p.data.id },
+        data: { status: 'PUBLISHED', publishedAt: new Date(), externalUrl },
+      }),
+      prisma.creativeAsset.update({ where: { id: post.assetId }, data: { status: 'PUBLISHED' } }),
+    ];
+    if (failing && isOverride) {
+      ops.push(
+        prisma.overrideLog.create({
+          data: {
+            userId: authUser.userId,
+            targetType: 'creative_asset',
+            targetId: post.assetId,
+            guardType: failing.guardType,
+            reason: overrideReason!,
+          },
+        }),
+        prisma.auditLog.create({
+          data: {
+            workspaceId: authUser.workspaceId,
+            actorUserId: authUser.userId,
+            action: 'CREATIVE_PUBLISH_OVERRIDE',
+            targetType: 'creative_post',
+            targetId: post.id,
+            metadata: {
+              assetId: post.assetId,
+              guardType: failing.guardType,
+              reason: overrideReason,
+            } as Prisma.InputJsonValue,
+          },
+        }),
+      );
+    }
+    const [updated] = await prisma.$transaction(ops);
     return sendSuccess(reply, updated);
   });
 

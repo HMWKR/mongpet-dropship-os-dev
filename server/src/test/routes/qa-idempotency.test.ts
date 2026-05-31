@@ -39,6 +39,7 @@ function passingAsset() {
     aiDisclosed: true,
     status: 'GENERATED',
     content: { headline: '강아지 옷', body: '편안한 착용감' },
+    brief: { spec: {} }, // usesUgc 미지정 → UGC_CONSENT 비적용 (checks 2건 유지)
   };
 }
 
@@ -109,5 +110,32 @@ describe('QA 멱등 — deleteMany → createMany (누적 아님)', () => {
     expect(res.statusCode).toBe(404);
     expect(prismaMock.creativeComplianceCheck.deleteMany).not.toHaveBeenCalled();
     expect(prismaMock.$transaction).not.toHaveBeenCalled();
+  });
+
+  it('usesUgc 자산 + 동의 없음 → UGC_CONSENT 추가로 createMany 3건 + overall FAIL', async () => {
+    const ugcAsset = {
+      id: ASSET_ID,
+      type: 'FEED_AD',
+      aiDisclosed: true,
+      status: 'GENERATED',
+      content: { headline: '반려견 일상', body: '실사용 후기' },
+      brief: { spec: { usesUgc: true } },
+    };
+    prismaMock.creativeAsset.findFirst.mockResolvedValue(ugcAsset);
+    prismaMock.ugcUsageConsent.findFirst.mockResolvedValue(null); // 동의 없음 → UGC_CONSENT FAIL
+    prismaMock.creativeAsset.update.mockResolvedValue({ ...ugcAsset, status: 'QA_FAILED' });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/assets/${ASSET_ID}/qa`,
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: {},
+    });
+
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.overall).toBe('FAIL');
+    // AI_DISCLOSURE + CLAIM_RISK + UGC_CONSENT = 3건 (flag-gated 추가).
+    const arg = prismaMock.creativeComplianceCheck.createMany.mock.calls[0][0] as { data: unknown[] };
+    expect(arg.data).toHaveLength(3);
   });
 });

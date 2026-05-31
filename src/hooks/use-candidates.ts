@@ -143,10 +143,10 @@ function buildListQuery(filter: CandidateFilter): string {
   if (filter.hasTrendSignals) params.set('hasTrendSignals', 'true');
   if (filter.hasOptions) params.set('hasOptions', 'true');
 
-  // R17-1 — 태그 다중 (R17-2 송민호 BE 도래 후 활성)
+  // R17-1 — 태그 다중. BE candidates.ts Zod 키 'tagIds' 정합 (R-HBA: 'tag'→'tagIds' 키 정정).
   if (Array.isArray(filter.tags) && filter.tags.length > 0) {
     for (const t of filter.tags) {
-      if (t && t.length > 0) params.append('tag', t);
+      if (t && t.length > 0) params.append('tagIds', t);
     }
   }
 

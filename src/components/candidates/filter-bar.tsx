@@ -29,6 +29,7 @@ import type {
   SortDir,
   SupplierLocation,
 } from '@/types';
+import { PRODUCT_KIND_LABELS } from '@shared/types/connector-contract';
 
 // ─── 옵션 상수 ────────────────────────────────────────────────────────────────
 
@@ -54,12 +55,10 @@ const PLATFORM_OPTIONS: Array<{ value: 'DOMEGGOOK' | 'OWNERCLAN'; label: string 
   { value: 'OWNERCLAN', label: '오너클랜' },
 ];
 
-const CATEGORY_OPTIONS: Array<{ value: string; label: string }> = [
-  { value: 'APPAREL', label: '의류' },
-  { value: 'HARNESS', label: '하네스' },
-  { value: 'LEASH', label: '리드줄' },
-  { value: 'ACCESSORY', label: '액세서리' },
-];
+// 카테고리 10종 — PRODUCT_KIND_LABELS SSoT (R-HBA: 하드코딩 4종 → FOOD 등 가시화).
+const CATEGORY_OPTIONS: Array<{ value: string; label: string }> = (
+  Object.entries(PRODUCT_KIND_LABELS) as [string, string][]
+).map(([value, label]) => ({ value, label }));
 
 const SORT_OPTIONS: Array<{ value: CandidateSortBy; label: string }> = [
   { value: 'createdAt', label: '생성일' },

@@ -19,6 +19,8 @@ import {
   checkClaimRisk,
   checkProductTruth,
   checkSkuAdEligibility,
+  checkUgcConsent,
+  isUgcApplicable,
   type ProductTruthInput,
   type SkuAdEligibilityInput,
 } from '../lib/guardrail.js';
@@ -215,6 +217,7 @@ export async function creativeRoutes(fastify: FastifyInstance): Promise<void> {
     // SEC-01 — asset 이 호출자 workspace 소속(brief.workspaceId)인지 검증
     const asset = await prisma.creativeAsset.findFirst({
       where: { id: p.data.id, brief: { workspaceId: request.authUser!.workspaceId } },
+      include: { brief: { select: { spec: true } } },
     });
     if (!asset) return reply.status(404).send(fail('NOT_FOUND', 'asset 없음'));
 
@@ -228,6 +231,17 @@ export async function creativeRoutes(fastify: FastifyInstance): Promise<void> {
       { guardType: 'AI_DISCLOSURE', status: aiDisc.status, details: aiDisc.details },
       { guardType: 'CLAIM_RISK', status: claim.status, details: claim.details },
     ];
+
+    // UGC 동의 가시성 — usesUgc 자산만 검사 노출 (발행 게이트가 결정적 재검증). assetRef = asset.id 규약.
+    if (isUgcApplicable(asset.brief.spec)) {
+      const consent = await prisma.ugcUsageConsent.findFirst({
+        where: { workspaceId: request.authUser!.workspaceId, assetRef: asset.id },
+        orderBy: { grantedAt: 'desc' },
+        select: { expiresAt: true },
+      });
+      const ugc = checkUgcConsent({ hasConsent: !!consent, expiresAt: consent?.expiresAt ?? null });
+      checks.push({ guardType: 'UGC_CONSENT', status: ugc.status, details: ugc.details });
+    }
 
     const overall = checks.some((c) => c.status === 'FAIL')
       ? 'FAIL'

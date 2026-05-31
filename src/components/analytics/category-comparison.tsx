@@ -1,9 +1,9 @@
 'use client';
 
 /**
- * CategoryComparison — R16-1 (김하은). 4 카테고리 비교 누적 막대.
+ * CategoryComparison — R16-1 (김하은). 카테고리 비교 누적 막대 (R-HBA: 10종 SSoT 정합).
  *
- * BE `/api/analytics/category-comparison` categories[] 4개 (APPAREL/HARNESS/LEASH/ACCESSORY) 시각화.
+ * BE `/api/analytics/category-comparison` categories[] (PRODUCT_KIND_LABELS 10종) 시각화.
  *
  * 운영자가 한 시야에:
  *   - 카테고리별 후보 수 (가로 막대 폭, 최대값 기준 정규화)
@@ -11,26 +11,29 @@
  *   - 평균 점수 (오른쪽 텍스트)
  *   - 평균 마진율 (오른쪽 텍스트)
  *
- * 4 카테고리는 항상 4행 노출 (0건도 0으로 표시 — kpi-dashboard.md §6 테스트 #3 정합).
+ * 모든 카테고리 항상 노출 (0건도 0으로 표시 — kpi-dashboard.md §6 테스트 #3 정합).
  * 운영자가 데이터 부재 자체를 인지하도록 — 자기합리화 0 회피.
  *
  * Tailwind 표준 클래스만 — arbitrary value 0.
  */
+import { PRODUCT_KIND_LABELS } from '@shared/types/connector-contract';
 import type { CategoryComparisonRow } from '@/types';
 
-const CATEGORY_LABEL: Record<string, string> = {
-  APPAREL: '의류',
-  HARNESS: '하네스',
-  LEASH: '리드줄',
-  ACCESSORY: '액세서리',
-};
+// 카테고리 라벨 — connector-contract PRODUCT_KIND_LABELS SSoT (10종). 미정의 코드는 코드 그대로.
+const CATEGORY_LABEL: Record<string, string> = { ...PRODUCT_KIND_LABELS };
 
-/** 카테고리별 색상 — 4종 시각 분리. */
+/** 카테고리별 색상 — 10종 시각 분리 (미정의는 slate fallback). */
 const CATEGORY_COLOR: Record<string, string> = {
   APPAREL: 'bg-indigo-500',
   HARNESS: 'bg-blue-500',
   LEASH: 'bg-purple-500',
   ACCESSORY: 'bg-pink-500',
+  FOOD: 'bg-emerald-500',
+  TREAT: 'bg-amber-500',
+  CARE: 'bg-teal-500',
+  HOUSE: 'bg-orange-500',
+  HEALTH: 'bg-rose-500',
+  TOY: 'bg-cyan-500',
 };
 
 const WIDTH_CLASSES = [

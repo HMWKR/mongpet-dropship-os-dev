@@ -8,6 +8,7 @@ import {
   checkClaimRisk,
   checkSkuAdEligibility,
   checkUgcConsent,
+  isUgcApplicable,
 } from '../lib/guardrail.js';
 
 describe('checkProductTruth', () => {
@@ -87,5 +88,18 @@ describe('checkUgcConsent', () => {
     const r = checkUgcConsent({ hasConsent: true, expiresAt: new Date(Date.now() - 86400000) });
     expect(r.status).toBe('FAIL');
     expect(r.details[0].code).toBe('UGC_CONSENT_EXPIRED');
+  });
+});
+
+describe('isUgcApplicable (flag-gating)', () => {
+  it('spec.usesUgc === true → 적용(true)', () => {
+    expect(isUgcApplicable({ usesUgc: true })).toBe(true);
+  });
+  it('usesUgc 미지정/false/비객체 → 미적용(false)', () => {
+    expect(isUgcApplicable({ usesUgc: false })).toBe(false);
+    expect(isUgcApplicable({})).toBe(false);
+    expect(isUgcApplicable(null)).toBe(false);
+    expect(isUgcApplicable(undefined)).toBe(false);
+    expect(isUgcApplicable('usesUgc')).toBe(false);
   });
 });

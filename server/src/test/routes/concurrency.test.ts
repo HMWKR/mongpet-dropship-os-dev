@@ -155,6 +155,7 @@ describe('asset 동시 QA 2건 — $transaction 원자성 + deleteMany→createM
       aiDisclosed: true,
       status: 'GENERATED',
       content: { headline: '코트', body: '편안' },
+      brief: { spec: {} }, // usesUgc 미지정 → UGC 비적용 (checks 2건 유지)
     });
     prismaMock.creativeAsset.update.mockResolvedValue({ id: ASSET_ID, status: 'QA_PASSED' });
 
@@ -213,6 +214,7 @@ describe('asset 동시 QA 2건 — $transaction 원자성 + deleteMany→createM
       aiDisclosed: true,
       status: 'GENERATED',
       content: { headline: 'x', body: 'y' },
+      brief: { spec: {} }, // usesUgc 미지정 → UGC 비적용 (checks 2건 유지)
     });
     prismaMock.creativeAsset.update.mockResolvedValue({ id: ASSET_ID, status: 'QA_PASSED' });
 

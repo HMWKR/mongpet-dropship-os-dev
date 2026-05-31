@@ -6,7 +6,7 @@
  * 회귀 가드 (4 케이스):
  *   1. GET /kpi-summary OPERATOR + WS_A → 5 KPI 모두 반환 + workspaceId 격리
  *   2. GET /funnel 기간 매개화 → Prisma where.createdAt.gte 정확 전파
- *   3. GET /category-comparison 0건 카테고리도 4종 모두 응답
+ *   3. GET /category-comparison 0건 카테고리도 10종(SSoT) 모두 응답
  *   4. VIEWER 토큰 3개 라우트 모두 200 (읽기 허용 정책)
  */
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
@@ -38,9 +38,12 @@ const BASE = '/api/analytics';
 describe('GET /api/analytics/kpi-summary — 5 KPI 카드 요약', () => {
   it('1. OPERATOR + WS_A → 5 KPI 모두 반환 + workspaceId SEC-01 격리', async () => {
     // KPI 1 (AI 피팅 시작률): impressions=1000, fitting_starts=234 → 23.4%
+    // O1-D (2026-05-31) — kpi-summary 가 직전 기간 trend 도 계산 → aggregate 4회(현재 2 + 직전 2).
     prismaMock.creativeMetric.aggregate
-      .mockResolvedValueOnce({ _sum: { value: 1000 } }) // impressions
-      .mockResolvedValueOnce({ _sum: { value: 234 } }); // fitting_starts
+      .mockResolvedValueOnce({ _sum: { value: 1000 } }) // 현재 impressions
+      .mockResolvedValueOnce({ _sum: { value: 234 } }) // 현재 fitting_starts
+      .mockResolvedValueOnce({ _sum: { value: 0 } }) // 직전 impressions (trend)
+      .mockResolvedValueOnce({ _sum: { value: 0 } }); // 직전 fitting_starts (trend)
 
     // KPI 2 (후보 → 승인): total=100, approved=41 → 41%
     // KPI 3 (승인 → Export): approved=41, exported=36 → 87.8%
@@ -50,10 +53,16 @@ describe('GET /api/analytics/kpi-summary — 5 KPI 카드 요약', () => {
       .mockResolvedValueOnce(100) // KPI 2 total
       .mockResolvedValueOnce(41) // KPI 2 approved
       .mockResolvedValueOnce(41) // KPI 3 approved
-      .mockResolvedValueOnce(36); // KPI 3 exported
+      .mockResolvedValueOnce(36) // KPI 3 exported
+      .mockResolvedValueOnce(0) // 직전: KPI2 total (trend)
+      .mockResolvedValueOnce(0) // 직전: KPI2 approved
+      .mockResolvedValueOnce(0) // 직전: KPI3 approved
+      .mockResolvedValueOnce(0); // 직전: KPI3 exported
     prismaMock.exportJob.count
       .mockResolvedValueOnce(36) // KPI 4 total
-      .mockResolvedValueOnce(33); // KPI 4 published
+      .mockResolvedValueOnce(33) // KPI 4 published
+      .mockResolvedValueOnce(0) // 직전: KPI4 total (trend)
+      .mockResolvedValueOnce(0); // 직전: KPI4 published
 
     // KPI 5 (ROI): runs 2건 — 각 1시간, 후보 5건 × ₩10,000 × 10 = ₩500,000 → ₩500,000/h
     prismaMock.sourcingRun.findMany.mockResolvedValue([
@@ -169,15 +178,16 @@ describe('GET /api/analytics/funnel — 4단계 깔때기', () => {
   });
 });
 
-describe('GET /api/analytics/category-comparison — 4종 카테고리', () => {
-  it('3. 0건 카테고리 (ACCESSORY) 도 응답에 4종 모두 포함', async () => {
-    // 카테고리 4종 — APPAREL, HARNESS, LEASH, ACCESSORY (CATEGORIES 순서)
-    // 각 카테고리 3 호출씩 = 총 12 count 호출 + 4 aggregate 호출
+describe('GET /api/analytics/category-comparison — 10종 카테고리 (R-HBA SSoT)', () => {
+  it('3. 0건 카테고리 (ACCESSORY/신규 6종) 도 응답에 10종 모두 포함', async () => {
+    // 카테고리 10종 — PRODUCT_KIND_LABELS SSoT 순서 (APPAREL..TOY).
+    // 앞 4종만 명시 mock, 신규 6종(FOOD..TOY)은 default 0건/null.
     // 1: APPAREL total=624, approved=282, avg
     // 2: HARNESS total=312, approved=124, avg
     // 3: LEASH total=189, approved=72, avg
     // 4: ACCESSORY total=0, approved=0, avg=null
     prismaMock.sourcingCandidate.count
+      .mockResolvedValue(0) // 신규 6종(FOOD..TOY) 기본 0건
       .mockResolvedValueOnce(624) // APPAREL total
       .mockResolvedValueOnce(282) // APPAREL approved
       .mockResolvedValueOnce(312) // HARNESS total
@@ -187,6 +197,7 @@ describe('GET /api/analytics/category-comparison — 4종 카테고리', () => {
       .mockResolvedValueOnce(0) // ACCESSORY total — 0건!
       .mockResolvedValueOnce(0); // ACCESSORY approved — 0건!
     prismaMock.opportunityScore.aggregate
+      .mockResolvedValue({ _avg: { score: null, marginRate: null } }) // 신규 6종 기본 null
       .mockResolvedValueOnce({ _avg: { score: 72.3, marginRate: 0.42 } })
       .mockResolvedValueOnce({ _avg: { score: 65.1, marginRate: 0.38 } })
       .mockResolvedValueOnce({ _avg: { score: 58.7, marginRate: 0.35 } })
@@ -201,10 +212,13 @@ describe('GET /api/analytics/category-comparison — 4종 카테고리', () => {
     expect(res.statusCode).toBe(200);
     const body = res.json();
 
-    // 4종 모두 응답 — 0건 카테고리도 포함
-    expect(body.data.categories).toHaveLength(4);
+    // 10종 모두 응답 — 0건 카테고리(ACCESSORY + 신규 6종)도 포함 (FOOD 가시화 회귀 가드)
+    expect(body.data.categories).toHaveLength(10);
     const codes = body.data.categories.map((c: { code: string }) => c.code);
-    expect(codes).toEqual(['APPAREL', 'HARNESS', 'LEASH', 'ACCESSORY']);
+    expect(codes).toEqual([
+      'APPAREL', 'HARNESS', 'LEASH', 'ACCESSORY',
+      'FOOD', 'TREAT', 'CARE', 'HOUSE', 'HEALTH', 'TOY',
+    ]);
 
     // APPAREL: 282/624 = 0.452
     expect(body.data.categories[0].candidateCount).toBe(624);
@@ -215,6 +229,12 @@ describe('GET /api/analytics/category-comparison — 4종 카테고리', () => {
     expect(body.data.categories[3].approveRate).toBeNull();
     expect(body.data.categories[3].avgScore).toBeNull();
     expect(body.data.categories[3].avgMarginRate).toBeNull();
+
+    // FOOD (신규 가시화) — 0건이라도 응답에 존재 (R-HBA: 이전엔 비가시)
+    const food = body.data.categories.find((c: { code: string }) => c.code === 'FOOD');
+    expect(food).toBeDefined();
+    expect(food.candidateCount).toBe(0);
+    expect(food.approveRate).toBeNull();
   });
 });
 
@@ -244,7 +264,7 @@ describe('VIEWER 읽기 허용 정책 (kpi-dashboard.md §5-4)', () => {
     // VIEWER 도 KPI 카드 5개 받음
     expect(r1.json().data.kpis).toHaveLength(5);
     expect(r2.json().data.stages).toHaveLength(4);
-    expect(r3.json().data.categories).toHaveLength(4);
+    expect(r3.json().data.categories).toHaveLength(10);
   });
 
   it('인증 없음 (토큰 미부착) → 401 — VIEWER 정책이 인증을 우회하지 않음', async () => {

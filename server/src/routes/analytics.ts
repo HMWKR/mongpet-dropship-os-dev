@@ -39,14 +39,15 @@ import {
   measureNew6SaturationROAS,
   measureCategoryRevenue,
 } from '../lib/analytics/hypothesis-queries.js';
+import { PRODUCT_KIND_LABELS, type ProductKindCode } from '@shared/types/connector-contract.js';
 
 // VIEWER 도 분석 화면 읽기 허용 — kpi-dashboard.md §5-4 보안 정책.
 // 단 결정 액션(approve/reject/override)은 별도 라우트의 OPERATOR+ 유지.
 
-// 4 카테고리 — gap-analysis-r12 §11 + sourcing.ts deriveKind 정합.
-// 0건 카테고리도 응답에 포함 (kpi-dashboard.md §6 테스트 #3 명세).
-const CATEGORIES = ['APPAREL', 'HARNESS', 'LEASH', 'ACCESSORY'] as const;
-type Category = (typeof CATEGORIES)[number];
+// 카테고리 SSoT — shared/types/connector-contract PRODUCT_KIND_LABELS 단일 출처 (R-HBA 2026-05-31).
+// 기존 하드코딩 4종 → 10종 자동 스케일 (FOOD 등 P1/P2 가시화). 0건 카테고리도 응답 포함.
+const CATEGORIES = Object.keys(PRODUCT_KIND_LABELS) as ProductKindCode[];
+type Category = ProductKindCode;
 
 // 공통 쿼리 — from/to (default 30일 전 ~ 현재).
 const periodQuerySchema = z.object({
@@ -394,7 +395,7 @@ export async function analyticsRoutes(fastify: FastifyInstance): Promise<void> {
   });
 
   // GET /analytics/category-comparison
-  // 카테고리별 비교 4종 (APPAREL/HARNESS/LEASH/ACCESSORY).
+  // 카테고리별 비교 (PRODUCT_KIND_LABELS 10종 SSoT — R-HBA FOOD 등 가시화).
   // 0건 카테고리도 응답에 포함 (테스트 3 명세) — 운영자가 데이터 부재 자체를 인지하도록.
   fastify.get('/category-comparison', async (request, reply) => {
     const q = periodQuerySchema.safeParse(request.query);

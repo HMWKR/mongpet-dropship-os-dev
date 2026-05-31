@@ -104,3 +104,13 @@ export function checkUgcConsent(input: { hasConsent: boolean; expiresAt?: Date |
   }
   return result('PASS');
 }
+
+/**
+ * UGC 동의 게이트 적용 여부 — brief.spec.usesUgc === true 자산만 검사 대상 (R-HBA, 2026-05-31).
+ *
+ * flag-gating 으로 회귀 0 보장: 순수 AI 그래픽(UGC 미사용) 자산은 동의가 없어도 FAIL 하지 않는다.
+ * 실제 인간/반려견 사진을 사용하는(usesUgc) 자산만 UGC_CONSENT 검사를 받는다.
+ */
+export function isUgcApplicable(spec: unknown): boolean {
+  return !!spec && typeof spec === 'object' && (spec as Record<string, unknown>).usesUgc === true;
+}

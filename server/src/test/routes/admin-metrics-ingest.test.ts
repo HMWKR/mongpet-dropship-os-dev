@@ -1,11 +1,14 @@
 /**
  * Admin Metrics Ingest 라우트 통합테스트 — R22-1 (송민호 BE, 2026-05-24).
  *
- * 회귀 가드 (4 케이스):
+ * 회귀 가드 (7 케이스):
  *   1. HMAC 정상 + 단일 → 201 PERSISTED + creativeMetric.create 호출 검증
  *   2. HMAC 정상 + 배치(3건) → 201 + 3건 영속 + skipped/errors 분리
  *   3. HMAC 실패 (서명 불일치) → 401 INVALID_SIGNATURE
  *   4. Bearer 토큰 누락 → 401 AUTH_REQUIRED
+ *   5. (R-HBA P0-E) 화이트리스트 허용 workspace → PERSISTED
+ *   6. (R-HBA P0-E) 화이트리스트 비허용 workspace → WORKSPACE_NOT_ALLOWED (create 0)
+ *   7. (R-HBA P0-E) production + 화이트리스트 미설정 → 503 INGEST_WHITELIST_MISSING
  */
 import crypto from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
@@ -48,6 +51,9 @@ afterEach(async () => {
 
 const BASE = '/api/admin/metrics';
 const SCHEMA_VERSION = '2026-05-22';
+/** R-HBA P0-E — 화이트리스트 테스트용 workspace UUID. */
+const WS_DEV = '48928ace-3363-42b9-9f90-2623b179c49d';
+const WS_OTHER = '99999999-9999-9999-9999-999999999999';
 
 /** 라우트 호출용 HMAC 서명 헤더 빌더 — petshop-mock 의 verifyAuth 와 동일 canonical. */
 function buildIngestHeaders(method: 'POST', path: string, rawBody: string): Record<string, string> {
@@ -71,7 +77,10 @@ describe('POST /api/admin/metrics/ingest — HMAC + 단일/배치 영속', () =>
   const UNKNOWN_POST_ID = '88888888-8888-8888-8888-888888888899';
 
   it('1. HMAC 정상 + 단일 → 201 PERSISTED + creativeMetric.create 호출', async () => {
-    prismaMock.creativePost.findFirst.mockResolvedValue({ id: POST_ID_1 });
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID_1,
+      asset: { brief: { workspaceId: WS_DEV } },
+    });
     prismaMock.creativeMetric.create.mockResolvedValue({
       id: 'metric-1',
       postId: POST_ID_1,
@@ -116,9 +125,9 @@ describe('POST /api/admin/metrics/ingest — HMAC + 단일/배치 영속', () =>
   it('2. HMAC 정상 + 배치 3건 (1 PERSISTED + 1 SKIP + 1 PERSIST_FAILED) → 분리 결과', async () => {
     // post 1 / 2 존재, unknown 미존재
     prismaMock.creativePost.findFirst
-      .mockResolvedValueOnce({ id: POST_ID_1 })
+      .mockResolvedValueOnce({ id: POST_ID_1, asset: { brief: { workspaceId: WS_DEV } } })
       .mockResolvedValueOnce(null) // unknown → SKIP
-      .mockResolvedValueOnce({ id: POST_ID_2 });
+      .mockResolvedValueOnce({ id: POST_ID_2, asset: { brief: { workspaceId: WS_DEV } } });
 
     // post 1 정상, post 2 throw → PERSIST_FAILED
     const { Prisma } = await import('@prisma/client');
@@ -211,5 +220,70 @@ describe('POST /api/admin/metrics/ingest — HMAC + 단일/배치 영속', () =>
     expect(res.statusCode).toBe(401);
     expect(res.json().error.code).toBe('AUTH_REQUIRED');
     expect(prismaMock.creativeMetric.create).not.toHaveBeenCalled();
+  });
+});
+
+describe('POST /api/admin/metrics/ingest — R-HBA P0-E 워크스페이스 화이트리스트', () => {
+  const POST_ID_1 = '88888888-8888-8888-8888-888888888881';
+
+  it('5. 화이트리스트 허용 workspace → PERSISTED', async () => {
+    vi.stubEnv('INGEST_ALLOWED_WORKSPACES', WS_DEV);
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID_1,
+      asset: { brief: { workspaceId: WS_DEV } },
+    });
+    prismaMock.creativeMetric.create.mockResolvedValue({ id: 'metric-5' });
+
+    const body = { postId: POST_ID_1, metricType: 'fitting_starts', value: 80, source: 'manual' };
+    const rawBody = JSON.stringify(body);
+    const headers = buildIngestHeaders('POST', '/api/admin/metrics/ingest', rawBody);
+
+    const res = await app.inject({ method: 'POST', url: `${BASE}/ingest`, headers, payload: rawBody });
+
+    expect(res.statusCode).toBe(201);
+    const json = res.json();
+    expect(json.data.persisted).toBe(1);
+    expect(json.data.rejected).toBe(0);
+    expect(prismaMock.creativeMetric.create).toHaveBeenCalledTimes(1);
+  });
+
+  it('6. 화이트리스트 비허용 workspace → WORKSPACE_NOT_ALLOWED (create 0)', async () => {
+    vi.stubEnv('INGEST_ALLOWED_WORKSPACES', WS_DEV);
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID_1,
+      asset: { brief: { workspaceId: WS_OTHER } },
+    });
+
+    const body = { postId: POST_ID_1, metricType: 'impressions', value: 1000, source: 'coupang_ads' };
+    const rawBody = JSON.stringify(body);
+    const headers = buildIngestHeaders('POST', '/api/admin/metrics/ingest', rawBody);
+
+    const res = await app.inject({ method: 'POST', url: `${BASE}/ingest`, headers, payload: rawBody });
+
+    expect(res.statusCode).toBe(201);
+    const json = res.json();
+    expect(json.data.persisted).toBe(0);
+    expect(json.data.rejected).toBe(1);
+    expect(json.data.items[0].status).toBe('WORKSPACE_NOT_ALLOWED');
+    expect(prismaMock.creativeMetric.create).not.toHaveBeenCalled();
+  });
+
+  it('7. production + 화이트리스트 미설정 → 503 INGEST_WHITELIST_MISSING', async () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    vi.stubEnv('INGEST_HMAC_SECRET', TEST_HMAC_SECRET);
+    vi.stubEnv('INGEST_BEARER_TOKEN', TEST_BEARER_TOKEN);
+    vi.stubEnv('INGEST_ALLOWED_WORKSPACES', ''); // 빈 문자열 → null(미설정)
+
+    const body = { postId: POST_ID_1, metricType: 'clicks', value: 10, source: 'manual' };
+    const rawBody = JSON.stringify(body);
+    const headers = buildIngestHeaders('POST', '/api/admin/metrics/ingest', rawBody);
+
+    const res = await app.inject({ method: 'POST', url: `${BASE}/ingest`, headers, payload: rawBody });
+
+    expect(res.statusCode).toBe(503);
+    expect(res.json().error.code).toBe('INGEST_WHITELIST_MISSING');
+    expect(prismaMock.creativeMetric.create).not.toHaveBeenCalled();
+
+    vi.stubEnv('NODE_ENV', 'test'); // 누수 방지 복원
   });
 });

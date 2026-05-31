@@ -4,7 +4,8 @@
  * 회귀 가드:
  *  - schedule: APPROVED 자산만 발행 가능 (18 lock #6). DRAFT/GENERATED/QA_PASSED 등 → 409 NOT_APPROVED.
  *               post.create + asset.update(SCHEDULED) 영속.
- *  - publish: post 상태 PUBLISHED + publishedAt + externalUrl 옵션. asset.status=PUBLISHED.
+ *  - publish: 승인(APPROVED/SCHEDULED) 게이트 + UGC 재검증(usesUgc) + Guardrail FAIL override
+ *             (Owner/Admin + 사유 + AuditLog) 통과 시에만 PUBLISHED + publishedAt + externalUrl. asset.status=PUBLISHED.
  *  - export: post 상태 EXPORTED.
  *  - status: 단건 조회 + metricCount 집계.
  *  - metrics/overview: groupBy(metricType) — SEC-01 4단계 간접 스코프(post.asset.brief.workspaceId).
@@ -164,7 +165,12 @@ describe('POST /api/creative/posts/schedule (18 lock #6 — APPROVED 만)', () =
 // ─── POST /posts/:id/publish ────────────────────────────────────────────────
 describe('POST /api/creative/posts/:id/publish', () => {
   it('정상 → 200 + post.status=PUBLISHED + publishedAt + externalUrl', async () => {
-    prismaMock.creativePost.findFirst.mockResolvedValue({ id: POST_ID, assetId: ASSET_ID, status: 'SCHEDULED' });
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'SCHEDULED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue(null);
     prismaMock.creativePost.update.mockResolvedValue({
       id: POST_ID,
       status: 'PUBLISHED',
@@ -205,7 +211,12 @@ describe('POST /api/creative/posts/:id/publish', () => {
   });
 
   it('externalUrl 누락 → 200 (선택 필드, undefined 그대로 update)', async () => {
-    prismaMock.creativePost.findFirst.mockResolvedValue({ id: POST_ID, assetId: ASSET_ID });
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue(null);
     prismaMock.creativePost.update.mockResolvedValue({ id: POST_ID, status: 'PUBLISHED' });
     prismaMock.creativeAsset.update.mockResolvedValue({ id: ASSET_ID });
 
@@ -238,6 +249,128 @@ describe('POST /api/creative/posts/:id/publish', () => {
       payload: {},
     });
     expect(res.statusCode).toBe(403);
+  });
+
+  // ── 발행 게이트 (R-HBA Phase 2 — QA mandatory gate + Guardrail FAIL override) ──
+  it('미승인(GENERATED) 자산 발행 → 409 NOT_APPROVED, update 미호출', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'GENERATED', brief: { spec: {} } },
+    });
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: {},
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('NOT_APPROVED');
+    expect(prismaMock.creativePost.update).not.toHaveBeenCalled();
+  });
+
+  it('Guardrail FAIL + override 아님 → 409 GUARDRAIL_FAILED', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue({ guardType: 'CLAIM_RISK' });
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OWNER),
+      payload: {},
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('GUARDRAIL_FAILED');
+    expect(prismaMock.creativePost.update).not.toHaveBeenCalled();
+  });
+
+  it('Guardrail FAIL + OPERATOR override → 403 OVERRIDE_FORBIDDEN', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue({ guardType: 'CLAIM_RISK' });
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: { isOverride: true, overrideReason: '운영자 판단' },
+    });
+    expect(res.statusCode).toBe(403);
+    expect(res.json().error.code).toBe('OVERRIDE_FORBIDDEN');
+    expect(prismaMock.creativePost.update).not.toHaveBeenCalled();
+  });
+
+  it('Guardrail FAIL + OWNER override + 사유 없음 → 400 OVERRIDE_REASON_REQUIRED', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue({ guardType: 'AI_DISCLOSURE' });
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OWNER),
+      payload: { isOverride: true },
+    });
+    expect(res.statusCode).toBe(400);
+    expect(res.json().error.code).toBe('OVERRIDE_REASON_REQUIRED');
+    expect(prismaMock.creativePost.update).not.toHaveBeenCalled();
+  });
+
+  it('Guardrail FAIL + OWNER override + 사유 → 200 + OverrideLog + AuditLog', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: {} } },
+    });
+    prismaMock.guardResult.findFirst.mockResolvedValue({ guardType: 'CLAIM_RISK' });
+    prismaMock.creativePost.update.mockResolvedValue({ id: POST_ID, status: 'PUBLISHED' });
+    prismaMock.creativeAsset.update.mockResolvedValue({ id: ASSET_ID, status: 'PUBLISHED' });
+    prismaMock.overrideLog.create.mockResolvedValue({ id: 'ovr-1' });
+    prismaMock.auditLog.create.mockResolvedValue({ id: 'aud-1' });
+
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OWNER),
+      payload: { isOverride: true, overrideReason: 'Owner 책임 발행' },
+    });
+    expect(res.statusCode).toBe(200);
+    expect(res.json().data.status).toBe('PUBLISHED');
+    expect(prismaMock.overrideLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ targetType: 'creative_asset', guardType: 'CLAIM_RISK', reason: 'Owner 책임 발행' }),
+      }),
+    );
+    expect(prismaMock.auditLog.create).toHaveBeenCalledWith(
+      expect.objectContaining({
+        data: expect.objectContaining({ action: 'CREATIVE_PUBLISH_OVERRIDE', targetType: 'creative_post' }),
+      }),
+    );
+  });
+
+  it('usesUgc 자산 + 동의 없음 → 409 UGC_CONSENT_INVALID', async () => {
+    prismaMock.creativePost.findFirst.mockResolvedValue({
+      id: POST_ID,
+      assetId: ASSET_ID,
+      asset: { status: 'APPROVED', brief: { spec: { usesUgc: true } } },
+    });
+    prismaMock.ugcUsageConsent.findFirst.mockResolvedValue(null);
+    const res = await app.inject({
+      method: 'POST',
+      url: `/api/creative/posts/${POST_ID}/publish`,
+      headers: authHeader(app, claimsA.OPERATOR),
+      payload: {},
+    });
+    expect(res.statusCode).toBe(409);
+    expect(res.json().error.code).toBe('UGC_CONSENT_INVALID');
+    expect(prismaMock.creativePost.update).not.toHaveBeenCalled();
   });
 });
 

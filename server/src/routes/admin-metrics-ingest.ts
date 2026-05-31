@@ -17,18 +17,18 @@
  *   - "JWT 로 충분" 차단 — 외부 시스템은 User 없이 호출. HMAC + Bearer 토큰 조합이 정합.
  *   - "Bearer 만 있어도 충분" 차단 — Bearer 단독은 토큰 노출 시 replay 위험. timestamp + HMAC
  *     로 replay window 5분 제한 + body integrity 보장.
- *   - "post.workspaceId 검증 생략" 차단 — postId 의 brief.workspaceId 가 외부 호출자 source 와
- *     명시 일치하지 않으므로, 본 ingest 는 *외부 시스템이 CIG OS workspace 범위 내 post 만 적어야*
- *     하는 책임을 가짐. 본 라우트는 postId 의 brief.workspaceId 가 schema 에 적합한 UUID 인지만 검증
- *     (CIG OS 전체 metric 영속이 가능). production 정합을 위해 별도 INGEST_ALLOWED_WORKSPACES env
- *     화이트리스트 의제 (후속 PR).
+ *   - "post.workspaceId 검증 생략" 차단 (R-HBA P0-E 해소, 2026-05-31, 김동현+조현우) —
+ *     persistMetric 이 post 의 brief.workspaceId(4-hop) 를 조회하여 INGEST_ALLOWED_WORKSPACES
+ *     env 화이트리스트와 대조. 비허용 workspace 대상 metric 은 WORKSPACE_NOT_ALLOWED 로 차단(create 0).
+ *     production 에서 화이트리스트 미설정 시 503 INGEST_WHITELIST_MISSING fail-close,
+ *     dev/test 미설정 시 unrestricted(null) — 기존 동작 보존.
  *
  * **에러 응답**:
  *   - 헤더 누락/형식 오류 → 401 AUTH_REQUIRED
  *   - 서명 불일치 / timestamp skew → 401 INVALID_SIGNATURE
  *   - body 검증 실패 → 400 VALIDATION_ERROR
  *   - postId 미존재 → 404 NOT_FOUND
- *   - 정상 → 201 + { persisted, skipped, errors[] }
+ *   - 정상 → 201 + { persisted, skipped, rejected, errors[] }
  */
 import crypto from 'node:crypto';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
@@ -95,6 +95,27 @@ function resolveIngestBearerToken(): string | null {
     return null;
   }
   return token ?? 'dev-ingest-bearer-change-in-prod-cig-os';
+}
+
+/** workspace UUID 형식 검증 정규식 (화이트리스트 파싱용). */
+const INGEST_WORKSPACE_UUID_RE =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/**
+ * INGEST_ALLOWED_WORKSPACES 화이트리스트 resolve (R-HBA P0-E, 2026-05-31).
+ *
+ * comma 구분 UUID 목록 파싱. 미설정/공백/유효 UUID 0건 → null(unrestricted).
+ * production + null 조합은 호출부(handler)에서 503 fail-close 로 차단한다.
+ * 런타임 resolve — 테스트의 vi.stubEnv 반영을 보장한다.
+ */
+function resolveAllowedIngestWorkspaces(): Set<string> | null {
+  const raw = process.env.INGEST_ALLOWED_WORKSPACES?.trim();
+  if (!raw) return null;
+  const ids = raw
+    .split(',')
+    .map((s) => s.trim())
+    .filter((s) => INGEST_WORKSPACE_UUID_RE.test(s));
+  return ids.length > 0 ? new Set(ids) : null;
 }
 
 /** timing-safe hex 비교 — petshop-mock 의 safeHexEqual 과 동일 알고리즘. */
@@ -164,22 +185,27 @@ function verifyIngestHmac(
 interface IngestItemResult {
   postId: string;
   metricType: MetricType;
-  status: 'PERSISTED' | 'POST_NOT_FOUND' | 'PERSIST_FAILED';
+  status: 'PERSISTED' | 'POST_NOT_FOUND' | 'WORKSPACE_NOT_ALLOWED' | 'PERSIST_FAILED';
   error?: string;
 }
 
 /** 단일 metric item 영속 (postId 검증 + create). */
 async function persistMetric(
   item: z.infer<typeof metricItemSchema>,
+  allowedWorkspaces: Set<string> | null,
 ): Promise<IngestItemResult> {
-  // postId 존재 검증 — 본 라우트는 외부 호출이라 workspace 격리 자체는 강제 못 함.
-  // 후속 PR: INGEST_ALLOWED_WORKSPACES env 화이트리스트 도입 시 추가 가드.
+  // R-HBA P0-E (2026-05-31) — postId 존재 검증 + workspace 화이트리스트 대조.
+  // post → asset → brief → workspaceId 는 모두 required 관계(스키마 검증됨, 2026-05-31).
   const post = await prisma.creativePost.findFirst({
     where: { id: item.postId },
-    select: { id: true },
+    select: { id: true, asset: { select: { brief: { select: { workspaceId: true } } } } },
   });
   if (!post) {
     return { postId: item.postId, metricType: item.metricType, status: 'POST_NOT_FOUND' };
+  }
+  // 허용되지 않은 workspace 대상 metric 차단 — cross-tenant 오염 방지 (create 0).
+  if (allowedWorkspaces !== null && !allowedWorkspaces.has(post.asset.brief.workspaceId)) {
+    return { postId: item.postId, metricType: item.metricType, status: 'WORKSPACE_NOT_ALLOWED' };
   }
   try {
     await prisma.creativeMetric.create({
@@ -216,6 +242,14 @@ export async function adminMetricsIngestRoutes(fastify: FastifyInstance): Promis
         .send(fail('CONFIGURATION_MISSING', 'metrics ingest 환경 미설정'));
     }
 
+    // R-HBA P0-E — workspace 화이트리스트 resolve. production + 미설정 → 503 fail-close.
+    const allowedWorkspaces = resolveAllowedIngestWorkspaces();
+    if (process.env.NODE_ENV === 'production' && allowedWorkspaces === null) {
+      return reply
+        .status(503)
+        .send(fail('INGEST_WHITELIST_MISSING', 'metrics ingest 워크스페이스 화이트리스트 미설정'));
+    }
+
     // 1) HMAC + 헤더 검증.
     const authErr = verifyIngestHmac(
       request,
@@ -245,18 +279,20 @@ export async function adminMetricsIngestRoutes(fastify: FastifyInstance): Promis
     // 4) 각 item 영속 + 결과 누적.
     const results: IngestItemResult[] = [];
     for (const item of items) {
-      const r = await persistMetric(item);
+      const r = await persistMetric(item, allowedWorkspaces);
       results.push(r);
     }
 
     const persisted = results.filter((r) => r.status === 'PERSISTED').length;
     const skipped = results.filter((r) => r.status === 'POST_NOT_FOUND').length;
+    const rejected = results.filter((r) => r.status === 'WORKSPACE_NOT_ALLOWED').length;
     const errors = results.filter((r) => r.status === 'PERSIST_FAILED');
 
     return sendCreated(reply, {
       received: items.length,
       persisted,
       skipped,
+      rejected,
       errors: errors.map((e) => ({ postId: e.postId, metricType: e.metricType, code: e.error })),
       items: results,
     });
@@ -267,6 +303,7 @@ export async function adminMetricsIngestRoutes(fastify: FastifyInstance): Promis
 export {
   resolveIngestHmacSecret,
   resolveIngestBearerToken,
+  resolveAllowedIngestWorkspaces,
   verifyIngestHmac,
   safeHexEqual,
   ingestBodySchema,
