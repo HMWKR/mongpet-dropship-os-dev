@@ -80,12 +80,16 @@ const listQuerySchema = z.object({
   // R10 신규 — 권리 메타 (18 lock #4, 사용자 명세 핵심)
   imageRightsStatus: z.enum(['CLEAR', 'UNCLEAR', 'UNKNOWN']).optional(),
   descriptionRightsStatus: z.enum(['CLEAR', 'UNCLEAR', 'UNKNOWN']).optional(),
-  // 통합 필터 — image && desc 둘 다 CLEAR 일 때만. UI 의 "권리 명확만 보기" 토글.
+  // 카피(광고 문구) 사용권 — 사장 ③ (2026-05-31). image/desc 와 동일 패턴, 별도 차원.
+  copyRightsStatus: z.enum(['CLEAR', 'UNCLEAR', 'UNKNOWN']).optional(),
+  // 통합 필터 — image && desc 둘 다 CLEAR 일 때만(사장 원안 "이미지+상세설명 모두 확인됨"). UI 토글.
   allRightsClear: booleanQueryParam,
 
   // R10 신규 — 자산 보유 가드
   hasImages: booleanQueryParam, // imageUrls 배열 length > 0
   hasKc: booleanQueryParam, // compliance.kcNumber IS NOT NULL
+  // 실제 판매/소스 URL(도매처 상세페이지) 보유 여부 — 사장 ④ "실제 판매되는지 URL". product.sourceUrl 에 :// 포함.
+  hasSourceUrl: booleanQueryParam,
 
   // R11-2 P1-1/P1-2 신규 — 공급자 메타 필터 6종 (gap-analysis §5-B).
   // JSONB path 정확매칭(supplierLocation/supplierVerified) + 후처리(범위 계열).
@@ -225,9 +229,11 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
       minScore,
       imageRightsStatus,
       descriptionRightsStatus,
+      copyRightsStatus,
       allRightsClear,
       hasImages,
       hasKc,
+      hasSourceUrl,
       // R11-2 P1-1/P1-2 공급자 메타 필터 6종 (gap-analysis §5-B)
       supplierLocation,
       minShippingDays,
@@ -269,6 +275,10 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
         path: ['descriptionRightsStatus'],
         equals: descriptionRightsStatus,
       });
+    }
+    if (copyRightsStatus) {
+      // 카피(광고 문구) 사용권 — 사장 ③ (2026-05-31). image/desc 와 동일 JSONB equals. 별도 차원(allRightsClear 미포함).
+      productJsonFilters.push({ path: ['copyRightsStatus'], equals: copyRightsStatus });
     }
     if (allRightsClear === true) {
       // 통합 필터 — image && desc 둘 다 CLEAR.
@@ -338,6 +348,27 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
     for (const f of complianceJsonFilters) {
       // complianceJsonFilters 는 JsonFilter — JsonNullableFilter 와 시그니처 호환 (cast)
       andClauses.push({ compliance: f as Prisma.JsonNullableFilter<'SourcingCandidate'> });
+    }
+
+    // ─── hasSourceUrl WHERE 필터 (사장 ④, 2026-05-31) — product.sourceUrl 에 판매/소스 URL(://) 보유 여부.
+    //   기존 post-filter(페이지 내부) → WHERE 절(string_contains)로 승격. 이유:
+    //     - post-filter 는 skip/take 이후 적용 → total(count) 미반영 + 소수 매칭 시 페이지 도달 불가
+    //       (hasSourceUrl=false 가 total=865·44p 인데 pageItems=0 인 결함 실증, 2026-05-31).
+    //     - sourceUrl 은 JSONB scalar string → keyword/supplierLocation 과 동일 string_contains 적용 가능.
+    //   true : sourceUrl 에 '://' 포함 (실제 판매되는 상품만 격리 — 사장 ④ 의도).
+    //   false: NOT(contains) → URL 부재 또는 '://' 미포함 (판매처 미확인 후보 격리).
+    if (hasSourceUrl === true) {
+      andClauses.push({ product: { path: ['sourceUrl'], string_contains: '://' } });
+    } else if (hasSourceUrl === false) {
+      // false 는 두 케이스 합집합: (a) sourceUrl 키 부재/null (JSONB path → NULL),
+      // (b) 키는 있으나 '://' 미포함. NOT(string_contains) 단독은 (a) 를 놓침
+      //   (absent path → SQL NULL → NOT NULL = NULL → 행 제외) → AnyNull 분기 추가.
+      andClauses.push({
+        OR: [
+          { product: { path: ['sourceUrl'], equals: Prisma.AnyNull } },
+          { NOT: { product: { path: ['sourceUrl'], string_contains: '://' } } },
+        ],
+      });
     }
 
     // R12 신규 — 데이터 완성도 관계 필터 (hasMarketMatches / hasTrendSignals).
@@ -523,6 +554,8 @@ export async function candidatesRoutes(fastify: FastifyInstance): Promise<void> 
         return true;
       });
     }
+
+    // (hasSourceUrl 은 WHERE 절로 승격 — 위 andClauses 참조. 후처리 제거 2026-05-31.)
 
     // ─── (11) supplyPrice 정렬 후처리 (페이지 내부 정렬) ───────────────────
     if (postSortBySupplyPrice) {

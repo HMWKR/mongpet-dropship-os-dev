@@ -116,6 +116,7 @@ function parseUrlToFilter(sp: URLSearchParams): CandidateFilter {
   const imageRightsStatus = (sp.get('imageRightsStatus') as ImageRightsStatus | null) ?? undefined;
   const descriptionRightsStatus =
     (sp.get('descriptionRightsStatus') as ImageRightsStatus | null) ?? undefined;
+  const copyRightsStatus = (sp.get('copyRightsStatus') as ImageRightsStatus | null) ?? undefined;
   const platform = (sp.get('platform') as 'DOMEGGOOK' | 'OWNERCLAN' | null) ?? undefined;
 
   const numOrUndef = (v: string | null): number | undefined => {
@@ -132,6 +133,7 @@ function parseUrlToFilter(sp: URLSearchParams): CandidateFilter {
   const categoryPath = sp.getAll('category');
   const hasImages = sp.get('hasImages') === 'true' ? true : undefined;
   const hasKc = sp.get('hasKc') === 'true' ? true : undefined;
+  const hasSourceUrl = sp.get('hasSourceUrl') === 'true' ? true : undefined;
 
   const sortBy = (sp.get('sortBy') as CandidateSortBy | null) ?? undefined;
   const sortDir = (sp.get('sortDir') as SortDir | null) ?? undefined;
@@ -158,6 +160,7 @@ function parseUrlToFilter(sp: URLSearchParams): CandidateFilter {
     status,
     imageRightsStatus,
     descriptionRightsStatus,
+    copyRightsStatus,
     platform,
     minSupplyPrice,
     maxSupplyPrice,
@@ -166,6 +169,7 @@ function parseUrlToFilter(sp: URLSearchParams): CandidateFilter {
     categoryPath: categoryPath.length > 0 ? categoryPath : undefined,
     hasImages,
     hasKc,
+    hasSourceUrl,
     sortBy,
     sortDir,
     page: page && page > 0 ? page : 1,
@@ -190,6 +194,7 @@ function serializeFilterToUrl(filter: CandidateFilter): string {
   if (filter.status) sp.set('status', filter.status);
   if (filter.imageRightsStatus) sp.set('imageRightsStatus', filter.imageRightsStatus);
   if (filter.descriptionRightsStatus) sp.set('descriptionRightsStatus', filter.descriptionRightsStatus);
+  if (filter.copyRightsStatus) sp.set('copyRightsStatus', filter.copyRightsStatus);
   if (filter.platform) sp.set('platform', filter.platform);
   if (typeof filter.minSupplyPrice === 'number' && filter.minSupplyPrice > PRICE_MIN) {
     sp.set('minSupplyPrice', String(filter.minSupplyPrice));
@@ -208,6 +213,7 @@ function serializeFilterToUrl(filter: CandidateFilter): string {
   }
   if (filter.hasImages) sp.set('hasImages', 'true');
   if (filter.hasKc) sp.set('hasKc', 'true');
+  if (filter.hasSourceUrl) sp.set('hasSourceUrl', 'true');
   if (filter.sortBy && filter.sortBy !== 'createdAt') sp.set('sortBy', filter.sortBy);
   if (filter.sortDir && filter.sortDir !== 'desc') sp.set('sortDir', filter.sortDir);
   if (filter.page && filter.page > 1) sp.set('page', String(filter.page));
@@ -250,6 +256,7 @@ function countActiveFilters(f: CandidateFilter): number {
   if (f.status) n++;
   if (f.imageRightsStatus) n++;
   if (f.descriptionRightsStatus) n++;
+  if (f.copyRightsStatus) n++;
   if (f.platform) n++;
   if (typeof f.minSupplyPrice === 'number' && f.minSupplyPrice > PRICE_MIN) n++;
   if (typeof f.maxSupplyPrice === 'number' && f.maxSupplyPrice < PRICE_MAX) n++;
@@ -258,6 +265,7 @@ function countActiveFilters(f: CandidateFilter): number {
   if (f.categoryPath && f.categoryPath.length > 0) n++;
   if (f.hasImages) n++;
   if (f.hasKc) n++;
+  if (f.hasSourceUrl) n++;
   if (f.sortBy && f.sortBy !== 'createdAt') n++;
   if (f.sortDir && f.sortDir !== 'desc') n++;
   // R12 P1-14 — 공급자 메타 (R14-1: BE 키 SSoT)
@@ -529,6 +537,42 @@ export function FilterBar({ onChange, runId }: Props) {
                   aria-pressed={filter.descriptionRightsStatus === opt.value}
                   className={`rounded-full px-2 py-0.5 text-xs ${
                     filter.descriptionRightsStatus === opt.value
+                      ? opt.value === 'CLEAR'
+                        ? 'bg-emerald-700 text-white'
+                        : opt.value === 'UNCLEAR'
+                          ? 'bg-amber-700 text-white'
+                          : 'bg-slate-600 text-white'
+                      : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+
+            {/* 카피(광고 문구) 권리 칩 — 사장 ③ (2026-05-31). 도매 API 미제공 → UNKNOWN fail-safe. */}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-xs text-slate-500 dark:text-slate-400">카피</span>
+              <button
+                type="button"
+                onClick={() => update({ copyRightsStatus: undefined })}
+                aria-pressed={!filter.copyRightsStatus}
+                className={`rounded-full px-2 py-0.5 text-xs ${
+                  !filter.copyRightsStatus
+                    ? 'bg-slate-700 text-white'
+                    : 'border bg-white dark:bg-slate-900 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-800'
+                }`}
+              >
+                전체
+              </button>
+              {RIGHTS_OPTIONS.map((opt) => (
+                <button
+                  key={opt.value}
+                  type="button"
+                  onClick={() => update({ copyRightsStatus: opt.value })}
+                  aria-pressed={filter.copyRightsStatus === opt.value}
+                  className={`rounded-full px-2 py-0.5 text-xs ${
+                    filter.copyRightsStatus === opt.value
                       ? opt.value === 'CLEAR'
                         ? 'bg-emerald-700 text-white'
                         : opt.value === 'UNCLEAR'
@@ -839,6 +883,17 @@ export function FilterBar({ onChange, runId }: Props) {
                   className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
                 />
                 <span>KC 인증 있는 것만</span>
+              </label>
+              {/* 실제 판매/소스 URL 보유 — 사장 ④ (2026-05-31) */}
+              <label className="flex items-center gap-2 text-sm text-slate-700 dark:text-slate-200">
+                <input
+                  type="checkbox"
+                  checked={!!filter.hasSourceUrl}
+                  onChange={(e) => update({ hasSourceUrl: e.target.checked || undefined })}
+                  aria-label="실제 판매 URL 있는 후보만"
+                  className="h-4 w-4 rounded border-slate-300 dark:border-slate-600 text-primary focus:ring-primary"
+                />
+                <span>판매 URL 있는 것만</span>
               </label>
               {/* R12 P1-10 — 데이터 완성도 칩 3개 (송민호 R12-BE 정합) */}
               <div className="border-t pt-2">

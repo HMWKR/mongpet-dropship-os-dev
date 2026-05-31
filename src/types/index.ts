@@ -532,6 +532,8 @@ export interface CandidateFilter {
   // 권리 메타 (18 lock #4 표면)
   imageRightsStatus?: ImageRightsStatus;
   descriptionRightsStatus?: ImageRightsStatus;
+  // 카피(광고 문구) 사용권 — 사장 ③ (2026-05-31). image/desc 와 별도 차원.
+  copyRightsStatus?: ImageRightsStatus;
   // 플랫폼
   platform?: 'DOMEGGOOK' | 'OWNERCLAN';
   // 가격 범위 (원)
@@ -545,6 +547,8 @@ export interface CandidateFilter {
   // 부울 플래그
   hasImages?: boolean;
   hasKc?: boolean;
+  // 실제 판매/소스 URL(도매처 상세페이지) 보유 — 사장 ④ (2026-05-31)
+  hasSourceUrl?: boolean;
   // 정렬
   sortBy?: CandidateSortBy;
   sortDir?: SortDir;

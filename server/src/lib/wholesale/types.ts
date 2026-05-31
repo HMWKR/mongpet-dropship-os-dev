@@ -118,6 +118,13 @@ export interface WholesaleRawProduct {
    */
   descriptionRightsStatus: ImageRightsStatus;
   /**
+   * 마케팅 카피(광고 문구) 사용권 명확성 — 이미지/상세설명 권리와 별도 차원 (사장 요청 2026-05-31).
+   * 한국 도매(도매매/오너클랜) API 는 카피 사용권을 *제공하지 않음* → 기본 UNKNOWN(fail-safe).
+   *   확정은 운영자 rights-review 수동 검수 경로 (silent CLEAR 위조 금지 — 18 lock #4 권리 불명확 광고 금지).
+   * optional — 미설정 어댑터/픽스처 호환. 영속 시 createCandidateFromProduct 가 'UNKNOWN' 기본 적용.
+   */
+  copyRightsStatus?: ImageRightsStatus;
+  /**
    * 상품 상세 설명 (markdown 형식) — R29 Phase 2.5 (송민호 be-api-developer, 2026-05-24).
    *
    * **목적**: 운영자가 후보 상세 페이지에서 도매처의 풍부한 상품 설명(특징/사이즈/소재/주의사항)을

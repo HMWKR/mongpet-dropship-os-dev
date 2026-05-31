@@ -325,10 +325,15 @@ describe('Phase A4 시나리오 3 — 잘못된 채널 키 (UNKNOWN_CHANNEL_KEY)
 
     // ExportJob.status — REJECTED 분기에서 connector.ts 는 'DRAFTED' 아닐 시 'DRY_RUN_FAILED' 영속.
     const upsertArg = prismaMock.exportJob.upsert.mock.calls[0][0] as {
-      create: { status: string; mongpetDraftId: string | null };
+      create: { status: string; mongpetDraftId: string | null; errorMessage: string | null; mongpetResult: unknown };
     };
     expect(upsertArg.create.status).toBe('DRY_RUN_FAILED');
     expect(upsertArg.create.mongpetDraftId).toBeNull();
+    // 2026-05-31 fix 검증 — REJECTED item 의 거부 사유가 errorMessage + mongpetResult(JSONB)에 영속되는지.
+    //   (이전엔 둘 다 누락 → DB DRY_RUN_FAILED 3건 모두 NULL → 운영자가 거부 원인 확인 불가/재시도 깜깜이.)
+    expect(upsertArg.create.errorMessage).toBeTruthy();
+    expect(upsertArg.create.errorMessage).toContain('UNKNOWN_CHANNEL_KEY');
+    expect(upsertArg.create.mongpetResult).toBeTruthy();
     // candidate.status 는 EXPORTED 로 변경되면 안 됨 (DRAFTED 가 아니므로).
     expect(prismaMock.sourcingCandidate.update).not.toHaveBeenCalled();
   });

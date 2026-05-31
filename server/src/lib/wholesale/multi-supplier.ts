@@ -421,10 +421,30 @@ export async function multiSupplierSearch(
       const result = enrichmentResults[i]!;
       if (result.status !== 'fulfilled' || !result.value) continue;
       const enriched = result.value;
-      if (enriched.options.length === 0) continue;
-      // 원 product 의 options 만 갱신 — 다른 필드(가격/이미지/타이틀)는 list 응답 유지로 일관성.
       const { idx } = productsNeedingEnrichment[i]!;
-      allProducts[idx] = { ...allProducts[idx]!, options: enriched.options };
+      const base = allProducts[idx]!;
+      // getProduct(getItemView) 가 회수한 권리/상세설명/옵션을 원 product 에 머지한다.
+      //   ⚠️ 근본 fix (2026-05-31): 이전엔 options 만 머지하여 domeggook getProduct 가 desc.license.usable
+      //      로 산출한 imageRightsStatus(CLEAR/UNCLEAR)가 버려지고 list 매핑의 UNKNOWN 이 영속됐다.
+      //      → 사장 ① '이미지 사용허용' 필터가 라이브 후보 전수에서 항상 0건. 본 머지가 그 직접 원인 해소.
+      //   - 권리: UNKNOWN → CLEAR/UNCLEAR 로 *승격만* (getProduct 가 UNKNOWN 이면 원본 유지 — 악화 방지).
+      //   - description: 본문 없던 후보에 getProduct 본문 채움 (상세설명 권리 수동 검수의 전제 자료).
+      //   - options: 회수됐을 때만 갱신 (0건이면 원본 유지).
+      allProducts[idx] = {
+        ...base,
+        options: enriched.options.length > 0 ? enriched.options : base.options,
+        imageRightsStatus:
+          enriched.imageRightsStatus !== 'UNKNOWN' ? enriched.imageRightsStatus : base.imageRightsStatus,
+        descriptionRightsStatus:
+          enriched.descriptionRightsStatus !== 'UNKNOWN'
+            ? enriched.descriptionRightsStatus
+            : base.descriptionRightsStatus,
+        copyRightsStatus:
+          enriched.copyRightsStatus && enriched.copyRightsStatus !== 'UNKNOWN'
+            ? enriched.copyRightsStatus
+            : base.copyRightsStatus,
+        description: base.description || enriched.description,
+      };
     }
   }
   // ─── enrichment 끝 ────────────────────────────────────────────────────────

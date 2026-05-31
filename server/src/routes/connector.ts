@@ -344,6 +344,13 @@ export async function connectorRoutes(fastify: FastifyInstance): Promise<void> {
         const result = await connector.createDrafts(items, idempotencyKey);
         // 결과를 candidate별 ExportJob 으로 영속 + candidate status=EXPORTED
         for (const item of result.items) {
+          // 거부/검증 결과 영속 — petshop per-item errors 를 mongpetResult(JSONB)+errorMessage 로 기록.
+          //   (이전: create/update 모두 사유 미기록 → DRY_RUN_FAILED 가 깜깜이. DB 3건 NULL 확인됨.)
+          //   update 도 mongpetJobId/result 갱신(이전엔 jobId stale — 멱등 윈도우 재진입 추적성 결함).
+          const itemErrorMsg = item.errors?.length
+            ? item.errors.map((e) => `[${e.severity}/${e.code}] ${e.message}`).join('; ')
+            : null;
+          const itemResult = { jobId: result.jobId, ...item } as object;
           await prisma.exportJob.upsert({
             where: { idempotencyKey: `${idempotencyKey}:${item.externalDecisionId}` },
             create: {
@@ -354,10 +361,15 @@ export async function connectorRoutes(fastify: FastifyInstance): Promise<void> {
               idempotencyKey: `${idempotencyKey}:${item.externalDecisionId}`,
               mongpetJobId: result.jobId,
               mongpetDraftId: item.productDraftId ?? null,
+              mongpetResult: itemResult,
+              errorMessage: itemErrorMsg,
             },
             update: {
               status: item.status === 'DRAFTED' ? 'DRAFT_CREATED' : 'DRY_RUN_FAILED',
+              mongpetJobId: result.jobId,
               mongpetDraftId: item.productDraftId ?? null,
+              mongpetResult: itemResult,
+              errorMessage: itemErrorMsg,
             },
           });
           if (item.status === 'DRAFTED') {

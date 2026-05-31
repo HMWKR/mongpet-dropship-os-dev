@@ -35,6 +35,7 @@ export const candidateKeys = {
       f.keyword ?? '',
       f.imageRightsStatus ?? '',
       f.descriptionRightsStatus ?? '',
+      f.copyRightsStatus ?? '',
       f.platform ?? '',
       f.minSupplyPrice ?? '',
       f.maxSupplyPrice ?? '',
@@ -43,6 +44,7 @@ export const candidateKeys = {
       (f.categoryPath ?? []).slice().sort().join(','),
       f.hasImages ?? '',
       f.hasKc ?? '',
+      f.hasSourceUrl ?? '',
       // R12 P1-14 — 공급자 메타 (R14-1: BE 키 SSoT)
       f.supplierLocation ?? '',
       f.minShippingDays ?? '',
@@ -92,6 +94,7 @@ function buildListQuery(filter: CandidateFilter): string {
   if (filter.descriptionRightsStatus) {
     params.set('descriptionRightsStatus', filter.descriptionRightsStatus);
   }
+  if (filter.copyRightsStatus) params.set('copyRightsStatus', filter.copyRightsStatus);
   if (filter.platform) params.set('platform', filter.platform);
 
   // 가격 범위 — 0 도 유효값(완전 무료)이라 typeof number 로 분기, NaN 만 회피
@@ -120,6 +123,7 @@ function buildListQuery(filter: CandidateFilter): string {
   // 부울 — true 일 때만 송신 (false 는 BE default 와 동치)
   if (filter.hasImages) params.set('hasImages', 'true');
   if (filter.hasKc) params.set('hasKc', 'true');
+  if (filter.hasSourceUrl) params.set('hasSourceUrl', 'true');
 
   // R12 P1-14 — 공급자 메타 (R14-1: BE 키 SSoT — supplierVerified/minSupplierRating/minShippingDays)
   if (filter.supplierLocation) params.set('supplierLocation', filter.supplierLocation);
