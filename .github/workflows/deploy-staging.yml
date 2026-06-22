@@ -62,7 +62,7 @@ jobs:
     if: ${{ vars.STAGING_DEPLOY_ENABLED == 'true' }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node 20.x
         uses: actions/setup-node@v4
@@ -110,7 +110,7 @@ jobs:
       previous_url: ${{ steps.snapshot.outputs.previous_url }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node 20.x
         uses: actions/setup-node@v4
@@ -213,7 +213,7 @@ jobs:
       STAGING_OWNER_PASSWORD: ${{ secrets.STAGING_OWNER_PASSWORD }}
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Setup Node 20.x
         uses: actions/setup-node@v4
