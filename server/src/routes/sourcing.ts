@@ -133,16 +133,16 @@ function deriveKind(categoryPath: string[]): ProductKindCode {
 }
 
 /**
- * **R29 Phase 2.7.13 결함 #2 영영영 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
+ * **R29 Phase 2.7.13 결함 #2 근본 해소 (송민호, 2026-05-25)** — 비동기 백그라운드 처리.
  *
- * POST handler 영영영 즉시 응답 영영영 후 setImmediate 영영영 호출 영영영.
- * request 영영영 영영영 영영영 영영영 영영영 (응답 영영영 dispose 영영영) → fastify.log 영영영 server-level logger 영영영.
+ * POST handler 가 즉시 응답을 보낸 후 setImmediate 로 이 함수를 호출한다.
+ * request 객체는 여기서 참조하지 않는다 (응답 후 dispose 됨) → fastify.log 등 server-level logger 만 사용.
  *
- * 결과 영영영 = sourcingRun status 영영영:
+ * 결과 전달 = sourcingRun status 갱신:
  *   - SUCCEEDED + totalCandidates: 정상 완료
- *   - FAILED + error log: 어댑터 / DB / opportunity-score 영영영 영영영 결함
+ *   - FAILED + error log: 어댑터 / DB / opportunity-score 단계의 결함
  *
- * FE 영영영 = polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침 영영영 status 영영영.
+ * FE 확인 경로 = polling (GET /api/sourcing-runs/:id) 또는 수동 새로고침으로 status 조회.
  */
 async function runSourcingInBackground(ctx: {
   runId: string;
@@ -263,9 +263,9 @@ async function createCandidateFromProduct(
       status: 'NEW',
       product: {
         // R29 Phase 2.7.13 결함 #3 영속 해소 (송민호, 2026-05-25):
-        //   사용자 영영영 후보 영역 = "DOMEGGOOK 또는 OWNERCLAN 영영영" 영역 식별 영영영 영영영.
-        //   이전 영영영 = snapshot.platform 영영영만 영영영 → candidate JSONB 영영영 platform null 영영영.
-        //   FE 영영영 = candidate.product.platform 영영영 직접 사용 영영영 (필터/배지/카드 영영영).
+        //   사용자가 후보를 볼 때 "DOMEGGOOK / OWNERCLAN 중 어느 공급처인지" 식별이 필요하다.
+        //   이전 = snapshot.platform 에만 저장 → candidate JSONB 의 platform 이 null 이었음.
+        //   FE 는 candidate.product.platform 을 직접 사용한다 (필터/배지/카드 표시).
         platform: p.platform,
         sourceProductId: p.sourceProductId,
         sourceSkuCode: p.sourceSkuCode,
@@ -544,23 +544,23 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
   // POST /sourcing-runs — 소싱 실행 (생성 액션 → VIEWER 제외 RBAC)
   //
   // **R29 Phase 2.7.13 결함 #2 영역 근본 해소 (송민호, 2026-05-25)** — 비동기 처리 패턴:
-  //   이전 영영영 = handler 영영영 동기 영영영 (multiSupplierSearch + createCandidateFromProduct × N건 영영영)
-  //     → 라이브 모드 영영영 4-6분 영영영 → Next.js dev rewrites proxy 영영영 30초 timeout 영영영
-  //     → FE 영영영 HTTP 500 영영영 → 사용자 영영영 "서버 응답을 처리하지 못했습니다." 알림 영영영
-  //     → BE 영영영 영영영 정상 영영영 → DB 영영영 60 candidates 영영영 SUCCEEDED 영영영 (mismatch)
+  //   이전 = handler 가 동기 처리 (multiSupplierSearch + createCandidateFromProduct × N건 대기)
+  //     → 라이브 모드에서 4-6분 소요 → Next.js dev rewrites proxy 의 30초 timeout 초과
+  //     → FE 는 HTTP 500 수신 → 사용자에게 "서버 응답을 처리하지 못했습니다." 알림 노출
+  //     → BE 작업 자체는 정상 완료 → DB 에는 60 candidates + SUCCEEDED 존재 (mismatch)
   //
-  //   현재 영영영 = sourcingRun 영영영 즉시 응답 (status='RUNNING') + setImmediate 영영영 백그라운드 영영영 처리
-  //     → handler 응답 영영영 ~50ms (DB INSERT 영영영)
-  //     → FE 영영영 즉시 sourcingRun ID 영영영 → list 영영영 status='RUNNING' 영영영 영영영 표시 가능
-  //     → FE polling 영영영 (GET /api/sourcing-runs/:id) 또는 사용자 수동 새로고침 영영영 → status='SUCCEEDED' 영영영
+  //   현재 = sourcingRun 생성 즉시 응답 (status='RUNNING') + setImmediate 백그라운드 처리
+  //     → handler 응답 시간 ~50ms (DB INSERT 만)
+  //     → FE 는 즉시 sourcingRun ID 수신 → list 에서 status='RUNNING' 으로 표시 가능
+  //     → FE polling (GET /api/sourcing-runs/:id) 또는 사용자 수동 새로고침 → status='SUCCEEDED' 확인
   //
   //   장기 정합:
-  //     - production 영영영 = HTTP request 영영영 timeout 영영영 절대 영영영 (mobile 사용자 영영영 connection drop 영영영)
-  //     - job queue 패턴 영영영 표준 (BullMQ 등) — 본 영영영 = in-process setImmediate (단일 BE 영영영 영영영 영영영)
-  //     - multi-instance 영영영 단계 영영영 = Redis-backed queue 영영영 의제 (별 plan)
+  //     - production 원칙 = HTTP request 를 장시간 점유하지 않는다 (mobile 사용자의 connection drop 대비)
+  //     - job queue 패턴이 표준 (BullMQ 등) — 본 구현 = in-process setImmediate (단일 BE 인스턴스 전제)
+  //     - multi-instance 확장 단계 = Redis-backed queue 도입 의제 (별 plan)
   //
-  //   logger 영영영:
-  //     - request.log 영영영 → fastify.log 영영영 (server-level) — request 영영영 응답 영영영 dispose 영영영 영영영 X
+  //   logger 주의:
+  //     - request.log 금지 → fastify.log 사용 (server-level) — request 는 응답 후 dispose 되어 재사용 불가
   fastify.post('/', { preHandler: requireRole(...SOURCING_WRITE_ROLES) }, async (request, reply) => {
     const parsed = createRunSchema.safeParse(request.body);
     if (!parsed.success) {
@@ -581,10 +581,10 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       },
     });
 
-    // R29 Phase 2.7.13 영영영 — test 영영영 (NODE_ENV='test') 영영영 동기 영영영 처리:
-    //   - 비동기 영영영 = 응답 영영영 → polling 영영영 영영영 영영영 = test 영영영 영영영 영영영 영영영 X 영영영
-    //   - test 영영영 = 동기 처리 + 응답 영영영 candidates 영영영 영영영 영영영 (이전 영영영 영영영 회귀 영영영)
-    //   - production 영영영 (`NODE_ENV='production'` 또는 `development`) = 비동기 백그라운드 영영영 영영영 정합
+    // R29 Phase 2.7.13 — test 환경 (NODE_ENV='test') 은 동기 처리 유지:
+    //   - 비동기로 하면 응답 직후 polling 이 필요해져 기존 테스트가 결과를 검증할 수 없음
+    //   - test = 동기 처리 + 응답에 candidates 결과 반영 (이전 테스트 회귀 방지)
+    //   - production / development = 비동기 백그라운드 처리로 정합
     const ctx = {
       runId: run.id,
       workspaceId,
@@ -602,10 +602,10 @@ export async function sourcingRoutes(fastify: FastifyInstance): Promise<void> {
       return sendCreated(reply, updated ?? run);
     }
 
-    // 즉시 응답 — FE 영영영 sourcingRun ID 영영영 + status='RUNNING' 영영영 영영영 표시
+    // 즉시 응답 — FE 는 sourcingRun ID 와 status='RUNNING' 을 바로 표시
     sendCreated(reply, run);
 
-    // 백그라운드 영영영 처리 — setImmediate 영영영 다음 tick 영영영 (응답 영영영 보장 후 영영영)
+    // 백그라운드 처리 — setImmediate 로 다음 tick 에 실행 (응답 전송 보장 후 시작)
     setImmediate(() => {
       void runSourcingInBackground(ctx);
     });

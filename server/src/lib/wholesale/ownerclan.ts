@@ -122,7 +122,7 @@ const JWT_REFRESH_BUFFER_MS = 60_000;
  * fetch 영역 timeout 임계 — R29 Phase 2.7.13 결함 #4 영속 해소 (송민호, 2026-05-25):
  *   - getJwt /auth 영역: 인증 응답 ~400ms (실 측정 영속) → buffer ×25 = 10초
  *   - graphqlFetch 영역: search ~28초 (실 측정) + getProduct ~570ms → 60초 default
- *   - 의도: 무한 hang 영역 차단 (이전 Phase 2.7.13 영역 BE 4-6분 영역 영영영 = adapter timeout 영영영 X = 영속 무한 영역)
+ *   - 의도: 무한 hang 차단 (이전 Phase 2.7.13 의 BE 4-6분 지연은 adapter timeout 부재가 원인 — timeout 없으면 영구 대기 위험)
  */
 const FETCH_TIMEOUT_AUTH_MS = 10_000;
 const FETCH_TIMEOUT_GRAPHQL_MS = 60_000;
